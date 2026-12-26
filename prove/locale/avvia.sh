@@ -10,12 +10,13 @@ q "$PG/postgres" -c 'drop role if exists anon' -c 'drop role if exists authentic
 DB="$PG/prova_squizz"
 q "$DB" -f prove/locale/finto-supabase.sql 2>/dev/null
 for f in supabase/migrations/*.sql; do q "$DB" -f "$f"; done
-q "$DB" -f prove/locale/squizz.sql >/dev/null && echo 'ok   motore dello Squizz'
+q "$DB" -f prove/locale/squizz.sql >/dev/null
+echo 'ok   motore dello Squizz'
 export SEGRETO="$(head -c 32 /dev/urandom | base64)"
 PGRST_DB_URI="$DB" PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$SEGRETO" PGRST_SERVER_PORT=3111 "$POSTGREST" >/dev/null 2>&1 &
 API=$!
 npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
 SITO=$!
-trap 'kill $API $SITO' EXIT
+trap 'kill $API $SITO 2>/dev/null || true' EXIT
 sleep 2
 node prove/locale/schermi.mjs

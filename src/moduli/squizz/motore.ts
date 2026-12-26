@@ -17,7 +17,8 @@ export type Round = {
   stato: 'aperto' | 'chiuso' | 'annullato'
   inizia_il: string
   scade_il: string
-  risposte: number
+  /** Chi ha già risposto (id dei profili), senza dire cosa. */
+  risposto: string[]
   giusta: number | null
   soluzione: string | null
   esiti: Esito[] | null

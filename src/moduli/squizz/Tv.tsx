@@ -57,7 +57,7 @@ export default function Tv() {
       ) : (
         <>
           <Tempo fase={fase} secondi={secondi} resta={resta} />
-          <p className="sq-piede">{round.risposte === 1 ? '1 risposta' : `${round.risposte} risposte`}{manca && ' · Estratto non trovato: la regia può annullare la domanda'}</p>
+          <p className="sq-piede">{round.risposto.length === 1 ? '1 risposta' : `${round.risposto.length} risposte`}{manca && ' · Estratto non trovato: la regia può annullare la domanda'}</p>
         </>
       )}
     </section>

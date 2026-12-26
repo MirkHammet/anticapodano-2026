@@ -17,7 +17,8 @@ create table public.squizz_round (
   stato text not null default 'aperto' check (stato in ('aperto', 'chiuso', 'annullato')),
   inizia_il timestamptz not null,
   scade_il timestamptz not null,
-  risposte smallint not null default 0,
+  -- Chi ha già risposto, in ordine di arrivo. Cosa ha risposto si sa solo alla chiusura.
+  risposto uuid[] not null default '{}',
   -- Riempiti solo alla chiusura: prima, nessuno può leggerli.
   giusta smallint,
   soluzione text,
@@ -226,7 +227,7 @@ begin
     values (round, io, case when r.tipo <> 'prezzo' then scelta end, case when r.tipo = 'prezzo' then valore end,
             greatest(0, extract(epoch from ora - r.inizia_il) * 1000)::int)
     returning * into gia;
-    update public.squizz_round x set risposte = x.risposte + 1 where x.id = round;
+    update public.squizz_round x set risposto = x.risposto || io where x.id = round;
   end if;
   -- Chi rimanda la risposta perché la rete è caduta riceve quella già registrata.
   return jsonb_build_object('scelta', gia.scelta, 'valore', gia.valore);
@@ -257,6 +258,14 @@ begin
     update public.squizz_stato set attivo = false where id = 1;
   elsif azione = 'riprendi' then
     update public.squizz_stato set attivo = true, prossimo_il = clock_timestamp() where id = 1 and anno is not null;
+  elsif azione = 'piu_tempo' then
+    update public.squizz_round set scade_il = scade_il + interval '5 seconds' where stato = 'aperto' and scade_il > clock_timestamp();
+  elsif azione = 'avanti' then
+    -- Domanda aperta: si chiude subito con le risposte arrivate. Altrimenti si salta la pausa.
+    update public.squizz_round set scade_il = greatest(inizia_il, least(scade_il, clock_timestamp())) where stato = 'aperto';
+    if not found then
+      update public.squizz_stato set prossimo_il = clock_timestamp() where id = 1 and attivo;
+    end if;
   elsif azione = 'annulla' then
     select * into r from public.squizz_round where stato <> 'annullato' order by id desc limit 1 for update;
     if found then

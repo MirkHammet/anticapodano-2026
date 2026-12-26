@@ -34,7 +34,7 @@ begin
   perform pg_temp.sono(4); perform public.squizz_rispondi(r.id, (g % 4 + 1)::smallint);
   t := public.squizz_rispondi(r.id, g);
   assert (t ->> 'scelta')::int = g % 4 + 1, 'si può cambiare risposta';
-  assert (pg_temp.ultimo()).risposte = 4, 'conteggio risposte';
+  assert cardinality((pg_temp.ultimo()).risposto) = 4, 'conteggio risposte';
   perform pg_temp.scade(); r := pg_temp.ultimo();
   assert r.stato = 'chiuso' and r.giusta = g and r.soluzione = 'Quella giusta' and jsonb_array_length(r.esiti) = 4, 'chiusura';
   assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[10, 9, 8], 'punti domanda';
@@ -86,6 +86,18 @@ begin
   for i in 1..4 loop perform pg_temp.prossima(); perform pg_temp.scade(); end loop;
   assert (pg_temp.ultimo()).soluzione = 'Sigla di Serie', 'sigla';
 
+  -- Avanti: chiude la domanda aperta prima del tempo, poi salta la pausa.
+  perform public.squizz_regia('tempi', '{"quante":6}'); perform public.squizz_regia('riprendi'); perform public.squizz_avanza();
+  update public.squizz_round set inizia_il = clock_timestamp() - interval '3 seconds' where stato = 'aperto';
+  r := pg_temp.ultimo(); perform public.squizz_regia('piu_tempo');
+  assert (pg_temp.ultimo()).scade_il = r.scade_il + interval '5 seconds', 'più tempo';
+  perform public.squizz_regia('avanti'); r := pg_temp.ultimo();
+  assert r.stato = 'aperto' and r.scade_il <= clock_timestamp(), 'avanti non chiude';
+  perform pg_sleep(1.25); perform public.squizz_avanza(); assert (pg_temp.ultimo()).stato = 'chiuso', 'avanti chiusura';
+  perform public.squizz_regia('avanti'); perform public.squizz_avanza();
+  assert (pg_temp.ultimo()).posizione = 6, 'avanti non salta la pausa';
+  perform pg_temp.scade();
+
   -- Anno zero: niente punti.
   select count(*) into n from public.punti;
   perform public.squizz_regia('avvia', '{"anno":1989,"quante":25,"tempo_s":15,"pausa_s":7}'); perform public.squizz_avanza();
@@ -104,7 +116,7 @@ do $$ begin
   begin perform 1 from private.squizz_soluzioni; assert false, 'soluzioni leggibili'; exception when insufficient_privilege then null; end;
   begin perform 1 from private.squizz_risposte; assert false, 'risposte leggibili'; exception when insufficient_privilege then null; end;
   begin perform 1 from bozze.squizz_brani; assert false, 'bozze leggibili'; exception when insufficient_privilege then null; end;
-  begin update public.squizz_round set risposte = 9; assert false, 'round modificabile'; exception when insufficient_privilege then null; end;
+  begin update public.squizz_round set risposto = '{}'; assert false, 'round modificabile'; exception when insufficient_privilege then null; end;
   begin perform private.squizz_apri(null); assert false, 'apri chiamabile'; exception when insufficient_privilege then null; end;
   perform public.squizz_avanza();
 end $$;

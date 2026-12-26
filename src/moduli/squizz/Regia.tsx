@@ -11,7 +11,7 @@ const FASI = {
 export default function Regia() {
   const { serata } = useSerata()
   const { stato, round, fase, secondi } = useSquizz(null)
-  const iscritti = useClassifica()?.length
+  const persone = useClassifica()
   const [errore, setErrore] = useState(false)
   const [conferma, setConferma] = useState<'annulla' | 'azzera' | null>(null)
   if (!stato) return <p>Attendere, prego...</p>
@@ -41,14 +41,19 @@ export default function Regia() {
         <>
           <p>
             {inCorso || stato.anno === anno ? FASI[fase] : 'Pronto a partire'}
-            {inCorso && fase === 'rispondi' && `: ${secondi} s, ${inCorso.risposte} risposte su ${iscritti ?? '...'}`}
+            {inCorso && fase === 'rispondi' && `: ${secondi} s, ${inCorso.risposto.length} risposte su ${persone?.length ?? '...'}`}
           </p>
+          {inCorso && fase === 'rispondi' && (
+            <p className="nota">Mancano: {persone?.filter((p) => !inCorso.risposto.includes(p.profilo_id)).map((p) => p.nome).join(', ') || 'nessuno'}</p>
+          )}
           <div className="scelte">
             {stato.attivo && stato.anno === anno
               ? <button className="tasto-rosso" onClick={() => comanda('ferma')}>Ferma dopo questa</button>
               : <button className="tasto-verde" onClick={() => comanda('avvia', { anno, quante: stato.quante, tempo_s: stato.tempo_s, pausa_s: stato.pausa_s })}>
                   {inCorso ? 'Riprendi' : `Avvia il ${anno}`}
                 </button>}
+            {inCorso && stato.attivo && (fase === 'rispondi' || fase === 'esito') && <button onClick={() => comanda('avanti')}>Avanti</button>}
+            {inCorso && fase === 'rispondi' && <button onClick={() => comanda('piu_tempo')}>+5 secondi</button>}
             {inCorso && inCorso.stato !== 'annullato' && <button onClick={() => setConferma('annulla')}>Annulla la domanda {inCorso.posizione}</button>}
           </div>
           {conferma && (
