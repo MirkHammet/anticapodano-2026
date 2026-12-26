@@ -8,6 +8,7 @@ import { supabase } from '../comune/supabase'
 import type { Serata } from '../comune/tipi'
 import { MODULI, trovaModulo } from '../moduli/elenco'
 import { PANNELLI_REGIA } from './registro'
+import { Musica } from './Musica'
 
 export default function App() {
   return (
@@ -38,6 +39,7 @@ function Regia() {
         <InOnda serata={serata} comanda={comanda} />
         {Pannello && <section className="riquadro"><Pannello /></section>}
         <Anno serata={serata} comanda={comanda} />
+        <Musica />
         <Annuncio serata={serata} comanda={comanda} />
         <Mezzanotte serata={serata} comanda={comanda} />
         <Punti />

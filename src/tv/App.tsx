@@ -8,8 +8,12 @@ import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
 import { SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
+import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
+import { useSottofondo } from './musica'
 
 const PROMEMORIA_S = 20
+// Una volta sola per apertura: il codice di Spotify non si può usare due volte.
+const ritornoSpotify = completaCollegamento()
 
 export default function App() {
   const [accesa, setAccesa] = useState(false)
@@ -25,9 +29,22 @@ export default function App() {
             document.documentElement.requestFullscreen?.().catch(() => undefined)
             setAccesa(true)
           }}>Accendi la TV</button>
+          {spotifyPronto && <Spotify />}
         </div>
       )}
     </Cancello>
+  )
+}
+
+function Spotify() {
+  const [stato, setStato] = useState<{ collegato: boolean; errore: string | null } | null>(null)
+  useEffect(() => { ritornoSpotify.then((errore) => setStato({ collegato: spotifyCollegato(), errore })) }, [])
+  if (!stato) return null
+  return (
+    <>
+      {stato.errore && <p className="errore" role="alert">{stato.errore}</p>}
+      {stato.collegato ? <p className="verde">Spotify collegato</p> : <button onClick={collegaSpotify}>Collega Spotify</button>}
+    </>
   )
 }
 
@@ -40,6 +57,7 @@ function Schermo() {
   useConferma(serata ? (finale ? 'finale' : modulo.id) : null)
   const secondi = serata ? mancano(serata.mezzanotte, ora).totale_s : null
   useBip(finale ? secondi : null)
+  useSottofondo(serata ? !finale && modulo.musica === 'sottofondo' : null, serata?.anno ?? null)
 
   if (!serata || secondi === null) return <Attesa />
   if (finale) return <Finale serata={serata} ora={ora} />

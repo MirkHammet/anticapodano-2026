@@ -4,3 +4,5 @@ export const SUPABASE_URL = 'https://zusyxuhszfxjoxpdjpdp.supabase.co'
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_gDqALbaOfWy3MHV9UUB1CA_L3QizZKc'
 /** Mezzanotte vera: la regia può spostarla solo per fare prove. */
 export const MEZZANOTTE = '2027-01-01T00:00:00+01:00'
+/** Identificativo pubblico dell'app su developer.spotify.com. Vuoto = nessun collegamento a Spotify. Mai il client secret. */
+export const SPOTIFY_CLIENT_ID: string = import.meta.env.VITE_SPOTIFY_CLIENT_ID ?? ''
