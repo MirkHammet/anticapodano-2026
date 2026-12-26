@@ -1,0 +1,11 @@
+.telefono { min-height: 100dvh; display: flex; flex-direction: column; }
+.telefono main { flex: 1; padding: 20px 16px; width: min(560px, 100%); margin: 0 auto; }
+.telefono .testata-data { display: none; }
+.casa { display: grid; gap: 18px; font-size: 1.6rem; line-height: 1.15; }
+.casa p { margin: 0; }
+.casa .cifroni { width: 100%; }
+.casa .fascia { font-size: 1.7rem; }
+.tasti { position: sticky; bottom: 0; display: grid; grid-template-columns: 1fr 1fr; background: #000; padding-bottom: env(safe-area-inset-bottom); }
+.tasti button { border-radius: 0; min-height: 60px; }
+.tasti button[aria-pressed='true'] { box-shadow: inset 0 6px 0 #fff; }
+.classifica .righe { font-size: 1.8rem; }

@@ -1,0 +1,9 @@
+node_modules
+dist
+.env*
+*.log
+# Mai nel repository pubblico: brani, estratti, foto, domande
+squizz-mp3
+*.mp3
+*.m4a
+privato

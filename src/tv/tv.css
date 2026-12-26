@@ -1,0 +1,15 @@
+.accendi { font-size: 3rem; padding: 32px 48px; }
+.tv { height: 100dvh; display: flex; flex-direction: column; font-size: 5.6vh; line-height: 1.1; overflow: hidden; cursor: none; }
+.tv .testata { font-size: 5vh; padding: 1.5vh 4vw; }
+.tv main { flex: 1; min-height: 0; padding: 2vh 10vw; display: grid; align-content: safe center; overflow: hidden; }
+.tv .fascia { font-size: 5vh; }
+.tv-attesa { display: grid; gap: 4vh; text-align: center; }
+.tv-attesa p { margin: 0; }
+.tv-attesa .cifroni { max-height: 34vh; width: 100%; }
+.tv-attesa .righe { text-align: left; }
+.tv .classifica .righe { font-size: 5.2vh; gap: 0.4vh; }
+.tv-promemoria, .tv-annuncio { margin: 0; padding: 1.2vh 4vw; text-align: center; }
+.tv-promemoria { background: #00f; color: #ff0; animation: entra 0.4s steps(6); }
+.tv-annuncio { background: #ff0; color: #000; font-size: 9vh; }
+.tv-avviso { font-size: 3vh; }
+@keyframes entra { from { transform: translateY(100%); } }

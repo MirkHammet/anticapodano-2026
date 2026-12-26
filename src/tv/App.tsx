@@ -1,0 +1,101 @@
+import { useEffect, useRef, useState } from 'react'
+import { Attesa, Cancello } from '../comune/sessione'
+import { ProviderSerata, useSerata } from '../comune/serata'
+import { mancano, testoPromemoria, useAdesso } from '../comune/orologio'
+import { Testata } from '../comune/Testata'
+import { Finale, inFinale } from '../comune/Finale'
+import { supabase } from '../comune/supabase'
+import { trovaModulo } from '../moduli/elenco'
+import { SCHERMI_TV } from './registro'
+import { accendiAudio, bip } from './audio'
+
+const PROMEMORIA_S = 20
+
+export default function App() {
+  const [accesa, setAccesa] = useState(false)
+  return (
+    <Cancello soloStaff sottotitolo="TV · solo regia">
+      {accesa ? (
+        <ProviderSerata><Schermo /></ProviderSerata>
+      ) : (
+        <div className="centro">
+          {/* Il browser concede audio e schermo intero solo dopo un tocco. */}
+          <button className="tasto-verde accendi" onClick={() => {
+            accendiAudio()
+            document.documentElement.requestFullscreen?.().catch(() => undefined)
+            setAccesa(true)
+          }}>Accendi la TV</button>
+        </div>
+      )}
+    </Cancello>
+  )
+}
+
+function Schermo() {
+  const { serata, collegato } = useSerata()
+  const ora = useAdesso(100)
+  const modulo = trovaModulo(serata?.modulo)
+  const finale = serata ? inFinale(serata, ora) : false
+  useSchermoSveglio()
+  useConferma(serata ? (finale ? 'finale' : modulo.id) : null)
+  const secondi = serata ? mancano(serata.mezzanotte, ora).totale_s : null
+  useBip(finale ? secondi : null)
+
+  if (!serata || secondi === null) return <Attesa />
+  if (finale) return <Finale serata={serata} ora={ora} />
+  const Contenuto = SCHERMI_TV[modulo.id] ?? SCHERMI_TV.attesa
+  const promemoria = serata.promemoria_min.find((m) => secondi <= m * 60 && secondi > m * 60 - PROMEMORIA_S)
+  const annuncio = serata.annuncio && serata.annuncio_scade_il && Date.parse(serata.annuncio_scade_il) > ora ? serata.annuncio : null
+  return (
+    <div className="tv">
+      <Testata pagina={modulo.pagina} secondi />
+      <main><Contenuto /></main>
+      {annuncio && <p className="tv-annuncio">{annuncio}</p>}
+      {promemoria !== undefined && <p className="tv-promemoria">{testoPromemoria(promemoria)}</p>}
+      {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
+    </div>
+  )
+}
+
+/** Dice alla regia cosa si vede davvero in TV: subito a ogni cambio, poi ogni 10 secondi. */
+function useConferma(modulo: string | null) {
+  useEffect(() => {
+    if (!modulo) return
+    const manda = async () => {
+      await supabase.from('tv_stato').update({ modulo, visto_il: new Date().toISOString() }).eq('id', 1)
+    }
+    manda()
+    const t = window.setInterval(manda, 10_000)
+    return () => clearInterval(t)
+  }, [modulo])
+}
+
+function useBip(secondi: number | null) {
+  const ultimo = useRef<number | null>(null)
+  useEffect(() => {
+    if (secondi === null || secondi === ultimo.current) return
+    const primo = ultimo.current === null
+    ultimo.current = secondi
+    if (secondi > 0 && secondi <= 10) bip(880, 0.12)
+    else if (secondi === 0 && !primo) bip(1320, 1.2)
+  }, [secondi])
+}
+
+/** Lo schermo non deve spegnersi: il blocco si riprende quando la pagina torna visibile. */
+function useSchermoSveglio() {
+  useEffect(() => {
+    let blocco: WakeLockSentinel | null = null
+    const prendi = async () => {
+      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator) || (blocco && !blocco.released)) return
+      blocco = await navigator.wakeLock.request('screen').catch(() => null)
+    }
+    prendi()
+    const t = window.setInterval(prendi, 60_000)
+    document.addEventListener('visibilitychange', prendi)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', prendi)
+      blocco?.release().catch(() => undefined)
+    }
+  }, [])
+}

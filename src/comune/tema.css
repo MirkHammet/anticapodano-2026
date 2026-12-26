@@ -1,0 +1,48 @@
+/* Base Televideo: fondo nero, otto colori pieni, caratteri a griglia. I giochi possono avere una grafica loro,
+   ma testata, conto alla rovescia, classifica e tasti colorati restano questi. */
+:root {
+  --rosso: #e4002b; --verde: #00d400; --giallo: #ffff00; --ciano: #00e5ff;
+  font-family: 'VT323', ui-monospace, Menlo, monospace;
+  color: #fff; background: #000; -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; background: #000; }
+.giallo { color: var(--giallo); } .verde { color: var(--verde); } .ciano { color: var(--ciano); } .rosso { color: #ff5570; }
+
+.testata { display: flex; justify-content: space-between; gap: 12px; padding: 10px 16px; padding-top: calc(10px + env(safe-area-inset-top)); background: #000; font-size: 1.5rem; white-space: nowrap; }
+.fascia { display: flex; justify-content: space-between; gap: 12px; background: #0000e0; color: #fff; margin: 0; padding: 4px 12px; font-size: 1.6rem; font-weight: 400; }
+.righe { list-style: none; margin: 0; padding: 10px 12px; display: grid; gap: 6px; }
+.righe li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 8px; }
+.righe li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.righe .io { background: #333; }
+.cifroni { display: block; }
+
+.centro { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; font-size: 1.5rem; }
+.modulo-accesso { width: min(420px, 100%); display: grid; gap: 18px; }
+.titolone { margin: 0; font-weight: 400; font-size: clamp(3rem, 16vw, 4.4rem); line-height: 1; color: var(--giallo); text-align: center; }
+.sottotitolo { margin: 0; text-align: center; }
+label { display: grid; gap: 6px; }
+input, select, button { font: inherit; border-radius: 0; }
+input, select { width: 100%; min-height: 52px; padding: 8px 12px; border: 2px solid #fff; background: #111; color: #fff; }
+button { min-height: 52px; padding: 8px 16px; border: 0; background: #444; color: #fff; cursor: pointer; font-size: 1.5rem; }
+button:disabled { opacity: 0.5; }
+:focus-visible { outline: 3px solid var(--ciano); outline-offset: 2px; }
+.tasto-rosso { background: var(--rosso); color: #fff; }
+.tasto-verde { background: var(--verde); color: #000; }
+.tasto-giallo { background: var(--giallo); color: #000; }
+.piccolo { font-size: 1.2rem; min-height: 44px; padding: 4px 12px; }
+.discreto { background: none; color: #bbb; text-decoration: underline; font-size: 1.2rem; }
+.riga { display: flex; gap: 8px; align-items: center; }
+.riga input { flex: 1; min-width: 0; }
+.nota { margin: 0; color: #ccc; font-size: 1.25rem; }
+.errore { margin: 0; background: var(--rosso); color: #fff; padding: 8px 12px; }
+.avviso { margin: 0; background: var(--giallo); color: #000; padding: 6px 16px; text-align: center; font-size: 1.3rem; }
+
+.finale { position: fixed; inset: 0; background: #000; display: grid; align-content: center; justify-items: center; gap: 5vh; padding: 5vw; text-align: center; font-size: clamp(1.8rem, 7vmin, 5rem); }
+.finale p { margin: 0; }
+.finale .cifroni { width: 80vw; max-height: 55vh; }
+.finale-ultimi .cifroni { max-height: 80vh; animation: botta 0.35s steps(5); }
+@keyframes botta { from { transform: scale(1.12); } }
+.finale-duemila { animation: colori 2s steps(1) infinite; }
+@keyframes colori { 0% { background: #000; } 33% { background: #0000e0; } 66% { background: #7a0017; } }
+@media (prefers-reduced-motion: reduce) { .finale .cifroni, .finale-duemila, .tv-promemoria { animation: none; } }
