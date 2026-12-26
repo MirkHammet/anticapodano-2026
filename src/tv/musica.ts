@@ -1,0 +1,78 @@
+import { useEffect, useRef } from 'react'
+import { supabase } from '../comune/supabase'
+import { useMusica } from '../comune/musica'
+import { ascolto, ferma, metteVolume, salta, spotifyCollegato, spotifyPronto, suona } from './spotify'
+
+const OGNI_MS = 4_000
+
+/**
+ * Sottofondo comandato dalla serata: suona o tace secondo il modulo in onda, con la playlist dell'anno in corso.
+ * Interviene solo quando cambia qualcosa: se qualcuno mette in pausa o cambia brano dall'app di Spotify, vince lui
+ * fino al prossimo cambio di modulo, di anno o di comando dalla regia.
+ */
+export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) {
+  const musica = useMusica()
+  const deve = vuoleMusica === null || !musica ? null : {
+    suona: vuoleMusica && musica.stato.modo === 'auto',
+    playlist: musica.playlist[anno ?? 0] ?? musica.playlist[0] ?? null,
+    volume: musica.stato.volume,
+    salti: musica.stato.salti,
+  }
+  const voluto = useRef(deve)
+  voluto.current = deve
+  const passo = useRef<() => void>(() => undefined)
+
+  useEffect(() => {
+    if (!spotifyPronto) return
+    let vivo = true
+    let inCorso = false
+    let ancora = false
+    // Ultimo stato applicato con successo: ciò che fallisce si riprova al giro dopo.
+    let suonava: boolean | null = null
+    let playlist: string | null = null
+    let volume: number | null = null
+    let salti: number | null = null
+
+    const giro = async () => {
+      const v = voluto.current
+      if (!v || !vivo) return
+      if (inCorso) { ancora = true; return }
+      inCorso = true
+      let problema: string | null = null
+      let ora = { suona: false, brano: null as string | null, link: null as string | null }
+      try {
+        if (!spotifyCollegato()) throw new Error('Spotify è da ricollegare sulla TV')
+        if (v.suona !== suonava || (v.suona && v.playlist !== playlist)) {
+          if (v.suona) {
+            if (v.playlist !== playlist || !(await ascolto()).suona) await suona(v.playlist !== playlist ? v.playlist : null)
+            playlist = v.playlist
+          } else if ((await ascolto()).suona) await ferma()
+          suonava = v.suona
+        }
+        if (salti !== null && v.salti !== salti && v.suona) await salta()
+        salti = v.salti
+        if (v.volume !== volume && v.suona) {
+          await metteVolume(v.volume)
+          volume = v.volume
+        }
+        ora = await ascolto()
+      } catch (e) {
+        problema = e instanceof Error && e.name === 'Error' ? e.message : 'Spotify non si raggiunge'
+      } finally {
+        inCorso = false
+      }
+      await supabase.from('musica_tv').update({ ...ora, problema, visto_il: new Date().toISOString() }).eq('id', 1)
+      if (ancora) { ancora = false; giro() }
+    }
+    passo.current = giro
+    giro()
+    const t = window.setInterval(giro, OGNI_MS)
+    return () => {
+      vivo = false
+      clearInterval(t)
+    }
+  }, [])
+
+  // Un cambio non aspetta il giro successivo.
+  useEffect(() => { passo.current() }, [deve?.suona, deve?.playlist, deve?.volume, deve?.salti])
+}
