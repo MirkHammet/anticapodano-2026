@@ -1,10 +1,12 @@
 // Tutti i moduli della serata, in un posto solo. Un modulo nuovo aggiunge una riga qui e i suoi schermi
 // nei tre registri (src/ospiti/registro.ts, src/regia/registro.ts, src/tv/registro.ts): nessun altro file cambia.
-export type Modulo = { id: string; nome: string; pagina: number }
+// "musica" dice cosa deve fare il sottofondo mentre il modulo è in onda:
+//   sottofondo = suona, scelta in base a serata.anno; muta = tace, perché il modulo ha i suoi suoni (Squizz, Fotten).
+export type Modulo = { id: string; nome: string; pagina: number; musica: 'sottofondo' | 'muta' }
 
 export const MODULI: Modulo[] = [
-  { id: 'attesa', nome: 'Conto alla rovescia', pagina: 100 },
-  { id: 'classifica', nome: 'Classifica', pagina: 200 },
+  { id: 'attesa', nome: 'Conto alla rovescia', pagina: 100, musica: 'sottofondo' },
+  { id: 'classifica', nome: 'Classifica', pagina: 200, musica: 'sottofondo' },
 ]
 
 /** Un id sconosciuto (telefono con una versione vecchia) ricade sull'attesa invece di rompere la pagina. */

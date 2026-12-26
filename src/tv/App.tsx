@@ -48,7 +48,7 @@ function Schermo() {
   const annuncio = serata.annuncio && serata.annuncio_scade_il && Date.parse(serata.annuncio_scade_il) > ora ? serata.annuncio : null
   return (
     <div className="tv">
-      <Testata pagina={modulo.pagina} secondi />
+      <Testata pagina={modulo.pagina} anno={serata.anno} secondi />
       <main><Contenuto /></main>
       {annuncio && <p className="tv-annuncio">{annuncio}</p>}
       {promemoria !== undefined && <p className="tv-promemoria">{testoPromemoria(promemoria)}</p>}

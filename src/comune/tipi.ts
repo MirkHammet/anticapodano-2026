@@ -4,6 +4,8 @@ export type Serata = {
   id: number
   /** Id del modulo in onda (vedi src/moduli/elenco.ts). */
   modulo: string
+  /** Anno che si sta ripercorrendo (1989 = anno zero), scelto dalla regia. */
+  anno: number | null
   mezzanotte: string
   promemoria_min: number[]
   finale_attivo: boolean

@@ -37,6 +37,7 @@ function Regia() {
       <div className="regia-griglia">
         <InOnda serata={serata} comanda={comanda} />
         {Pannello && <section className="riquadro"><Pannello /></section>}
+        <Anno serata={serata} comanda={comanda} />
         <Annuncio serata={serata} comanda={comanda} />
         <Mezzanotte serata={serata} comanda={comanda} />
         <Punti />
@@ -60,6 +61,22 @@ function InOnda({ serata, comanda }: { serata: Serata; comanda: Comando }) {
         ))}
       </div>
       <p className={collegata ? 'verde' : 'rosso'}>{collegata ? `In TV si vede: ${nomeTv}` : 'La TV non è collegata'}</p>
+    </section>
+  )
+}
+
+const ANNI = Array.from({ length: 12 }, (_, i) => 1989 + i)
+
+function Anno({ serata, comanda }: { serata: Serata; comanda: Comando }) {
+  return (
+    <section className="riquadro">
+      <h2 className="fascia"><span>ANNO IN CORSO</span><span>{serata.anno ?? 'nessuno'}</span></h2>
+      <div className="scelte">
+        {ANNI.map((a) => (
+          <button key={a} className={a === serata.anno ? 'tasto-giallo' : ''} aria-pressed={a === serata.anno}
+            onClick={() => comanda({ anno: a === serata.anno ? null : a })}>{a}</button>
+        ))}
+      </div>
     </section>
   )
 }

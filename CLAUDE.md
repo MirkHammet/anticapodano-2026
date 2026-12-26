@@ -18,6 +18,9 @@ Priorità: **modularità e flessibilità**. Nessuno sa dove andrà la serata.
 Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac collegato alla TV).
 
 - `public.serata`, riga unica: `modulo` in onda, mezzanotte, promemoria, annuncio. Si legge con `useSerata()`.
+- `serata.anno`: anno che si sta ripercorrendo. Lo sceglie la regia; lo leggono blocco degli anni, Squizz e musica.
+- `musica` in `src/moduli/elenco.ts`: `sottofondo` o `muta`. Chi comanda Spotify segue questo campo e `serata.anno`.
+- I profili veri sono in `public.profili`: Fotten e gli altri usano `profili.id`, senza anagrafi parallele.
 - `public.punti`: unico registro dei punti, col nome del modulo in `gioco`. Usa `riferimento` per non assegnare due volte.
 - `public.tv_stato`: la TV conferma cosa mostra, la regia lo vede.
 - L'ora è sempre quella del server: `adesso()` e `useAdesso()`, mai `Date.now()`.
