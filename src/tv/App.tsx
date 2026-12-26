@@ -6,7 +6,7 @@ import { Testata } from '../comune/Testata'
 import { Finale, inFinale } from '../comune/Finale'
 import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
-import { SCHERMI_TV } from './registro'
+import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 
 const PROMEMORIA_S = 20
@@ -18,14 +18,15 @@ export default function App() {
       {accesa ? (
         <ProviderSerata><Schermo /></ProviderSerata>
       ) : (
-        <div className="centro">
+        <div className="centro"><div>
           {/* Il browser concede audio e schermo intero solo dopo un tocco. */}
           <button className="tasto-verde accendi" onClick={() => {
             accendiAudio()
             document.documentElement.requestFullscreen?.().catch(() => undefined)
             setAccesa(true)
           }}>Accendi la TV</button>
-        </div>
+          {PREPARATIVI_TV.map((Prepara, i) => <Prepara key={i} />)}
+        </div></div>
       )}
     </Cancello>
   )

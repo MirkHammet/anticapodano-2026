@@ -1,0 +1,217 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { supabase } from '../../comune/supabase'
+import { useAdesso } from '../../comune/orologio'
+
+// Tutta la logica dello Squizz lato client. Gli schermi (Ospite, Tv, Regia) disegnano soltanto:
+// per cambiare grafica si toccano loro e squizz.css, non questo file.
+
+export type Esito = { p: string; ok: boolean; punti: number; ms: number; scelta: number | null; valore: number | null }
+export type Round = {
+  id: number
+  anno: number
+  posizione: number
+  tipo: 'domanda' | 'prezzo' | 'brano'
+  testo: string
+  opzioni: string[] | null
+  file: string | null
+  stato: 'aperto' | 'chiuso' | 'annullato'
+  inizia_il: string
+  scade_il: string
+  risposte: number
+  giusta: number | null
+  soluzione: string | null
+  esiti: Esito[] | null
+}
+export type Stato = {
+  anno: number | null
+  attivo: boolean
+  quante: number
+  tempo_s: number
+  pausa_s: number
+  prossimo_il: string | null
+  brani_pronti: boolean
+}
+
+/**
+ * fermo: nessuna domanda da mostrare · pronti: si legge la domanda, non si risponde ancora · rispondi: tempo che corre
+ * conti: tempo scaduto, arriva la soluzione · esito · pausa: fermato a metà dalla regia · fine: anno completato
+ */
+export type Fase = 'fermo' | 'pronti' | 'rispondi' | 'conti' | 'esito' | 'annullata' | 'pausa' | 'fine'
+
+const OGNI_MS = 3_000
+/** Il server accetta risposte fino a 1,2 secondi dopo la scadenza. */
+const TOLLERANZA_MS = 1_200
+
+/**
+ * @param ritardoSpinta dopo quanti ms dalla scadenza questo schermo chiede al server di andare avanti.
+ * La TV lo fa subito; i telefoni solo se la TV tace, così il gioco non si pianta mai. null = mai.
+ */
+export function useSquizz(ritardoSpinta: number | null) {
+  const [stato, setStato] = useState<Stato | null>(null)
+  const [round, setRound] = useState<Round | null>(null)
+  const ora = useAdesso(200)
+  const notizie = useRef(0)
+  const ultimaSpinta = useRef(0)
+
+  const carica = useCallback(async () => {
+    const prima = notizie.current
+    const fermati = AbortSignal.timeout(5_000)
+    const [s, r] = await Promise.all([
+      supabase.from('squizz_stato').select('*').eq('id', 1).abortSignal(fermati).maybeSingle(),
+      supabase.from('squizz_round').select('*').order('id', { ascending: false }).limit(1).abortSignal(fermati).maybeSingle(),
+    ])
+    // Se nel frattempo è arrivato un messaggio in diretta, questa lettura è già vecchia.
+    if (prima !== notizie.current) return
+    if (s.data) setStato(s.data as Stato)
+    if (!r.error) setRound(r.data as Round | null)
+  }, [])
+
+  useEffect(() => {
+    const leggi = () => { carica().catch(() => undefined) }
+    const torna = () => { if (document.visibilityState === 'visible') leggi() }
+    leggi()
+    const canale = supabase
+      .channel('squizz')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'squizz_round' }, (p) => {
+        notizie.current++
+        if (p.eventType === 'DELETE') return leggi()
+        const nuovo = p.new as Round
+        setRound((v) => (v && v.id > nuovo.id ? v : nuovo))
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'squizz_stato' }, (p) => {
+        notizie.current++
+        setStato(p.new as Stato)
+      })
+      .subscribe()
+    const t = window.setInterval(leggi, OGNI_MS)
+    document.addEventListener('visibilitychange', torna)
+    window.addEventListener('online', torna)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', torna)
+      window.removeEventListener('online', torna)
+      supabase.removeChannel(canale)
+    }
+  }, [carica])
+
+  // Chi manda avanti: il server fa i conti, qui si dice solo "guarda l'ora".
+  const dovuto = round?.stato === 'aperto' ? Date.parse(round.scade_il) + TOLLERANZA_MS
+    : stato?.attivo ? Date.parse(stato.prossimo_il ?? '') || 0 : Infinity
+  useEffect(() => {
+    if (ritardoSpinta === null || !stato || ora < dovuto + ritardoSpinta) return
+    if (Date.now() - ultimaSpinta.current < 1_000 + ritardoSpinta) return
+    ultimaSpinta.current = Date.now()
+    supabase.rpc('squizz_avanza').then(() => carica()).then(undefined, () => undefined)
+  }, [ora, dovuto, ritardoSpinta, stato, carica])
+
+  const fase = calcolaFase(stato, round, ora)
+  const inizio = round ? Date.parse(round.inizia_il) : 0
+  const fine = round ? Date.parse(round.scade_il) : 0
+  return {
+    stato, round, fase,
+    /** Secondi interi che mancano al via (fase pronti) o alla scadenza (fase rispondi). */
+    secondi: Math.max(0, Math.ceil(((fase === 'pronti' ? inizio : fine) - ora) / 1000)),
+    /** Da 1 (tempo pieno) a 0 (scaduto). */
+    resta: fine > inizio ? Math.min(1, Math.max(0, (fine - ora) / (fine - inizio))) : 0,
+  }
+}
+
+function calcolaFase(stato: Stato | null, round: Round | null, ora: number): Fase {
+  if (!stato || !stato.anno) return 'fermo'
+  if (round?.stato === 'aperto') {
+    if (ora < Date.parse(round.inizia_il)) return 'pronti'
+    return ora < Date.parse(round.scade_il) ? 'rispondi' : 'conti'
+  }
+  if (!round || round.anno !== stato.anno) return stato.attivo ? 'fermo' : 'pausa'
+  if (!stato.attivo && !stato.prossimo_il) return 'fine'
+  // L'ultimo risultato resta visibile per la sua pausa anche quando la regia ha già premuto "ferma".
+  if (!stato.attivo && ora > Date.parse(stato.prossimo_il ?? '')) return 'pausa'
+  return round.stato === 'annullato' ? 'annullata' : 'esito'
+}
+
+export type Risposta = { scelta?: number; valore?: number }
+type Invio = Risposta & { round: number; esito: 'in viaggio' | 'arrivata' | 'tardi' }
+const CASSETTO = 'squizz-risposta'
+
+/** La propria risposta: si vede subito, si rimanda da sola finché il server non la conferma, sopravvive a una ricarica. */
+export function useRisposta(round: Round | null) {
+  const [invio, setInvio] = useState<Invio | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(CASSETTO) ?? 'null') } catch { return null }
+  })
+  const mio = round && invio?.round === round.id ? invio : null
+
+  const segna = useCallback((i: Invio) => {
+    setInvio(i)
+    try { sessionStorage.setItem(CASSETTO, JSON.stringify(i)) } catch { /* navigazione privata: pazienza */ }
+  }, [])
+
+  const rispondi = useCallback((r: Risposta) => {
+    if (round && !mio) segna({ ...r, round: round.id, esito: 'in viaggio' })
+  }, [round, mio, segna])
+
+  const daMandare = mio?.esito === 'in viaggio' ? mio : null
+  useEffect(() => {
+    if (!daMandare) return
+    let vivo = true
+    let attesa: number | undefined
+    const manda = async (giro: number) => {
+      const { data, error } = await supabase.rpc('squizz_rispondi', {
+        round: daMandare.round, scelta: daMandare.scelta ?? null, valore: daMandare.valore ?? null,
+      }).abortSignal(AbortSignal.timeout(3_000))
+      if (!vivo) return
+      if (!error && data) {
+        if (data.tardi) segna({ ...daMandare, esito: 'tardi' })
+        // Se il server ne aveva già una, vale quella.
+        else segna({ round: daMandare.round, esito: 'arrivata', scelta: data.scelta ?? undefined, valore: data.valore ?? undefined })
+      } else {
+        attesa = window.setTimeout(() => manda(giro + 1), Math.min(2_000, 250 * 2 ** giro))
+      }
+    }
+    manda(0)
+    return () => { vivo = false; clearTimeout(attesa) }
+  }, [daMandare, segna])
+
+  return { mia: mio, rispondi }
+}
+
+export type RigaAnno = { p: string; punti: number; giuste: number }
+
+/** Classifica del solo anno, letta una volta a fine anno. */
+export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnno[] | null {
+  const [round, setRound] = useState<{ esiti: Esito[] | null }[] | null>(null)
+  useEffect(() => {
+    if (!attiva || !anno) return setRound(null)
+    let vivo = true
+    let attesa: number | undefined
+    const leggi = async () => {
+      const { data } = await supabase.from('squizz_round').select('esiti').eq('anno', anno).eq('stato', 'chiuso')
+      if (!vivo) return
+      if (data) setRound(data)
+      else attesa = window.setTimeout(leggi, 2_000)
+    }
+    leggi()
+    return () => { vivo = false; clearTimeout(attesa) }
+  }, [anno, attiva])
+  return useMemo(() => {
+    if (!round) return null
+    const somma = new Map<string, RigaAnno>()
+    for (const e of round.flatMap((r) => r.esiti ?? [])) {
+      const riga = somma.get(e.p) ?? { p: e.p, punti: 0, giuste: 0 }
+      somma.set(e.p, { p: e.p, punti: riga.punti + e.punti, giuste: riga.giuste + (e.ok ? 1 : 0) })
+    }
+    return [...somma.values()].sort((a, b) => b.punti - a.punti || b.giuste - a.giuste)
+  }, [round])
+}
+
+/** Comandi della regia. Restituisce falso se il comando non è arrivato. */
+export async function comandaSquizz(azione: string, valori: Record<string, unknown> = {}): Promise<boolean> {
+  const { error } = await supabase.rpc('squizz_regia', { azione, valori })
+  return !error
+}
+
+/** 1000 diventa 1.000: toLocaleString in italiano lascia le quattro cifre senza punto. */
+export const migliaia = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '.')
+export const lire = (n: number) => `${migliaia(n)} lire`
+/** La soluzione di un prezzo arriva come numero: qui diventa leggibile. */
+export const soluzione = (r: Round) => (r.tipo === 'prezzo' && r.soluzione ? lire(Number(r.soluzione)) : r.soluzione)
+export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?' } as const

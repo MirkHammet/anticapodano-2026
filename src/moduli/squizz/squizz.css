@@ -1,0 +1,37 @@
+/* Aspetto provvisorio dello Squizz, in attesa dei wireframe. Tutta la grafica del modulo sta qui e nei tre schermi. */
+.sq { display: grid; gap: 14px; align-content: start; }
+.sq p { margin: 0; }
+.sq-telefono { font-size: 1.4rem; }
+.sq-messaggio { margin: 0; padding: 12vh 16px; text-align: center; font-size: 1.4em; }
+.sq-domanda { padding: 0 14px; font-size: 1.25em; line-height: 1.15; text-wrap: balance; }
+.sq-tempo { position: relative; height: 1.5em; background: #222; text-align: center; }
+.sq-tempo div { position: absolute; inset: 0 auto 0 0; background: #0000e0; transition: width 0.2s linear; }
+.sq-tempo div.poco { background: var(--rosso); }
+.sq-tempo span { position: relative; line-height: 1.5em; }
+.sq-opzioni { list-style: none; margin: 0; padding: 0 12px; display: grid; gap: 10px; }
+.sq-opzioni > * { display: flex; gap: 12px; align-items: center; min-height: 60px; padding: 8px 14px; text-align: left; background: #333; line-height: 1.1; }
+.sq-opzioni > * > span:first-child { color: var(--ciano); }
+.sq-opzioni button:disabled { opacity: 1; }
+.sq-opzioni .scelta { background: var(--giallo); color: #000; }
+.sq-opzioni .giusta { background: var(--verde); color: #000; }
+.sq-opzioni .sbagliata { background: var(--rosso); color: #fff; }
+.sq-opzioni .spenta { opacity: 0.45; }
+.sq-opzioni :is(.scelta, .giusta, .sbagliata) > span:first-child { color: inherit; }
+.sq-quanti { margin-left: auto; }
+.sq-piede { min-height: 3.2em; padding: 0 14px; text-align: center; }
+.sq-prezzo { display: grid; gap: 10px; padding: 0 12px; }
+.sq-prezzo input { font-size: 2em; text-align: right; }
+.sq-prezzo .riga button { flex: 1; }
+
+.sq-tv { gap: 3vh; height: 100%; }
+.sq-tv .sq-domanda { font-size: 1.5em; text-align: center; padding: 0 4vw; }
+.sq-tv .sq-opzioni { grid-template-columns: 1fr 1fr; gap: 2vh 2vw; padding: 0 3vw; }
+.sq-tv .sq-opzioni > * { min-height: 13vh; padding: 1vh 2vw; }
+.sq-tv .sq-tempo { margin: 0 3vw; }
+.sq-esito { text-align: center; }
+.sq-esito ul { list-style: none; margin: 0; padding: 0 3vw; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3em 1.4em; }
+.sq-prezzo-giusto { font-size: 2.2em; }
+.sq-tempi { align-items: center; }
+.sq-tempi > span { flex: 0 0 7.5em; }
+.sq-conferma span { flex: 1; }
+.sq-cartella { margin-top: 32px; max-width: 460px; font-size: 1.2rem; }

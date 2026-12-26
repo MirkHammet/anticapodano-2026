@@ -1,0 +1,114 @@
+-- Prova del motore dello Squizz con cinque giocatori finti. Ogni "assert" che non torna ferma tutto.
+insert into auth.users select ('00000000-0000-0000-0000-00000000000' || g)::uuid from generate_series(0, 5) g;
+insert into public.profili (id, nome, slug, ruolo)
+select ('00000000-0000-0000-0000-00000000000' || g)::uuid, 'P' || g, 'p' || g, case when g = 0 then 'staff' else 'ospite' end from generate_series(0, 5) g;
+
+create function pg_temp.sono(g int) returns void language sql as $$ select set_config('app.uid', '00000000-0000-0000-0000-00000000000' || g, false) $$;
+create function pg_temp.ultimo() returns public.squizz_round language sql as $$ select * from public.squizz_round order by id desc limit 1 $$;
+create function pg_temp.giusta() returns smallint language sql as $$ select giusta from private.squizz_soluzioni order by round_id desc limit 1 $$;
+-- Il tempo passa spostando le scadenze.
+create function pg_temp.scade() returns void language plpgsql as $$ begin
+  update public.squizz_round set inizia_il = inizia_il - interval '1 hour', scade_il = scade_il - interval '1 hour' where stato = 'aperto';
+  perform public.squizz_avanza(); end $$;
+create function pg_temp.prossima() returns void language plpgsql as $$ begin
+  update public.squizz_stato set prossimo_il = now() - interval '1 second' where prossimo_il is not null;
+  perform public.squizz_avanza(); end $$;
+
+do $$
+declare r public.squizz_round; g smallint; n int; t jsonb;
+begin
+  perform pg_temp.sono(1);
+  begin perform public.squizz_regia('avvia', '{"anno":1994,"quante":10,"tempo_s":15,"pausa_s":7}'); assert false, 'un ospite comanda';
+  exception when raise_exception then null; end;
+
+  perform pg_temp.sono(0);
+  perform public.squizz_regia('avvia', '{"anno":1994,"quante":10,"tempo_s":15,"pausa_s":7}');
+  assert (select modulo = 'squizz' and anno = 1994 from public.serata), 'serata non aggiornata';
+  perform public.squizz_avanza(); perform public.squizz_avanza();
+  assert (select count(*) from public.squizz_round) = 1, 'doppia apertura';
+  r := pg_temp.ultimo(); g := pg_temp.giusta();
+  assert r.posizione = 1 and r.opzioni[g] = 'Quella giusta' and r.giusta is null and r.soluzione is null, 'round 1';
+
+  -- 1, 2, 3 giuste in ordine; 4 sbagliata; 5 non risponde.
+  for i in 1..3 loop perform pg_temp.sono(i); perform public.squizz_rispondi(r.id, g); perform pg_sleep(0.005); end loop;
+  perform pg_temp.sono(4); perform public.squizz_rispondi(r.id, (g % 4 + 1)::smallint);
+  t := public.squizz_rispondi(r.id, g);
+  assert (t ->> 'scelta')::int = g % 4 + 1, 'si può cambiare risposta';
+  assert (pg_temp.ultimo()).risposte = 4, 'conteggio risposte';
+  perform pg_temp.scade(); r := pg_temp.ultimo();
+  assert r.stato = 'chiuso' and r.giusta = g and r.soluzione = 'Quella giusta' and jsonb_array_length(r.esiti) = 4, 'chiusura';
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[10, 9, 8], 'punti domanda';
+  perform pg_temp.sono(5);
+  assert public.squizz_rispondi(r.id, g) ? 'tardi', 'risposta fuori tempo accettata';
+  perform public.squizz_avanza();
+  assert (select count(*) from public.squizz_round) = 1, 'pausa non rispettata';
+
+  -- Annullo dell'ultima domanda: punti via.
+  perform pg_temp.sono(0); perform public.squizz_regia('annulla');
+  assert (select count(*) from public.punti where gioco = 'squizz') = 0 and (pg_temp.ultimo()).soluzione is null, 'annullo';
+
+  -- Senza brani le posizioni 4 e 9 usano due riserve diverse; la 7 è un prezzo.
+  for i in 2..7 loop
+    perform pg_temp.prossima(); r := pg_temp.ultimo(); assert r.posizione = i, 'posizione ' || i;
+    if i = 4 then assert r.usata = 26 and r.tipo = 'domanda', 'riserva'; end if;
+    if i < 7 then perform pg_temp.scade(); end if;
+  end loop;
+  assert r.tipo = 'prezzo' and r.opzioni is null, 'prezzo';
+  perform pg_temp.sono(1); perform public.squizz_rispondi(r.id, null, 1100);
+  perform pg_temp.sono(2); perform public.squizz_rispondi(r.id, null, 1000);
+  perform pg_temp.sono(3); perform public.squizz_rispondi(r.id, null, 5000);
+  begin perform pg_temp.sono(4); perform public.squizz_rispondi(r.id, 1::smallint, null); assert false, 'prezzo senza valore';
+  exception when raise_exception then null; end;
+  perform pg_temp.scade();
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where riferimento = 'round:' || r.id) = array[9, 10, 2], 'punti prezzo';
+
+  -- Cambio modulo: pausa da solo, poi ripresa dalla domanda giusta.
+  perform pg_temp.sono(0);
+  update public.serata set modulo = 'classifica';
+  assert not (select attivo from public.squizz_stato), 'pausa automatica';
+  perform pg_temp.prossima(); assert (pg_temp.ultimo()).posizione = 7, 'avanza in pausa';
+  update public.serata set modulo = 'squizz'; perform public.squizz_regia('riprendi');
+  for i in 8..10 loop perform pg_temp.prossima(); perform pg_temp.scade(); end loop;
+  assert (pg_temp.ultimo()).posizione = 10 and (select usata from public.squizz_round where posizione = 9) = 27, 'seconda riserva';
+  perform pg_temp.prossima();
+  assert (select not attivo and prossimo_il is null from public.squizz_stato), 'fine anno';
+
+  -- Allungare un anno già finito: si riparte dall'undicesima, con i brani.
+  insert into bozze.squizz_brani (anno, posizione, titolo, artista, alternative, file) values
+    (1994, 14, 'T (versione X)', 'A', '{B - x,C - y,D - z}', '0000000a.mp3'), (1995, 4, 'Serie - T (sigla)', 'A', '{Sigla di x,Sigla di y,Sigla di z}', '0000000b.mp3');
+  perform public.squizz_regia('brani', '{"pronti":true}');
+  perform public.squizz_regia('tempi', '{"quante":15}'); perform public.squizz_regia('riprendi');
+  for i in 11..14 loop perform pg_temp.prossima(); r := pg_temp.ultimo(); perform pg_temp.scade(); end loop;
+  assert r.posizione = 14 and r.tipo = 'brano' and r.file = '0000000a.mp3' and (pg_temp.ultimo()).soluzione = 'A - T'
+    and (pg_temp.ultimo()).opzioni @> '{A - T,B - x,C - y,D - z}', 'brano';
+
+  perform public.squizz_regia('avvia', '{"anno":1995,"quante":4,"tempo_s":15,"pausa_s":7}');
+  for i in 1..4 loop perform pg_temp.prossima(); perform pg_temp.scade(); end loop;
+  assert (pg_temp.ultimo()).soluzione = 'Sigla di Serie', 'sigla';
+
+  -- Anno zero: niente punti.
+  select count(*) into n from public.punti;
+  perform public.squizz_regia('avvia', '{"anno":1989,"quante":25,"tempo_s":15,"pausa_s":7}'); perform public.squizz_avanza();
+  r := pg_temp.ultimo(); perform public.squizz_rispondi(r.id, pg_temp.giusta()); perform pg_temp.scade();
+  assert r.anno = 1989 and (select count(*) from public.punti) = n, 'il 1989 dà punti';
+
+  perform public.squizz_regia('azzera', '{"anno":1994}');
+  assert (select count(*) from public.squizz_round where anno = 1994) = 0 and (select count(*) from public.punti where gioco = 'squizz') = 0, 'azzera';
+end $$;
+
+-- Cosa vede un invitato con il ruolo vero dei client.
+select pg_temp.sono(1);
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.squizz_round) > 0, 'i membri non leggono i round';
+  begin perform 1 from private.squizz_soluzioni; assert false, 'soluzioni leggibili'; exception when insufficient_privilege then null; end;
+  begin perform 1 from private.squizz_risposte; assert false, 'risposte leggibili'; exception when insufficient_privilege then null; end;
+  begin perform 1 from bozze.squizz_brani; assert false, 'bozze leggibili'; exception when insufficient_privilege then null; end;
+  begin update public.squizz_round set risposte = 9; assert false, 'round modificabile'; exception when insufficient_privilege then null; end;
+  begin perform private.squizz_apri(null); assert false, 'apri chiamabile'; exception when insufficient_privilege then null; end;
+  perform public.squizz_avanza();
+end $$;
+select set_config('app.uid', '', false);
+do $$ begin perform public.squizz_avanza(); assert false, 'avanza senza profilo'; exception when raise_exception then null; end $$;
+reset role;
+\echo SQUIZZ OK
