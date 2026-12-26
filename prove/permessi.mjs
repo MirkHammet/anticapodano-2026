@@ -4,18 +4,20 @@ const URL_ = 'https://zusyxuhszfxjoxpdjpdp.supabase.co'
 const CHIAVE = 'sb_publishable_gDqALbaOfWy3MHV9UUB1CA_L3QizZKc'
 const { INVITO } = process.env
 const giro = Date.now().toString(36)
+// Casuale: il repository è pubblico e tra i profili di prova c'è anche una regia.
+const PASSWORD = crypto.randomUUID()
 let falliti = 0
 const esito = (n, ok, x = '') => { if (!ok) falliti++; console.log(ok ? 'ok  ' : 'FAIL', n, x) }
 const accesso = (corpo) => fetch(`${URL_}/functions/v1/accesso`, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
-const token = async (nome) => (await (await fetch(`${URL_}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `${nome}@ospiti.anticapodano.app`, password: 'prova-1999' }) })).json())
+const token = async (nome) => (await (await fetch(`${URL_}/auth/v1/token?grant_type=password`, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json' }, body: JSON.stringify({ email: `${nome}@ospiti.anticapodano.app`, password: PASSWORD }) })).json())
 const rest = async (via, t, opz = {}) => {
   const r = await fetch(`${URL_}/rest/v1/${via}`, { ...opz, headers: { apikey: CHIAVE, ...(t ? { Authorization: `Bearer ${t}` } : {}), 'Content-Type': 'application/json', Prefer: 'return=representation', ...opz.headers } })
   return { stato: r.status, corpo: await r.json().catch(() => null) }
 }
 const negato = (r) => r.stato >= 400 || (Array.isArray(r.corpo) && r.corpo.length === 0)
 
-esito('senza invito non si entra', (await accesso({ nome: `prova-${giro}-x`, password: 'prova-1999', invito: 'boh' })).status === 403)
-esito('invito ospite', (await accesso({ nome: `prova-${giro}-o`, password: 'prova-1999', invito: INVITO })).ok)
+esito('senza invito non si entra', (await accesso({ nome: `prova-${giro}-x`, password: PASSWORD, invito: 'boh' })).status === 403)
+esito('invito ospite', (await accesso({ nome: `prova-${giro}-o`, password: PASSWORD, invito: INVITO })).ok)
 esito('nome già preso', (await accesso({ nome: `Prova ${giro} O`, password: 'altra-password', invito: INVITO })).status === 409)
 const s = await token(`prova-${giro}-o`)
 const t = s.access_token
