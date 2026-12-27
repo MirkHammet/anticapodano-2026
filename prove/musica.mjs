@@ -1,5 +1,5 @@
 // Prova del sottofondo con uno Spotify finto: nessuna musica vera, database vero.
-// Uso: VITE_SPOTIFY_CLIENT_ID=prova npm run build && npm run preview, poi REGIA=... node prove/musica.mjs
+// Uso: npm run build && npm run preview, poi REGIA=... node prove/musica.mjs
 // Crea un profilo che inizia per "prova-", da cancellare (vedi CLAUDE.md). Alla fine rimette musica e serata com'erano.
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
