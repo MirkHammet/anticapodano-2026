@@ -153,7 +153,8 @@ begin
   update public.serata set modulo = 'attesa'; assert (select stato from public.asta_lotti where id = l.id) = 'sospeso', 'pausa';
   perform public.asta_regia('riprendi'); perform public.asta_avanza();
   assert (select stato from public.asta_lotti where id = l.id) = 'aperto', 'chiusa in anticipo';
-  update public.asta_lotti set scade_il = now() - interval '2 s' where id = l.id; perform public.asta_avanza();
+  -- Tempo scaduto da un attimo e la regia cambia schermata: la vendita vale lo stesso.
+  update public.asta_lotti set scade_il = clock_timestamp() - interval '0.1 s' where id = l.id; update public.serata set modulo = 'attesa';
   assert (select stato from public.asta_lotti where id = l.id) = 'venduto' and (select profilo_id = pg_temp.id(1) and gadget_id = l.gadget_id and oro = l.oro from public.palline where riferimento = 'lotto:' || l.id), 'venduto';
   select lire into soldi from public.portafogli where profilo_id = pg_temp.id(1); assert soldi = 90000, 'portafoglio';
   -- Un lotto a testa (di base spento), e un lotto senza offerte che torna in palio.
