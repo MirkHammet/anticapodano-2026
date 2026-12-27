@@ -25,7 +25,7 @@ export default function Ospite() {
   const aperta = fase === 'rispondi' && !mia
   return (
     <section className="sq sq-telefono">
-      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.posizione}</span></h2>
+      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.posizione > 30 ? `extra ${round.posizione - 30}` : round.posizione}</span></h2>
       <Tempo fase={fase} secondi={secondi} resta={resta} />
       <p className="sq-domanda">{round.tipo === 'prezzo' ? `Quanto costava? ${round.testo}` : round.testo}</p>
       {round.tipo === 'prezzo'

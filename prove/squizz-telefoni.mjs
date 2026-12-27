@@ -72,7 +72,7 @@ try {
   await tasto(regia, 'Domanda 1', true).click()
   await tasto(regia, 'Sì', true).click()
   await tasto(regia, 'Domanda 1, annullata').waitFor({ timeout: 8000 })
-  await tv.getByText(`Domanda 1 del ${ANNO} annullata`).waitFor({ timeout: 8000 })
+  await tv.getByText(`Domanda 1 del ${ANNO}: non vale`).waitFor({ timeout: 8000 })
   esito('domanda passata annullata e annunciata in TV', true)
 } catch (e) {
   esito('prova interrotta', false, e.message.split('\n')[0])

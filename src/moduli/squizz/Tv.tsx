@@ -1,5 +1,5 @@
 import { useClassifica } from '../../comune/serata'
-import { lire, soluzione, titoloTipo, useClassificaAnno, useSquizz } from './motore'
+import { lire, nomePosizione, soluzione, titoloTipo, useClassificaAnno, useSquizz } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
 import { Tempo } from './Tempo'
 import './squizz.css'
@@ -30,7 +30,7 @@ export default function Tv() {
   const esito = fase === 'esito'
   return (
     <section className="sq sq-tv">
-      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.anno} · DOMANDA {round.posizione}</span></h2>
+      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.anno} · {nomePosizione(round.posizione).toUpperCase()}</span></h2>
       <p className="sq-domanda">{round.tipo === 'prezzo' ? `Quanto costava? ${round.testo}` : round.testo}</p>
       {round.opzioni && (
         <ol className="sq-opzioni">

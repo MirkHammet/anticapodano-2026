@@ -73,7 +73,7 @@ begin
   select count(*) into n from public.punti;
   perform public.squizz_regia('annulla', '{"anno":1994,"posizione":7}');
   assert (select count(*) from public.punti) = n - 3 and (pg_temp.ultimo()).stato = 'chiuso'
-    and (select annuncio = 'Domanda 7 del 1994 annullata' from public.serata), 'annullo di una vecchia';
+    and (select annuncio = 'Domanda 7 del 1994: non vale' from public.serata), 'annullo di una vecchia';
   perform public.squizz_regia('ripristina', '{"anno":1994,"posizione":7}');
   assert (select count(*) from public.punti) = n, 'ripristino di una vecchia';
 
@@ -113,6 +113,22 @@ begin
   assert (pg_temp.ultimo()).posizione = 6, 'avanti non salta la pausa';
   perform pg_temp.scade();
 
+  -- Altri brani: due richiesti, tre disponibili, poi la serie normale riparte da dov'era.
+  insert into bozze.squizz_brani (anno, posizione, titolo, artista, alternative, file)
+  select 1994, p, 'T' || p, 'A', '{B - x,C - y,D - z}', '000000' || p || '.mp3' from generate_series(31, 33) p;
+  perform public.squizz_regia('altri_brani', '{"anno":1994,"quanti":2}');
+  for i in 31..32 loop perform pg_temp.prossima(); r := pg_temp.ultimo(); assert r.posizione = i and r.tipo = 'brano', 'extra ' || i; perform pg_temp.scade(); end loop;
+  perform pg_temp.prossima();
+  assert (select not attivo and prossimo_il is null and brani_extra is null from public.squizz_stato), 'fine degli extra';
+  perform public.squizz_regia('altri_brani', '{"anno":1994,"quanti":5}');
+  perform pg_temp.prossima(); perform pg_temp.scade(); perform pg_temp.prossima();
+  assert (pg_temp.ultimo()).posizione = 33 and (select not attivo from public.squizz_stato), 'extra finiti';
+  perform public.squizz_regia('tempi', '{"quante":15}'); perform public.squizz_regia('riprendi'); perform pg_temp.prossima();
+  assert (pg_temp.ultimo()).posizione = 15, 'la serie normale riprende'; perform pg_temp.scade();
+  perform public.squizz_regia('brani', '{"pronti":false}');
+  begin perform public.squizz_regia('altri_brani', '{"anno":1994,"quanti":5}'); assert false, 'extra senza estratti';
+  exception when raise_exception then null; end;
+
   -- Anno zero: niente punti.
   select count(*) into n from public.punti;
   perform public.squizz_regia('avvia', '{"anno":1989,"quante":25,"tempo_s":15,"pausa_s":7}'); perform public.squizz_avanza();
@@ -138,4 +154,7 @@ end $$;
 select set_config('app.uid', '', false);
 do $$ begin perform public.squizz_avanza(); assert false, 'avanza senza profilo'; exception when raise_exception then null; end $$;
 reset role;
+-- Per la prova degli schermi.
+insert into bozze.squizz_brani (anno, posizione, titolo, artista, alternative, file)
+select 1997, p, 'Titolo finto', 'Artista finto', '{Uno - a,Due - b,Tre - c}', '000001' || p || '.mp3' from generate_series(31, 40) p;
 \echo SQUIZZ OK

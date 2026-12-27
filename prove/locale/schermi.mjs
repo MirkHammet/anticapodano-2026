@@ -95,7 +95,7 @@ await fetch('http://localhost:3111/rpc/squizz_regia', {
   body: JSON.stringify({ azione: 'tempi', valori: { tempo_s: 5, pausa_s: 3 } }),
 })
 await domanda(2)
-await tasto(regia, 'Annulla la domanda 2').click()
+await tasto(regia, 'Annulla: Domanda 2').click()
 await tasto(regia, 'Sì').click()
 await domanda(3)
 esito('annullo e domanda dopo', true)
@@ -151,6 +151,17 @@ esito('chi non conferma non perde il prezzo scritto', true)
 await tel[0].getByText('+10 punti').waitFor({ timeout: 15000 })
 esito('il più vicino prende il massimo', true)
 await foto(tel[0], 'telefono-prezzo-esito')
+
+// Altri brani: servono gli estratti, quindi si finge che la TV li abbia.
+await tasto(regia, 'Ferma dopo questa').click()
+const rpc = (azione, valori) => fetch('http://localhost:3111/rpc/squizz_regia', {
+  method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` }, body: JSON.stringify({ azione, valori }),
+})
+await rpc('brani', { pronti: true })
+await tasto(regia, 'Altri 5 brani del 1997').click({ timeout: 25000 })
+await tel[0].locator('.sq-telefono h2 span:last-child', { hasText: 'extra 1' }).waitFor({ timeout: 25000 })
+await foto(regia, 'regia-extra')
+esito('altri brani a richiesta', true)
 esito('nessun errore in pagina', errori.length === 0, errori.join(' | '))
 await browser.close()
 process.exit(falliti ? 1 : 0)

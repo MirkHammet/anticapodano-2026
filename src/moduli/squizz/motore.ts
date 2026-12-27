@@ -31,6 +31,8 @@ export type Stato = {
   pausa_s: number
   prossimo_il: string | null
   brani_pronti: boolean
+  /** Brani di scorta ancora da suonare; null = serie normale dell'anno. */
+  brani_extra: number | null
 }
 
 /**
@@ -234,4 +236,6 @@ export function aParole(n: number): string {
 }
 /** La soluzione di un prezzo arriva come numero: qui diventa leggibile. */
 export const soluzione = (r: Round) => (r.tipo === 'prezzo' && r.soluzione ? lire(Number(r.soluzione)) : r.soluzione)
+/** I brani di scorta stanno alle posizioni 31-40. */
+export const nomePosizione = (n: number) => (n > 30 ? `Brano extra ${n - 30}` : `Domanda ${n}`)
 export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?' } as const

@@ -38,6 +38,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Punti: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. 1989 senza punti.
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
+- Brani di scorta alle posizioni 31-40: `squizz_regia('altri_brani', {anno, quanti})`; `squizz_stato.brani_extra` conta quelli rimasti.
 - Gli estratti restano sul Mac: si sceglie la cartella prima di "Accendi la TV".
 - Prova completa in locale con materiale finto: `prove/locale/avvia.sh`.
 
