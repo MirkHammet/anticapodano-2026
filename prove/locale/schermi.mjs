@@ -54,7 +54,7 @@ const tel = await Promise.all([1, 2, 3, 4].map((n) => apri('', n, { width: 375, 
 await tasto(regia, 'Squizz').click()
 await tasto(regia, '1994').click()
 await tasto(regia, '10 s').first().click()
-await tasto(regia, '5 s').first().click()
+await regia.getByRole('button', { name: '5 s', exact: true }).click()
 await tasto(regia, 'Avvia il 1994').click()
 
 const domanda = async (n) => {

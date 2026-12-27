@@ -54,6 +54,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
+- `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici
   stanno in `public.impostazioni`. A fine prova cancellare i profili creati:
