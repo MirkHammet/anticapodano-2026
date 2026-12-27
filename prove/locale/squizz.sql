@@ -44,8 +44,14 @@ begin
   assert (select count(*) from public.squizz_round) = 1, 'pausa non rispettata';
 
   -- Annullo dell'ultima domanda: punti via.
-  perform pg_temp.sono(0); perform public.squizz_regia('annulla');
+  perform pg_temp.sono(0); perform public.squizz_regia('annulla', '{"anno":1994,"posizione":1}');
   assert (select count(*) from public.punti where gioco = 'squizz') = 0 and (pg_temp.ultimo()).soluzione is null, 'annullo';
+
+  -- Ripensamento: stessi punti di prima. Poi si annulla di nuovo.
+  perform public.squizz_regia('ripristina', '{"anno":1994,"posizione":1}');
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[10, 9, 8]
+    and (pg_temp.ultimo()).giusta = g, 'ripristino';
+  perform public.squizz_regia('annulla', '{"anno":1994,"posizione":1}');
 
   -- Senza brani le posizioni 4 e 9 usano due riserve diverse; la 7 è un prezzo.
   for i in 2..7 loop
@@ -62,13 +68,22 @@ begin
   perform pg_temp.scade();
   assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where riferimento = 'round:' || r.id) = array[9, 10, 2], 'punti prezzo';
 
+  -- Errore scoperto dopo: si annulla il prezzo quando è già uscita un'altra domanda, e solo quello.
+  perform pg_temp.prossima(); perform pg_temp.scade(); perform pg_temp.sono(0);
+  select count(*) into n from public.punti;
+  perform public.squizz_regia('annulla', '{"anno":1994,"posizione":7}');
+  assert (select count(*) from public.punti) = n - 3 and (pg_temp.ultimo()).stato = 'chiuso'
+    and (select annuncio = 'Domanda 7 del 1994 annullata' from public.serata), 'annullo di una vecchia';
+  perform public.squizz_regia('ripristina', '{"anno":1994,"posizione":7}');
+  assert (select count(*) from public.punti) = n, 'ripristino di una vecchia';
+
   -- Cambio modulo: pausa da solo, poi ripresa dalla domanda giusta.
   perform pg_temp.sono(0);
   update public.serata set modulo = 'classifica';
   assert not (select attivo from public.squizz_stato), 'pausa automatica';
-  perform pg_temp.prossima(); assert (pg_temp.ultimo()).posizione = 7, 'avanza in pausa';
+  perform pg_temp.prossima(); assert (pg_temp.ultimo()).posizione = 8, 'avanza in pausa';
   update public.serata set modulo = 'squizz'; perform public.squizz_regia('riprendi');
-  for i in 8..10 loop perform pg_temp.prossima(); perform pg_temp.scade(); end loop;
+  for i in 9..10 loop perform pg_temp.prossima(); perform pg_temp.scade(); end loop;
   assert (pg_temp.ultimo()).posizione = 10 and (select usata from public.squizz_round where posizione = 9) = 27, 'seconda riserva';
   perform pg_temp.prossima();
   assert (select not attivo and prossimo_il is null from public.squizz_stato), 'fine anno';

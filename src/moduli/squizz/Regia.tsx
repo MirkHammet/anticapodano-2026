@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useClassifica, useSerata } from '../../comune/serata'
-import { comandaSquizz, useSquizz } from './motore'
+import { comandaSquizz, leggiUscite, useSquizz, type Uscita } from './motore'
 
 const FASI = {
   fermo: 'Pronto a partire', pronti: 'Domanda in arrivo', rispondi: 'Si risponde', conti: 'Tempo scaduto', esito: 'Risultato in TV',
@@ -13,14 +13,21 @@ export default function Regia() {
   const { stato, round, fase, secondi } = useSquizz(null)
   const persone = useClassifica()
   const [errore, setErrore] = useState(false)
-  const [conferma, setConferma] = useState<'annulla' | 'azzera' | null>(null)
+  const [conferma, setConferma] = useState<{ azione: 'annulla' | 'ripristina' | 'azzera'; posizione?: number } | null>(null)
+  const [uscite, setUscite] = useState<Uscita[] | null>(null)
+  const anno = serata?.anno ?? null
+  // L'elenco è aperto solo quando serve: si rilegge a ogni domanda nuova.
+  const aperto = uscite !== null
+  useEffect(() => {
+    if (aperto && anno) leggiUscite(anno).then((u) => u && setUscite(u))
+  }, [aperto, anno, round?.id, round?.stato])
   if (!stato) return <p>Attendere, prego...</p>
 
   const comanda = async (azione: string, valori?: Record<string, unknown>) => {
     setConferma(null)
     setErrore(!(await comandaSquizz(azione, valori)))
+    if (aperto && anno) leggiUscite(anno).then((u) => u && setUscite(u))
   }
-  const anno = serata?.anno ?? null
   const inCorso = stato.anno === anno && round?.anno === anno ? round : null
   // Il 1989 è l'anno zero, con dieci domande in tutto.
   const totale = anno === 1989 ? Math.min(10, stato.quante) : stato.quante
@@ -54,12 +61,26 @@ export default function Regia() {
                 </button>}
             {inCorso && stato.attivo && (fase === 'rispondi' || fase === 'esito') && <button onClick={() => comanda('avanti')}>Avanti</button>}
             {inCorso && fase === 'rispondi' && <button onClick={() => comanda('piu_tempo')}>+5 secondi</button>}
-            {inCorso && inCorso.stato !== 'annullato' && <button onClick={() => setConferma('annulla')}>Annulla la domanda {inCorso.posizione}</button>}
+            {inCorso && inCorso.stato !== 'annullato' && <button onClick={() => setConferma({ azione: 'annulla', posizione: inCorso.posizione })}>Annulla la domanda {inCorso.posizione}</button>}
           </div>
+          {inCorso && (aperto ? (
+            <>
+              <p className="nota">Tocca il numero da annullare. In giallo quelle già annullate: si possono rimettere.</p>
+              <div className="scelte">
+                {uscite.map((u) => (
+                  <button key={u.posizione} className={u.annullata ? 'tasto-giallo' : ''} aria-label={`Domanda ${u.posizione}${u.annullata ? ', annullata' : ''}`}
+                    onClick={() => setConferma({ azione: u.annullata ? 'ripristina' : 'annulla', posizione: u.posizione })}>{u.posizione}</button>
+                ))}
+                <button className="discreto" onClick={() => setUscite(null)}>Chiudi</button>
+              </div>
+            </>
+          ) : <button className="discreto" onClick={() => setUscite([])}>C'era un errore in una domanda passata?</button>)}
           {conferma && (
             <div className="riga sq-conferma">
-              <span>{conferma === 'annulla' ? 'Non varrà per nessuno. Sicuro?' : `Cancello domande fatte e punti dello Squizz ${anno}. Sicuro?`}</span>
-              <button className="tasto-rosso" onClick={() => comanda(conferma, { anno })}>Sì</button>
+              <span>{conferma.azione === 'annulla' ? `La domanda ${conferma.posizione} non varrà per nessuno: i punti si tolgono. Sicuro?`
+                : conferma.azione === 'ripristina' ? `La domanda ${conferma.posizione} torna valida, con i punti di prima. Sicuro?`
+                : `Cancello domande fatte e punti dello Squizz ${anno}. Sicuro?`}</span>
+              <button className="tasto-rosso" onClick={() => comanda(conferma.azione, { anno, posizione: conferma.posizione })}>Sì</button>
               <button onClick={() => setConferma(null)}>No</button>
             </div>
           )}
@@ -69,7 +90,7 @@ export default function Regia() {
       {scelta('Per rispondere', 'tempo_s', [10, 12, 15, 20], ' s')}
       {scelta('Pausa', 'pausa_s', [5, 7, 10, 15], ' s')}
       <p className="nota">{stato.brani_pronti ? 'Estratti pronti sul Mac.' : 'Senza estratti: al posto dei brani partono domande di riserva.'}</p>
-      {inCorso && <button className="discreto" onClick={() => setConferma('azzera')}>Rigioca il {anno} da capo</button>}
+      {inCorso && <button className="discreto" onClick={() => setConferma({ azione: 'azzera' })}>Rigioca il {anno} da capo</button>}
     </>
   )
 }

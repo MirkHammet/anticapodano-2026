@@ -116,10 +116,11 @@ begin
               b.file, parte, parte + make_interval(secs => secondi)) returning id into nuovo;
     else
       select * into d from bozze.squizz_domande x where x.anno = s.anno and x.posizione = p;
+      -- Riserve: le posizioni oltre la 25 e le domande coperte da un prezzo nella stessa posizione.
       if d.id is null then
         select * into d from bozze.squizz_domande x
-        where x.anno = s.anno and x.posizione > 25
-          and not exists (select 1 from public.squizz_round r where r.anno = s.anno and r.usata = x.posizione)
+        where x.anno = s.anno and (x.posizione > 25 or exists (select 1 from bozze.houston_prezzi y where y.anno = s.anno and y.posizione = x.posizione and not y.riserva))
+          and not exists (select 1 from public.squizz_round r where r.anno = s.anno and r.tipo = 'domanda' and r.usata = x.posizione)
         order by x.posizione limit 1;
       end if;
       continue when d.id is null;
@@ -266,12 +267,24 @@ begin
     if not found then
       update public.squizz_stato set prossimo_il = clock_timestamp() where id = 1 and attivo;
     end if;
-  elsif azione = 'annulla' then
-    select * into r from public.squizz_round where stato <> 'annullato' order by id desc limit 1 for update;
-    if found then
+  elsif azione in ('annulla', 'ripristina') then
+    -- Un errore può saltare fuori anche dopo: vale per qualunque domanda già uscita, e ci si può ripensare.
+    -- Risposte e soluzione restano in private, quindi il ripristino rifà gli stessi conti.
+    select * into r from public.squizz_round x
+    where x.anno = (valori ->> 'anno')::smallint and x.posizione = (valori ->> 'posizione')::smallint
+      and (x.stato = 'annullato') = (azione = 'ripristina') for update;
+    if not found then return; end if;
+    if azione = 'annulla' then
       delete from public.punti where gioco = 'squizz' and riferimento = 'round:' || r.id;
       update public.squizz_round set stato = 'annullato', giusta = null, soluzione = null, esiti = null where id = r.id;
-      update public.squizz_stato set prossimo_il = clock_timestamp() + interval '2 seconds' where id = 1;
+    else
+      perform private.squizz_chiudi(r);
+    end if;
+    if exists (select 1 from public.squizz_round x where x.id > r.id) then
+      update public.serata set annuncio = 'Domanda ' || r.posizione || ' del ' || r.anno || case azione when 'annulla' then ' annullata' else ' di nuovo valida' end,
+        annuncio_scade_il = clock_timestamp() + interval '15 seconds' where id = 1;
+    elsif azione = 'annulla' then
+      update public.squizz_stato set prossimo_il = clock_timestamp() + interval '2 seconds' where id = 1 and attivo;
     end if;
   elsif azione = 'azzera' then
     -- Rigioca un anno da capo (di solito dopo le prove): via domande fatte e punti di quell'anno.

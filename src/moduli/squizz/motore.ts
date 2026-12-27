@@ -177,7 +177,7 @@ export function useRisposta(round: Round | null) {
 
 export type RigaAnno = { p: string; punti: number; giuste: number }
 
-/** Classifica del solo anno, letta una volta a fine anno. */
+/** Classifica del solo anno, a fine anno. Si rilegge ogni tanto: la regia può annullare una domanda vecchia. */
 export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnno[] | null {
   const [round, setRound] = useState<{ esiti: Esito[] | null }[] | null>(null)
   useEffect(() => {
@@ -188,7 +188,7 @@ export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnn
       const { data } = await supabase.from('squizz_round').select('esiti').eq('anno', anno).eq('stato', 'chiuso')
       if (!vivo) return
       if (data) setRound(data)
-      else attesa = window.setTimeout(leggi, 2_000)
+      attesa = window.setTimeout(leggi, data ? 5_000 : 2_000)
     }
     leggi()
     return () => { vivo = false; clearTimeout(attesa) }
@@ -202,6 +202,13 @@ export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnn
     }
     return [...somma.values()].sort((a, b) => b.punti - a.punti || b.giuste - a.giuste)
   }, [round])
+}
+
+export type Uscita = { posizione: number; annullata: boolean }
+/** Domande già uscite in un anno: solo i numeri, perché chi tiene la regia gioca. */
+export async function leggiUscite(anno: number): Promise<Uscita[] | null> {
+  const { data } = await supabase.from('squizz_round').select('posizione, stato').eq('anno', anno).order('posizione')
+  return data && data.map((r) => ({ posizione: r.posizione, annullata: r.stato === 'annullato' }))
 }
 
 /** Comandi della regia. Restituisce falso se il comando non è arrivato. */

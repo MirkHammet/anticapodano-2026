@@ -36,6 +36,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Una domanda = una riga di `squizz_round`, soluzione ed esiti compresi, scritti solo alla chiusura. Niente ricariche.
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
 - Punti: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. 1989 senza punti.
+- Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
+- Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
 - Gli estratti restano sul Mac: si sceglie la cartella prima di "Accendi la TV".
 - Prova completa in locale con materiale finto: `prove/locale/avvia.sh`.
 

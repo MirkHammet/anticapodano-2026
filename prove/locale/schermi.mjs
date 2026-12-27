@@ -100,6 +100,24 @@ await tasto(regia, 'Sì').click()
 await domanda(3)
 esito('annullo e domanda dopo', true)
 
+// Errore scoperto dopo: si annulla la domanda 1 mentre è uscita la 3, poi ci si ripensa.
+const punti1 = async () => {
+  const r = await fetch('http://localhost:3111/punti?gioco=eq.squizz&motivo=eq.Squizz%201994&select=punti,riferimento', { headers: { authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` } })
+  return (await r.json()).reduce((s, x) => s + x.punti, 0)
+}
+const prima = await punti1()
+await tasto(regia, "C'era un errore in una domanda passata?").click()
+await regia.getByRole('button', { name: 'Domanda 1', exact: true }).click()
+await foto(regia, 'regia-annulla')
+await tasto(regia, 'Sì').click()
+await regia.getByRole('button', { name: 'Domanda 1, annullata' }).waitFor({ timeout: 8000 })
+const dopo = await punti1()
+await regia.getByRole('button', { name: 'Domanda 1, annullata' }).click()
+await tasto(regia, 'Sì').click()
+await regia.getByRole('button', { name: 'Domanda 1', exact: true }).waitFor({ timeout: 8000 })
+esito('annullo e ripristino di una domanda passata', prima === 19 && dopo === 0 && (await punti1()) === 19, `${prima}, ${dopo}`)
+esito('l\'elenco mostra solo numeri', !/finta|Quella/.test(await regia.locator('body').innerText()))
+
 // La TV sparisce: i telefoni mandano avanti da soli.
 await tv.close()
 await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^4$/ }).waitFor({ timeout: 45000 })))
