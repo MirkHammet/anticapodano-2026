@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import AttesaTv from '../moduli/attesa/Tv'
-import Classifica from '../moduli/classifica/Classifica'
+import Classifica from '../moduli/classifica/Tv'
 import Squizz from '../moduli/squizz/Tv'
 import Rota from '../moduli/rota/Tv'
 import Asta from '../moduli/asta/Tv'

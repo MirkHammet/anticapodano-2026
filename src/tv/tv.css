@@ -13,3 +13,7 @@
 .tv-annuncio { background: #ff0; color: #000; font-size: 9vh; }
 .tv-avviso { font-size: 3vh; }
 @keyframes entra { from { transform: translateY(100%); } }
+.classifica-tv table { width: 100%; border-collapse: collapse; font-size: 4.2vh; line-height: 1.35; }
+.classifica-tv th { font-weight: normal; text-align: left; color: var(--ciano); }
+.classifica-tv td { white-space: nowrap; padding-right: 1.5vw; }
+.classifica-tv .nome { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }

@@ -24,6 +24,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   legge `musica_tv`. Agisce solo ai cambi, così chi usa l'app di Spotify ha la precedenza. Mai Spotify dentro un gioco.
 - I profili veri sono in `public.profili`: Fotten e gli altri usano `profili.id`, senza anagrafi parallele.
 - `public.punti`: unico registro dei punti, col nome del modulo in `gioco`. Usa `riferimento` per non assegnare due volte.
+- Classifica in TV (`src/moduli/classifica/`): pagine a rotazione. `statistiche.ts` ricava tutto dai dati dei giochi; un gioco nuovo aggiunge una voce a `PAGINE`.
 - `public.tv_stato`: la TV conferma cosa mostra, la regia lo vede.
 - L'ora è sempre quella del server: `adesso()` e `useAdesso()`, mai `Date.now()`.
 - L'ultimo minuto (`Finale`) prende da solo tutti gli schermi.

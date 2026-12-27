@@ -56,7 +56,7 @@ esito('la regia vede la TV', true)
 let t = Date.now()
 await regia.getByRole('button', { name: 'Classifica' }).click()
 const tempi = await Promise.all([tv, ...telefoni].map(async (p) => {
-  await p.locator('main h2', { hasText: 'CLASSIFICA' }).first().waitFor({ timeout: 15000 })
+  await p.locator('main h2', { hasText: /CLASSIFICA/ }).first().waitFor({ timeout: 15000 })
   await p.locator('.testata', { hasText: '200' }).waitFor({ timeout: 15000 })
   return Date.now() - t
 }))
