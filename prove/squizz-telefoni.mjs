@@ -33,17 +33,18 @@ async function apri(pagina, codice, nome, viewport, lenta) {
   return p
 }
 const tasto = (p, name, exact = false) => p.getByRole('button', { name, exact })
+const scheda = (nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
 const numero = (p, n) => p.locator('.sq-telefono h2 span:last-child', { hasText: new RegExp(`^${n}$`) })
 
-const regia = await apri('regia.html', REGIA, `Prova regia ${giro}`, { width: 1180, height: 1000 })
-await regia.getByText('IN ONDA').waitFor()
+const regia = await apri('regia.html', REGIA, `Prova regia ${giro}`, { width: 1152, height: 720 })
+await regia.getByText('COSA FACCIAMO').waitFor()
 const tv = await apri('tv.html', REGIA, `Prova regia ${giro}`, { width: 1920, height: 1080 })
 await tasto(tv, 'Accendi la TV').click()
 const tel = await Promise.all(Array.from({ length: N }, (_, i) => apri('', INVITO, `Prova ${giro} ${i}`, { width: 375, height: 700 }, i !== 5)))
 await Promise.all(tel.map((p) => p.getByText('Ciao').waitFor({ timeout: 30000 })))
 try {
-  await tasto(regia, 'Squizz', true).click()
-  await tasto(regia, ANNO, true).click()
+  await scheda('Squizz')
+  await tasto(regia, `Squizz ${ANNO}`).click()
   await tasto(regia, '10 s', true).first().click()
   await tasto(regia, '5 s', true).click()
   await tasto(regia, `Avvia il ${ANNO}`).click()
@@ -53,23 +54,29 @@ try {
     const t = Date.now()
     const ritardi = await Promise.all(tel.map(async (p) => { await numero(p, n).waitFor({ timeout: 20000 }); return Date.now() - t }))
     esito(`domanda ${n} su tutti i telefoni prima del via`, Math.max(...ritardi) < 2500, `massimo ${Math.max(...ritardi)} ms`)
+    const prezzo0 = tel[0].getByLabel('Il tuo prezzo in lire')
+    await prezzo0.or(tel[0].locator('.sq-opzioni button').first()).waitFor({ timeout: 12000 })
+    if (await prezzo0.isVisible()) {
+      esito(`domanda ${n}: immagine del prezzo in TV`, await tv.locator('img.sq-oggetto').evaluate((x) => x.complete && x.naturalWidth > 0, null, { timeout: 5000 }))
+    }
     if (n === 2) {
       await tel[5].context().setOffline(true)
       setTimeout(() => tel[5].context().setOffline(false), 5000)
     }
     await Promise.all(tel.map(async (p, i) => {
-      const o = p.locator('.sq-opzioni button').nth(i % 4)
-      await o.click({ timeout: 12000 })
+      const o = p.locator('.sq-opzioni button').nth(i % 4), prezzo = p.getByLabel('Il tuo prezzo in lire')
+      await o.or(prezzo).waitFor({ timeout: 12000 })
+      if (await prezzo.isVisible()) { await prezzo.fill(String(1000 * (i + 1))); await tasto(p, 'Conferma').click() } else await o.click()
       await p.getByText('Risposta registrata').waitFor({ timeout: 12000 })
     }))
     esito(`domanda ${n}: ${N} risposte registrate${n === 2 ? ', una da un telefono rimasto 5 secondi senza rete' : ''}`, true)
     await tasto(regia, 'Avanti', true).click()
-    await Promise.all(tel.map((p) => p.locator('.sq-opzioni .giusta').waitFor({ timeout: 15000 })))
+    await Promise.all(tel.map((p) => p.locator('.sq-piede', { hasText: /punti|Giusta|Sbagliata/ }).waitFor({ timeout: 15000 })))
     const visti = await Promise.all(tel.map((p) => p.locator('.sq-piede').innerText()))
     esito(`domanda ${n}: esito su tutti i telefoni`, visti.every((v) => /Giusta|Sbagliata/.test(v)))
   }
   await tasto(regia, "C'era un errore").click()
-  await tasto(regia, 'Domanda 1', true).click()
+  await regia.getByRole('button', { name: '1', exact: true }).click()
   await tasto(regia, 'Sì', true).click()
   await tasto(regia, 'Domanda 1, annullata').waitFor({ timeout: 8000 })
   await tv.getByText(`Domanda 1 del ${ANNO}: non vale`).waitFor({ timeout: 8000 })
@@ -78,12 +85,12 @@ try {
   esito('prova interrotta', false, e.message.split('\n')[0])
 } finally {
   await tasto(regia, 'Conto alla rovescia', true).click()
-  await tasto(regia, 'Squizz', true).click()
   await tasto(regia, `Rigioca il ${ANNO} da capo`).click()
   await tasto(regia, 'Sì', true).click()
-  await tasto(regia, `Avvia il ${ANNO}`).waitFor({ timeout: 10000 })
+  await tasto(regia, `Squizz ${ANNO}`).click({ timeout: 10000 })
   await tasto(regia, '15 s', true).first().click()
   await tasto(regia, '7 s', true).click()
+  await scheda('Serata')
   await tasto(regia, ANNO, true).click()
   await tasto(regia, 'Conto alla rovescia', true).click()
   await tel[0].getByText('Ciao').waitFor({ timeout: 10000 })
