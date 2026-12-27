@@ -25,14 +25,14 @@ export default function Regia() {
   )
   return (
     <>
-      <h2 className="fascia"><span>ASTA</span><span>{a.restano} lotti rimasti</span></h2>
+      <h2 className="fascia"><span>ASTA</span><span>{a.lotti.filter((l) => l.stato === 'venduto').length} venduti</span></h2>
       {errore && <p className="errore" role="alert">{errore}</p>}
       {lotto && (
-        <p>{STATI[lotto.stato]}: {premio?.nome}{lotto.offerta && `, ${lire(lotto.offerta)} da ${nome(lotto.migliore)}`}
+        <p>{STATI[lotto.stato]}: {premio}{lotto.offerta && `, ${lire(lotto.offerta)} da ${nome(lotto.migliore)}`}
           {lotto.stato === 'aperto' && ` · ${a.avviso ? AVVISI[a.avviso] : `${a.secondi} s`}`}</p>
       )}
       <div className="scelte">
-        {!inCorso && a.restano > 0 && <button className="tasto-verde" onClick={() => comanda('apri')}>{lotto ? 'Prossimo lotto' : 'Apri il primo lotto'}</button>}
+        {!inCorso && <button className="tasto-verde" onClick={() => comanda('apri')}>{lotto ? 'Prossimo lotto' : 'Apri il primo lotto'}</button>}
         {lotto?.stato === 'aperto' && <button className="tasto-rosso" onClick={() => comanda('sospendi')}>Pausa</button>}
         {lotto?.stato === 'sospeso' && <button className="tasto-verde" onClick={() => comanda('riprendi')}>Riprendi</button>}
         {inCorso && lotto.offerte.length > 0 && <button onClick={() => comanda('togli_offerta')}>Togli l'ultima puntata</button>}

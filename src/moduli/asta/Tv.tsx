@@ -20,7 +20,7 @@ export default function Tv() {
     <section className="asta-tv">
       <div className="asta-lotto">
         <h2>ASTA</h2>
-        <p className="ciano">{premio?.nome}</p>
+        <p className="ciano">{premio}</p>
         <p className="giallo asta-cifra">{lotto.offerta ? lire(lotto.offerta) : `Si parte da ${lire(a.stato.base)}`}</p>
         {lotto.migliore && <p>{lotto.stato === 'venduto' ? 'Va a' : 'In testa'} {nome(lotto.migliore)}</p>}
         <p className={`asta-tempo ${avviso ? 'rosso' : ''}`}>

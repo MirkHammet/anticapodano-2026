@@ -16,8 +16,10 @@ const PAGINE: Pagina[] = [
     celle: (r) => [r.houston.indovinati, r.houston.podi, r.houston.errore === null ? '-' : `${Math.round(r.houston.errore)}%`] },
   { titolo: 'MISSIONI SEGRETE', colonne: ['Riuscite', 'Sgamate', 'A vuoto'], ordine: (r) => r.missioni.riuscite * 3 + r.missioni.sgamate * 2 - r.missioni.vuoto,
     piena: (r) => r.missioni.riuscite + r.missioni.sgamate + r.missioni.vuoto > 0, celle: (r) => [r.missioni.riuscite, r.missioni.sgamate, r.missioni.vuoto] },
-  { titolo: 'SACRA ROTA E LIRE', colonne: ['Giri', 'Gadget', 'Penitenze', 'Lire'], ordine: (r) => r.rota.lire, piena: (r) => r.rota.giri > 0,
+  { titolo: 'SACRA ROTA E LIRE', colonne: ['Giri', 'Palline', 'Penitenze', 'Lire'], ordine: (r) => r.rota.lire, piena: (r) => r.rota.giri > 0,
     celle: (r) => [r.rota.giri, r.rota.gadget, r.rota.penitenze, lire(r.rota.lire)] },
+  { titolo: 'GADGET', colonne: ['Modelli', 'Pezzi', 'Oro'], ordine: (r) => r.gadget.modelli * 100 + r.gadget.pezzi, piena: (r) => r.gadget.pezzi > 0,
+    celle: (r) => [r.gadget.modelli, r.gadget.pezzi, r.gadget.oro] },
   { titolo: 'PRIMATI', colonne: ['', ''], piena: (r) => r.primato !== null, celle: (r) => r.primato ? [<span className="giallo">{r.primato.titolo}</span>, r.primato.dice] : ['Ancora niente', ''] },
 ]
 

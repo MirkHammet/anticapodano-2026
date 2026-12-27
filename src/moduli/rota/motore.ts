@@ -17,12 +17,10 @@ export type Giro = {
   lanciato_il: string; fermo_il: string
   /** La penitenza, se c'è. */
   testo: string | null
-  gadget_id: number | null
   /** Chi fa la penitenza o viene derubato; vuoto finché chi ha girato non sceglie. */
   tocca_a: string | null
 }
 export type StatoRota = { libera: boolean; probabilita: number[]; punti: number; ruba: number; lire: number }
-export type Gadget = { id: number; nome: string; etichetta: string; destinazione: 'rota' | 'asta' | 'podio'; vinto_da: string | null; vinto_con: string | null }
 
 /** Stesso ordine di private.rota_spicchi() nel database. */
 export const SPICCHI: Esito[] = ['gadget', 'penitenza', 'piu', 'gadget', 'penitenza', 'ruba', 'gadget', 'scarica', 'lire', 'gadget', 'penitenza', 'meno']
@@ -39,27 +37,25 @@ export const etichettaSpicchio = (e: Esito, s: StatoRota, libera: boolean): stri
 export type FaseRota = 'vuota' | 'tocca' | 'gira' | 'scelta' | 'esito'
 
 export function useRota() {
-  const [dati, ricarica] = useDiretta(['rota_stato', 'rota_turni', 'rota_giri', 'gadget'], async () => {
-    const [s, t, g, p] = await Promise.all([
+  const [dati, ricarica] = useDiretta(['rota_stato', 'rota_turni', 'rota_giri'], async () => {
+    const [s, t, g] = await Promise.all([
       supabase.from('rota_stato').select('*').eq('id', 1).maybeSingle(),
       supabase.from('rota_turni').select('*').order('id', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('rota_giri').select('*').eq('annullato', false).order('id', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('gadget').select('*').order('id'),
     ])
-    if (!s.data || t.error || g.error || !p.data) return null
-    return { stato: s.data as StatoRota, turno: t.data as Turno | null, giro: g.data as Giro | null, gadget: p.data as Gadget[] }
+    if (!s.data || t.error || g.error) return null
+    return { stato: s.data as StatoRota, turno: t.data as Turno | null, giro: g.data as Giro | null }
   }, 3_000)
   const ora = useAdesso(200)
   if (!dati) return null
-  const { stato, turno, giro, gadget } = dati
+  const { stato, turno, giro } = dati
   // Un turno nuovo manda via l'esito di quello prima.
   const vivo = giro && turno && giro.turno_id === turno.id ? giro : null
   const fase: FaseRota = !vivo ? (turno?.aperto ? 'tocca' : 'vuota')
     : ora < Date.parse(vivo.fermo_il) ? 'gira'
       : !vivo.tocca_a && (vivo.esito === 'ruba' || vivo.esito === 'scarica') ? 'scelta' : 'esito'
   return {
-    stato, turno, giro: vivo, gadget, fase, ricarica,
-    premio: gadget.find((g) => g.id === vivo?.gadget_id) ?? null,
+    stato, turno, giro: vivo, fase, ricarica,
     /** Vero quando chi è di turno può tirare la leva. */
     puoGirare: (turno?.aperto ?? false) && (fase === 'tocca' || (fase === 'esito' && ora > Date.parse(vivo!.fermo_il) + 1_000)),
     /** In modalità libera la leva è di chi arriva prima. */
@@ -92,7 +88,7 @@ export function racconta(r: Rota, nome: (id: string | null) => string): { titolo
   const g = r.giro!
   const chi = nome(g.profilo_id)
   switch (g.esito) {
-    case 'gadget': return { titolo: `${chi} vince!`, testo: r.premio?.nome ?? 'Un gadget' }
+    case 'gadget': return { titolo: `${chi} vince!`, testo: 'Una pallina, da aprire sul telefono' }
     case 'penitenza': return { titolo: `Penitenza per ${chi}`, testo: g.testo ?? '' }
     case 'scarica': return { titolo: g.tocca_a ? `Penitenza per ${nome(g.tocca_a)}` : `Scaricabarile: ${chi} sceglie chi la fa`, testo: g.testo ?? '' }
     case 'ruba': return { titolo: g.tocca_a ? `${chi} ruba ${r.stato.ruba} punti a ${nome(g.tocca_a)}` : `${chi} può rubare ${r.stato.ruba} punti`, testo: g.tocca_a ? '' : 'Sta scegliendo la vittima' }

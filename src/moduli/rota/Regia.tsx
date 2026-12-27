@@ -13,17 +13,15 @@ export default function Regia() {
   const { serata } = useSerata()
   const [errore, setErrore] = useState<string | null>(null)
   if (!r || !serata) return <p>Attendere, prego...</p>
-  const { turno, giro, fase, gadget, stato } = r
+  const { turno, giro, fase, stato } = r
   const comanda = async (azione: string, valori: Record<string, unknown> = {}) => {
     setErrore(await chiama('rota_regia', { azione, valori }))
     r.ricarica()
   }
-  const vinto = (id: string) => gadget.some((g) => g.vinto_da === id && g.vinto_con === 'rota')
-  const restano = gadget.filter((g) => g.destinazione === 'rota' && !g.vinto_da).length
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null
   return (
     <>
-      <h2 className="fascia"><span>SACRA ROTA</span><span>{restano} gadget rimasti</span></h2>
+      <h2 className="fascia"><span>SACRA ROTA</span></h2>
       {errore && <p className="errore" role="alert">{errore}</p>}
       <p>{turno?.aperto || giro ? `${nome(turno!.profilo_id)}: ${FASI[fase]}` : 'Nessuno di turno'}{com && `. ${com.titolo.replace(/!$/, '')}${com.testo && `: ${com.testo}`}`}</p>
       <div className="scelte">
@@ -40,9 +38,9 @@ export default function Regia() {
           ))}
         </div>
       )}
-      <p>Oppure scegli chi gira. Chi ha già il suo gadget ha la spunta.</p>
+      <p>Oppure scegli chi gira.</p>
       <div className="scelte">
-        {persone.map((p) => <button key={p.id} onClick={() => comanda('turno', { anno: serata.anno, profilo_id: p.id })}>{vinto(p.id) ? '✓ ' : ''}{p.nome}</button>)}
+        {persone.map((p) => <button key={p.id} onClick={() => comanda('turno', { anno: serata.anno, profilo_id: p.id })}>{p.nome}</button>)}
       </div>
       <label className="spunta">
         <input type="checkbox" checked={stato.libera} onChange={(e) => comanda('libera', { attiva: e.target.checked })} />

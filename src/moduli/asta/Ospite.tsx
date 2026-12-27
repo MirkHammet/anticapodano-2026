@@ -25,7 +25,7 @@ export default function Ospite() {
       <h2 className="fascia"><span>ASTA</span><span>{mio ? lire(mio.lire) : ''}</span></h2>
       {!lotto ? <p>Tra poco si apre il primo lotto.</p> : (
         <>
-          <p className="ciano">{premio?.nome}</p>
+          <p className="ciano">{premio}</p>
           <p className="asta-cifra giallo">{lotto.offerta ? lire(lotto.offerta) : `Base ${lire(a.stato.base)}`}</p>
           {lotto.migliore && <p>{lotto.stato === 'venduto' ? 'Va a' : 'In testa'} {inTesta ? <b className="verde">te</b> : nome(lotto.migliore)}{!inTesta && hoPuntato && lotto.stato === 'aperto' && <span className="rosso"> · ti hanno superato</span>}</p>}
           <p className={`asta-tempo ${a.avviso ? 'rosso' : ''}`} role="timer">

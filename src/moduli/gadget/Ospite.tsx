@@ -1,0 +1,98 @@
+import { useState } from 'react'
+import { chiama } from '../../comune/diretta'
+import { usePersone } from '../../comune/persone'
+import { album, useMieiGadget, type Pallina } from './motore'
+import './gadget.css'
+
+export default function Ospite() {
+  const m = useMieiGadget()
+  const { nome } = usePersone()
+  const [invio, setInvio] = useState(false)
+  const [errore, setErrore] = useState<string | null>(null)
+  const [aperta, setAperta] = useState<number | null>(null)
+  const [mia, setMia] = useState('')
+  const [sua, setSua] = useState('')
+  if (!m) return <p className="ciano">Attendere, prego...</p>
+  const { g, chiuse, aperte } = m
+  const manda = async (funzione: string, valori: Record<string, unknown>) => {
+    setInvio(true)
+    const e = await chiama(funzione, valori)
+    setErrore(e)
+    setInvio(false)
+    g.ricarica()
+    return !e
+  }
+  const scambio = (azione: string, valori: Record<string, unknown>) => manda('scambio', { azione, valori })
+  const uscita = aperte.find((p) => p.id === aperta)
+  const caselle = album(g, m.io)
+  const trovati = caselle.filter((c) => c.normali + c.oro > 0).length
+  // Prima i doppioni: sono quelli che si scambiano volentieri.
+  const quanti = (p: Pallina) => aperte.filter((x) => x.gadget_id === p.gadget_id && x.oro === p.oro).length
+  const daDare = [...aperte].sort((a, b) => quanti(b) - quanti(a) || a.gadget_id! - b.gadget_id!)
+  const altrui = g.palline.filter((p) => p.profilo_id !== m.io && p.aperta_il)
+    .sort((a, b) => nome(a.profilo_id).localeCompare(nome(b.profilo_id)) || a.gadget_id! - b.gadget_id!)
+
+  return (
+    <section className="gadget">
+      <h2 className="fascia"><span>GADGET</span><span>{trovati} su {caselle.length}</span></h2>
+      {errore && <p className="errore" role="alert">{errore}</p>}
+      {uscita && (
+        <div className={uscita.oro ? 'ga-uscita ga-oro' : 'ga-uscita'} key={uscita.id} role="status">
+          <p>È uscito</p>
+          <p className="giallo ga-nome">{g.gadget.find((x) => x.id === uscita.gadget_id)?.nome}</p>
+          {uscita.oro && <p>Versione ORO!</p>}
+          {quanti(uscita) > 1 && <p className="ciano">Doppione: buono da scambiare</p>}
+        </div>
+      )}
+      {chiuse.length > 0 && (
+        <div className="ga-chiuse">
+          <p>{chiuse.length === 1 ? 'Hai una pallina da aprire' : `Hai ${chiuse.length} palline da aprire`}</p>
+          <p className="ciano">{chiuse[0].motivo}</p>
+          <button className="tasto-verde" disabled={invio} onClick={async () => {
+            const id = chiuse[0].id
+            if (await manda('pallina_apri', { pallina: id })) setAperta(id)
+          }}>Apri la pallina</button>
+        </div>
+      )}
+      {m.ricevute.map((s) => (
+        <div className="ga-chiuse" key={s.id}>
+          <p>{nome(s.da)} ti dà <span className="giallo">{g.pezzo(s.da_pallina)}</span> e vuole <span className="giallo">{g.pezzo(s.a_pallina)}</span></p>
+          <div className="riga">
+            <button className="tasto-verde" disabled={invio} onClick={() => scambio('accetta', { scambio: s.id })}>Scambio!</button>
+            <button disabled={invio} onClick={() => scambio('rifiuta', { scambio: s.id })}>No, grazie</button>
+          </div>
+        </div>
+      ))}
+      {aperte.length === 0 && chiuse.length === 0 && <p>Ancora niente. Le palline si vincono con i giochi della serata, e quello che esce è tutta fortuna.</p>}
+      <ul className="ga-album">
+        {caselle.map((c) => (
+          <li key={c.gadget.id} className={c.oro ? 'ga-oro' : c.normali ? 'ga-preso' : ''}>
+            <span>{c.gadget.etichetta}</span>
+            <span>{c.normali + c.oro === 0 ? 'manca' : [c.normali && `x${c.normali}`, c.oro && `oro x${c.oro}`].filter(Boolean).join(', ')}</span>
+          </li>
+        ))}
+      </ul>
+      {aperte.length > 0 && altrui.length > 0 && (
+        <form className="ga-scambia" onSubmit={async (e) => {
+          e.preventDefault()
+          if (await scambio('proponi', { mia: Number(mia), sua: Number(sua) })) { setMia(''); setSua('') }
+        }}>
+          <h2 className="fascia"><span>SCAMBIA</span></h2>
+          <select value={mia} onChange={(e) => setMia(e.target.value)} aria-label="Cosa dai">
+            <option value="">Io ti do...</option>
+            {daDare.map((p) => <option key={p.id} value={p.id}>{g.pezzo(p.id)}{quanti(p) > 1 ? ' (doppione)' : ''}</option>)}
+          </select>
+          <select value={sua} onChange={(e) => setSua(e.target.value)} aria-label="Cosa vuoi">
+            <option value="">Tu mi dai...</option>
+            {altrui.map((p) => <option key={p.id} value={p.id}>{nome(p.profilo_id)}: {g.pezzo(p.id)}</option>)}
+          </select>
+          <button className="tasto-verde" disabled={invio || !mia || !sua}>Proponi</button>
+        </form>
+      )}
+      {m.mandate.map((s) => (
+        <p key={s.id} className="riga"><span>In attesa di {nome(s.a)}: {g.pezzo(s.da_pallina)} per {g.pezzo(s.a_pallina)}</span>
+          <button disabled={invio} onClick={() => scambio('ritira', { scambio: s.id })}>Ritira</button></p>
+      ))}
+    </section>
+  )
+}

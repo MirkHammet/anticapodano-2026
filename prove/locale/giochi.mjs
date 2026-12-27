@@ -36,6 +36,33 @@ for (let giro = 1; giro <= 3 && !vinto; giro++) {
 await foto(tv, 'rota-esito'); await foto(tel[0], 'rota-esito-telefono'); await foto(regia, 'regia-rota')
 esito('entro tre giri il gadget arriva', vinto && await tv.getByText('P1 vince!').isVisible())
 
+// ---------- Palline
+await tasto(tel[0], 'Hai una pallina da aprire').click({ timeout: 15000 })
+await tasto(tel[0], 'Apri la pallina').click()
+await tel[0].locator('.ga-uscita').waitFor({ timeout: 8000 })
+await tv.getByText('P1 apre la pallina').waitFor({ timeout: 15000 })
+await foto(tv, 'gadget-tv')
+await scheda(regia, 'Punti e premi')
+const premi = regia.locator('section', { hasText: 'da vincere' })
+await premi.locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
+await tasto(regia, 'Dai la pallina').click()
+await tasto(tel[1], 'Hai una pallina da aprire').click({ timeout: 15000 })
+await tasto(tel[1], 'Apri la pallina').click(); await tel[1].locator('.ga-uscita').waitFor({ timeout: 8000 })
+const pezzi = async () => (await leggi('palline?order=id')).map((p) => p.gadget_id)
+const prima = await pezzi()
+await tel[1].getByLabel('Cosa dai').selectOption({ index: 1 }); await tel[1].getByLabel('Cosa vuoi').selectOption({ index: 1 })
+await foto(tel[1], 'gadget-scambio')
+await tasto(tel[1], 'Proponi').click()
+await tasto(tel[0], 'Scambio!').click({ timeout: 15000 })
+await tel[0].getByText('ti dà').waitFor({ state: 'detached', timeout: 8000 })
+const dopo = await leggi('palline?order=id')
+esito('pallina aperta e scambio riuscito', prima.every(Boolean) && dopo[0].profilo_id.endsWith('2') && dopo[1].profilo_id.endsWith('1'))
+await foto(tel[0], 'gadget-album')
+await regia.getByText('Scorta e premi automatici').click(); await tasto(regia, 'Aggiungi la serie oro').click()
+await tasto(regia, 'Togli la serie oro').waitFor({ timeout: 8000 })
+esito('serie oro nell\'urna', (await leggi('gadget')).every((x) => x.copie_oro === 1))
+await foto(regia, 'regia-gadget')
+
 // ---------- Asta
 await scheda(regia, 'Asta')
 await tasto(regia, 'Apri il primo lotto').click()
@@ -50,7 +77,7 @@ await tv.getByText('E UNO...').waitFor({ timeout: 12000 })
 await tv.getByText('E DUE...').waitFor({ timeout: 4000 })
 await tv.getByText('AGGIUDICATO!').waitFor({ timeout: 4000 })
 await tel[2].getByText('Va a te').waitFor({ timeout: 8000 })
-esito('e uno, e due, aggiudicato', (await leggi('gadget?vinto_con=eq.asta')).length === 1)
+esito('e uno, e due, aggiudicato', (await leggi('palline?gioco=eq.asta')).length === 1)
 
 // ---------- Missioni
 await scheda(regia, 'Missioni')
@@ -106,7 +133,7 @@ await tasto(regia, 'Rimborsa').click(); await regia.getByText('Lire: 0 acquisti'
 
 // ---------- Punti, gadget, salute, mini regia
 await scheda(regia, 'Punti e premi')
-await regia.locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
+await regia.locator('section', { hasText: 'giocatori' }).locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
 await regia.getByLabel('Quanti punti').fill('17'); await regia.getByText('È il totale giusto').click()
 await tasto(regia, 'Correggi').click()
 await regia.locator('.punti-persone').getByRole('button', { name: 'P2 17' }).waitFor({ timeout: 35000 })
@@ -124,7 +151,7 @@ await foto(mini, 'mini-regia')
 await tv.locator('.classifica-tv tbody tr').nth(5).waitFor({ timeout: 10000 })
 esito('mini regia: musica e modulo', (await leggi('musica_stato'))[0].modo === 'ferma' && (await leggi('serata'))[0].modulo === 'classifica')
 esito('niente scorrimento laterale', (await Promise.all([regia, mini, ...tel].map(largo))).every(Boolean))
-for (const [n, titolo] of ['MISSIONI SEGRETE', 'SACRA ROTA E LIRE', 'PRIMATI', 'CLASSIFICA'].entries()) {
+for (const [n, titolo] of ['MISSIONI SEGRETE', 'SACRA ROTA E LIRE', 'GADGET', 'PRIMATI', 'CLASSIFICA'].entries()) {
   await tv.locator('.classifica-tv h2', { hasText: titolo }).waitFor({ timeout: 45000 }); await foto(tv, `classifica-${n}`)
 }
 esito('classifica in TV a pagine', !(await tv.getByText('HOUSTON').count()))

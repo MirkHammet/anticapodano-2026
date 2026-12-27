@@ -42,7 +42,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Immagini dei prezzi: `bozze.houston_prezzi.immagine` (PNG in base64, meno di 6000 caratteri) finisce in `squizz_immagini`, letta una volta sola.
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
-- Brani di scorta alle posizioni 31-40: `squizz_regia('altri_brani', {anno, quanti})`; `squizz_stato.extra` conta le domande fuori serie rimaste.
+- Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.
 - Gli estratti restano sul Mac: si sceglie la cartella prima di "Accendi la TV".
 
 ## Sacra Rota, asta, missioni (`src/moduli/rota|asta|missioni/`)
@@ -50,13 +50,22 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto provvisorio. `useDiretta()` tiene aggiornati i dati.
 - Rota: decide tutto `private.rota_lancia()`. Gli schermi svelano l'esito solo dopo `fermo_il`. L'ordine degli spicchi è scritto due volte:
   `private.rota_spicchi()` e `SPICCHI`. Regole in `rota_stato`.
-- `gadget`: i 18 premi, con `destinazione` e `vinto_da`. Nomi dei gadget e penitenze stanno solo nel database.
+- Nomi dei gadget e penitenze stanno solo nel database.
 - Asta: ogni offerta fa ripartire `scade_il`; chiude `asta_avanza()`, chiamata dalla TV o dai telefoni. Lire: vista `portafogli`.
 - Missioni: RLS dà a ognuno la sua, quella di cui è testimone e quelle svelate. La regia usa `missioni_elenco()`, senza testi.
   I punti si rifanno da capo con `private.missioni_punti()`; ogni decisione è in `missioni_decisioni` e si annulla.
 - Missioni, regole votate da Mirko: due sgamate a testa in tutto, giuste comprese; nessun orario di chiusura; un cambio gratis, poi cambi e missioni extra
   si pagano in `lire` (`missioni_paga()`, riferimenti `cambio:` e `missione:`) e raddoppiano ogni volta.
 - Le missioni con `vista_da_mirko` toccano solo a chi ha lo slug in `impostazioni.lettore_missioni` (se manca, `mirko`).
+
+## Gadget (`src/moduli/gadget/`)
+
+- Come un distributore a palline: `gadget` ha le copie per modello (`copie`, `copie_oro`), `palline` una riga per ogni vincita. Regola di Mirko:
+  l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
+- Il pezzo si pesca all'apertura (`pallina_apri()`) da `private.urna`, una riga per copia rimasta. Ogni pallina chiusa prenota un pezzo.
+- Un gioco nuovo premia con `private.pallina_dai(chi, gioco, motivo, riferimento)`: lo stesso riferimento vale una volta sola.
+- Già collegati: Rota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
+- Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
 
 ## Regia (`src/regia/`)
 

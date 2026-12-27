@@ -14,6 +14,8 @@ type Dati = {
   giri: { profilo_id: string; esito: string; tocca_a: string | null }[]
   offerte: Offerta[][]
   lire: Record<string, number>
+  /** Solo pezzi già usciti dalle palline. */
+  pezzi: { profilo_id: string; gadget_id: number; oro: boolean }[]
 }
 export type Riga = {
   id: string; nome: string; posto: number; totale: number
@@ -24,6 +26,7 @@ export type Riga = {
   houston: { indovinati: number; podi: number; errore: number | null }
   missioni: { riuscite: number; sgamate: number; vuoto: number }
   rota: { giri: number; gadget: number; penitenze: number; lire: number }
+  gadget: { pezzi: number; modelli: number; oro: number }
   primato: { titolo: string; dice: string } | null
 }
 
@@ -57,6 +60,7 @@ export function calcola(d: Dati, ora: number): Riga[] {
     const scarti = prezzi.flatMap((r) => r.filter((e) => e.p === id).map((e) => Math.min(999, e.scarto)))
     const veloci = scelte.filter((e) => e.ok).map((e) => e.ms / 1000)
     const mieiGiri = d.giri.filter((g) => g.profilo_id === id)
+    const miei = d.pezzi.filter((p) => p.profilo_id === id)
     const mieOfferte = d.offerte.map((l) => l.filter((o) => o.p === id))
     const riga: Riga = {
       id, nome, posto: posto(id), totale: punti(id, () => true),
@@ -65,6 +69,7 @@ export function calcola(d: Dati, ora: number): Riga[] {
       houston: { indovinati: prezzi.flat().filter((e) => e.p === id && e.ok).length, podi: prezzi.filter((r) => r.slice(0, 3).some((e) => e.p === id)).length, errore: media(scarti) },
       missioni: { riuscite: quanti(id, 'Missione riuscita'), sgamate: quanti(id, 'Missione sgamata'), vuoto: quanti(id, 'Accusa infondata') },
       rota: { giri: mieiGiri.length, gadget: mieiGiri.filter((g) => g.esito === 'gadget').length, penitenze: d.giri.filter((g) => g.tocca_a === id && ['penitenza', 'scarica'].includes(g.esito)).length, lire: d.lire[id] ?? 0 },
+      gadget: { pezzi: miei.length, modelli: new Set(miei.map((p) => p.gadget_id)).size, oro: miei.filter((p) => p.oro).length },
       primato: null,
     }
     return {
@@ -92,6 +97,7 @@ export function calcola(d: Dati, ora: number): Riga[] {
     ['Penitente a vita', (c) => c.riga.rota.penitenze, (c) => conta(c.riga.rota.penitenze, 'penitenza', 'penitenze')],
     ['Mani leste', (c) => c.furti, (c) => conta(c.furti, 'furto alla Sacra Rota', 'furti alla Sacra Rota')],
     ['Mani bucate', (c) => c.rilanci, (c) => conta(c.rilanci, 'rilancio all\'asta', 'rilanci all\'asta')],
+    ['Re dei doppioni', (c) => c.riga.gadget.pezzi - c.riga.gadget.modelli, (c) => conta(c.riga.gadget.pezzi - c.riga.gadget.modelli, 'gadget doppio', 'gadget doppi')],
     ['Infallibile al contrario', (c) => c.sbagliate, (c) => conta(c.sbagliate, 'risposta sbagliata', 'risposte sbagliate')],
     ['In serie', (c) => c.riga.squizz.serie >= 3 ? c.riga.squizz.serie : 0, (c) => `${c.riga.squizz.serie} giuste di fila`],
   ]
@@ -107,19 +113,21 @@ export function calcola(d: Dati, ora: number): Riga[] {
 
 /** Solo per la TV: legge tutte le domande della serata, troppo per un telefono in rete mobile. */
 export function useStatistiche(): Riga[] | null {
-  const [righe] = useDiretta(['punti', 'lire'], async () => {
-    const [p, pt, r, g, l, w] = await Promise.all([
+  const [righe] = useDiretta(['punti', 'lire', 'palline'], async () => {
+    const [p, pt, r, g, l, w, z] = await Promise.all([
       supabase.from('profili').select('id, nome'),
       supabase.from('punti').select('profilo_id, punti, gioco, motivo, creato_il'),
       supabase.from('squizz_round').select('tipo, soluzione, esiti').eq('stato', 'chiuso').not('anno', 'in', '(1,1989)').order('id'),
       supabase.from('rota_giri').select('profilo_id, esito, tocca_a').eq('annullato', false).lt('fermo_il', new Date(adesso()).toISOString()),
       supabase.from('asta_lotti').select('offerte').neq('stato', 'annullato'),
       supabase.from('portafogli').select('profilo_id, lire'),
+      supabase.from('palline').select('profilo_id, gadget_id, oro').not('aperta_il', 'is', null),
     ])
-    if (!p.data || !pt.data || !r.data || !g.data || !l.data || !w.data) return null
+    if (!p.data || !pt.data || !r.data || !g.data || !l.data || !w.data || !z.data) return null
     return calcola({
       persone: p.data, punti: pt.data, round: r.data as Dati['round'], giri: g.data, offerte: l.data.map((x) => x.offerte as Offerta[]),
       lire: Object.fromEntries(w.data.map((x) => [x.profilo_id, x.lire])),
+      pezzi: z.data,
     }, adesso())
   }, 10_000)
   return righe

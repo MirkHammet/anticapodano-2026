@@ -9,6 +9,8 @@ import { trovaModulo } from '../moduli/elenco'
 import Classifica from '../moduli/classifica/Classifica'
 import Missioni from '../moduli/missioni/Ospite'
 import { useMieMissioni } from '../moduli/missioni/motore'
+import Gadget from '../moduli/gadget/Ospite'
+import { useMieiGadget } from '../moduli/gadget/motore'
 import { SCHERMI_OSPITE } from './registro'
 import { usePresenza } from './presenza'
 
@@ -28,11 +30,13 @@ export default function App() {
 function Telefono() {
   const { serata, collegato } = useSerata()
   const ora = useAdesso()
-  const [pagina, setPagina] = useState<'ora' | 'missioni' | 'classifica' | 'regia'>('ora')
+  const [pagina, setPagina] = useState<'ora' | 'missioni' | 'gadget' | 'classifica' | 'regia'>('ora')
   const { profilo } = useSessione()
   const modulo = trovaModulo(serata?.modulo)
   const missioni = useMieMissioni()
   const urgenze = missioni?.urgenze ?? 0
+  const gadget = useMieiGadget()
+  const novita = gadget?.chiuse.length ? 'Hai una pallina da aprire' : gadget?.ricevute.length ? 'Ti propongono uno scambio' : null
   usePresenza(profilo?.id, modulo.id)
 
   // Quando la regia cambia modulo, tutti i telefoni tornano su ciò che succede adesso.
@@ -43,19 +47,21 @@ function Telefono() {
   const Schermo = SCHERMI_OSPITE[modulo.id]
   return (
     <div className="telefono">
-      <Testata pagina={{ ora: modulo.pagina, missioni: 600, classifica: 200, regia: 900 }[pagina]} />
+      <Testata pagina={{ ora: modulo.pagina, missioni: 600, gadget: 700, classifica: 200, regia: 900 }[pagina]} />
       {!collegato && <p className="avviso" role="status">Rete assente. Ci riprovo da solo...</p>}
       {urgenze > 0 && pagina !== 'missioni' && modulo.id !== 'missioni' && (
         <button className="chiamata" onClick={() => setPagina('missioni')}>Serve una tua risposta sulle missioni</button>
       )}
+      {novita && pagina !== 'gadget' && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => setPagina('gadget')}>{novita}</button>}
       <main>
-        {pagina === 'classifica' ? <Classifica /> : pagina === 'missioni' ? <Missioni />
+        {pagina === 'classifica' ? <Classifica /> : pagina === 'missioni' ? <Missioni /> : pagina === 'gadget' ? <Gadget />
           : pagina === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
             : Schermo ? <Schermo /> : <Casa ora={ora} />}
       </main>
       <nav className="tasti">
         <button className="tasto-rosso" aria-pressed={pagina === 'ora'} onClick={() => setPagina('ora')}>Adesso</button>
         <button className="tasto-giallo" aria-pressed={pagina === 'missioni'} onClick={() => setPagina('missioni')}>Missione</button>
+        <button aria-pressed={pagina === 'gadget'} onClick={() => setPagina('gadget')}>Gadget</button>
         <button className="tasto-verde" aria-pressed={pagina === 'classifica'} onClick={() => setPagina('classifica')}>Classifica</button>
         {profilo?.ruolo === 'staff' && <button className="tasto-blu" aria-pressed={pagina === 'regia'} onClick={() => setPagina('regia')}>Regia</button>}
       </nav>

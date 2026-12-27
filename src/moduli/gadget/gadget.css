@@ -1,0 +1,17 @@
+/* Aspetto provvisorio dei gadget, in attesa dei wireframe. */
+.gadget { display: grid; gap: 14px; font-size: 1.45rem; line-height: 1.15; }
+.gadget p { margin: 0; }
+.gadget .fascia { margin: 0; }
+.gadget select { width: 100%; }
+.gadget .riga button { flex: 1; }
+.ga-chiuse, .ga-uscita { display: grid; gap: 10px; border: 3px solid var(--giallo); padding: 12px; }
+.ga-uscita { text-align: center; animation: entra 0.4s steps(6); }
+.ga-nome { font-size: 2.2rem; }
+.ga-scambia { display: grid; gap: 10px; }
+.ga-album { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.ga-album li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border: 2px solid #333; color: #888; }
+.ga-album li span:last-child { flex: none; }
+.ga-album .ga-preso { color: #fff; border-color: #888; }
+.ga-album .ga-oro, .ga-uscita.ga-oro { color: var(--giallo); border-color: var(--giallo); }
+.ga-striscia { position: fixed; left: 4vw; right: 4vw; top: 11vh; background: #000; border: 0.6vh solid var(--ciano); padding: 1.6vh 2vw; animation: entra 0.4s steps(6); z-index: 1; }
+.ga-striscia.ga-oro { border-color: var(--giallo); }
