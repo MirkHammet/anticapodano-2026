@@ -5,10 +5,13 @@ import { oraItaliana, useAdesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { useSessione } from '../../comune/sessione'
 import { Conferma } from '../../regia/Conferma'
+import { lire } from '../squizz/motore'
 import { TABELLE, comeAndata, useMissioni } from './motore'
 
 type Segreta = { id: number; profilo_id: string; stato: string; creata_il: string; testimone_id: string | null; accuse_in_attesa: { id: number; da: string }[] }
 type Decisione = { id: number; testo: string; annullata: boolean; creata_il: string }
+
+const prezzi = (attuale: number) => [...new Set([0, 5_000, 10_000, 20_000, 30_000, 50_000, attuale])].sort((a, b) => a - b).map((x) => <option key={x} value={x}>{x ? lire(x) : 'gratis'}</option>)
 
 /** Chi tiene la regia gioca: delle missioni ancora segrete qui si vedono solo persona, stato e durata. */
 export default function Regia() {
@@ -31,18 +34,17 @@ export default function Regia() {
     g.ricarica()
     ricaricaDietro()
   }
-  const sposta = (min: number) => comanda('imposta', { chiusura_il: new Date(Date.parse(stato.chiusura_il) + min * 60_000).toISOString() })
   const daQuanto = (d: string) => { const m = Math.max(0, Math.round((ora - Date.parse(d)) / 60_000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min` }
   const svelate = g.missioni.filter((m) => m.svelata_il).reverse()
   return (
     <>
-      <h2 className="fascia"><span>MISSIONI</span><span>{stato.attive ? (stato.pausa ? 'in pausa' : `chiudono alle ${oraItaliana(Date.parse(stato.chiusura_il))}`) : 'spente'}</span></h2>
+      <h2 className="fascia"><span>MISSIONI</span><span>{stato.attive ? (stato.pausa ? 'in pausa' : 'in corso') : 'spente'}</span></h2>
       {errore && <p className="errore" role="alert">{errore}</p>}
       <div className="scelte">
         {!stato.attive && <button className="tasto-verde" onClick={() => comanda('imposta', { attive: true, pausa: false })}>Dai le missioni a tutti</button>}
         {stato.attive && <button onClick={() => comanda('imposta', { pausa: !stato.pausa })}>{stato.pausa ? 'Riprendi' : 'Pausa'}</button>}
-        {stato.attive && <><button onClick={() => sposta(-15)}>Chiudi 15 min prima</button><button onClick={() => sposta(15)}>15 min dopo</button></>}
-        {stato.attive && <Conferma testo="Gran finale" domanda="Svelo tutto in TV e chiudo le missioni?" fai={() => comanda('finale')} />}
+        {stato.attive && <button onClick={() => comanda('recap')}>Recap in TV</button>}
+        {stato.attive && <Conferma testo="Chiudi e gran finale" domanda="Svelo tutto in TV e chiudo le missioni?" fai={() => comanda('finale')} />}
       </div>
 
       {g.contestazioni.filter((c) => c.stato === 'aperta' || c.stato === 'al_voto').map((c) => {
@@ -70,10 +72,10 @@ export default function Regia() {
         {dietro.segrete.filter((m) => m.stato !== 'cambiata' && m.stato !== 'fallita').map((m) => (
           <li key={m.id}>
             <span>{nome(m.profilo_id)}: {m.stato === 'da_confermare' ? `aspetta ${nome(m.testimone_id)}` : 'in corso'}, da {daQuanto(m.creata_il)}
-              {m.accuse_in_attesa.map((a) => ` · accusa di ${nome(a.da)}`)}</span>
+              {m.accuse_in_attesa.map((a) => ` · ${nome(a.da)} prova a sgamare`)}</span>
             {m.stato === 'da_confermare'
               ? <select value="" onChange={(e) => comanda('testimone', { missione: m.id, chi: e.target.value })} aria-label="Cambia testimone"><option value="">Altro testimone</option>{persone.filter((p) => p.id !== m.profilo_id).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
-              : <Conferma className="piccolo" testo="Missione nuova" domanda="Senza consumare il cambio?" fai={() => comanda('nuova', { chi: m.profilo_id })} />}
+              : <Conferma className="piccolo" testo="Missione nuova" domanda="Gratis, senza consumare niente?" fai={() => comanda('nuova', { chi: m.profilo_id })} />}
           </li>
         ))}
       </ul>
@@ -85,7 +87,7 @@ export default function Regia() {
                 <span className="scelte">
                   {g.accuse.filter((a) => a.missione_id === m.id && a.stato !== 'in_attesa').map((a) => (
                     <button key={a.id} className="piccolo" onClick={() => comanda('rettifica', { accusa: a.id, giusta: a.stato !== 'giusta' })}>
-                      Accusa di {nome(a.da)}: {a.stato === 'giusta' ? 'rendila infondata' : 'rendila giusta'}</button>
+                      Sgamata di {nome(a.da)}: {a.stato === 'giusta' ? 'rendila infondata' : 'rendila giusta'}</button>
                   ))}
                   <Conferma className="piccolo" testo="Riapri" domanda="Torna in corso?" fai={() => comanda('riapri', { missione: m.id })} />
                 </span></li>
@@ -100,6 +102,16 @@ export default function Regia() {
           </ul>
         </details>
       )}
+      <details><summary>Lire: {g.spese.length} acquisti</summary>
+        <div className="scelte">
+          <label>Primo cambio pagato <select value={stato.cambio_lire} onChange={(e) => comanda('imposta', { cambio_lire: Number(e.target.value) })}>{prezzi(stato.cambio_lire)}</select></label>
+          <label>Prima missione extra <select value={stato.missione_lire} onChange={(e) => comanda('imposta', { missione_lire: Number(e.target.value) })}>{prezzi(stato.missione_lire)}</select></label>
+        </div>
+        <p className="nota">Ogni acquisto dopo il primo costa il doppio.</p>
+        <ul className="movimenti">
+          {[...g.spese].reverse().map((s) => <li key={s.id}><span>{nome(s.profilo_id)}: {s.motivo}, {lire(-s.lire)}</span><button className="piccolo" onClick={() => comanda('rimborsa', { spesa: s.id })}>Rimborsa</button></li>)}
+        </ul>
+      </details>
       <Conferma className="discreto" testo="Azzera tutte le missioni" domanda="Cancello missioni, accuse e punti delle missioni?" fai={() => comanda('azzera')} />
     </>
   )

@@ -15,3 +15,5 @@
 .mi-riquadro { position: fixed; right: 4vw; bottom: 6vh; width: 56vw; background: #000; border: 0.6vh solid var(--giallo); padding: 2.4vh 2vw; animation: entra 0.4s steps(6); }
 .mi-riquadro p { margin: 0 0 1vh; }
 .tasti .avvisa::after { content: ' !'; color: var(--giallo); }
+.mi-tv table { width: 100%; border-collapse: collapse; line-height: 1.25; }
+.mi-tv th { font-weight: normal; text-align: left; color: var(--ciano); }

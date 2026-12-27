@@ -171,7 +171,7 @@ declare m public.missioni; a public.missioni_accuse; c public.missioni_contestaz
 begin
   perform pg_temp.sono(1);
   assert pg_temp.rifiuta('select public.missioni_regia(''imposta'', ''{"attive":true}'')'), 'un ospite comanda';
-  perform pg_temp.sono(0); perform public.missioni_regia('imposta', '{"attive":true,"chiusura_il":"2099-01-01"}');
+  perform pg_temp.sono(0); perform public.missioni_regia('imposta', '{"attive":true}');
   assert (select count(*) from public.missioni where profilo_id >= pg_temp.id(0)) = 10, 'una a testa';
   assert (select bool_and((b.vista_da_mirko) = (x.profilo_id = pg_temp.id(0))) from public.missioni x join bozze.missioni b on b.id = x.origine), 'quelle già lette solo a chi le ha lette';
   assert (select bool_and(difficolta = 1) from public.missioni), 'prima le facili';
@@ -203,6 +203,8 @@ begin
   assert pg_temp.punti(1, 'missioni') = 3, 'vale';
 
   -- Accuse: giusta +2 e missione bruciata; due infondate -1 e -2, poi basta.
+  assert (select sgamate from public.missioni_stato) = 2, 'due sgamate';
+  update public.missioni_stato set sgamate = 3;
   perform pg_temp.sono(4); perform public.missioni_azione('accusa', jsonb_build_object('chi', pg_temp.id(5), 'frase', 'Vuole il sale'));
   select * into a from public.missioni_accuse order by id desc limit 1;
   perform pg_temp.sono(5); perform public.missioni_azione('rispondi', jsonb_build_object('accusa', a.id, 'vero', true));
@@ -213,19 +215,46 @@ begin
     perform pg_temp.sono(g); perform public.missioni_azione('rispondi', jsonb_build_object('accusa', a.id, 'vero', false));
   end loop;
   assert pg_temp.punti(4, 'missioni') = -1, 'penalità';
+  -- Tre tentativi concessi solo per questa prova: di base sono due, giusti compresi.
   perform pg_temp.sono(4);
-  assert pg_temp.rifiuta(format('select public.missioni_azione(''accusa'', %L)', jsonb_build_object('chi', pg_temp.id(8), 'frase', 'x'))), 'terza accusa';
+  assert pg_temp.rifiuta(format('select public.missioni_azione(''accusa'', %L)', jsonb_build_object('chi', pg_temp.id(8), 'frase', 'x'))), 'oltre il limite';
   -- 7 aveva mentito: la rettifica gliela brucia e rifà i conti (l'altra resta il primo errore).
   perform pg_temp.sono(0); perform public.missioni_regia('rettifica', jsonb_build_object('accusa', a.id, 'giusta', true));
   assert pg_temp.punti(4, 'missioni') = 3 and (select stato from public.missioni where id = a.missione_id) = 'bruciata', 'rettifica';
   perform public.missioni_regia('annulla', jsonb_build_object('decisione', (select max(id) from public.missioni_decisioni)));
   assert pg_temp.punti(4, 'missioni') = -1 and (select stato = 'in_corso' and svelata_il is null from public.missioni where id = a.missione_id), 'annullo della rettifica';
 
-  -- Cambio una volta sola, missione gratis dalla regia, mai due uguali.
-  perform pg_temp.sono(8); perform public.missioni_azione('cambia');
-  assert pg_temp.rifiuta('select public.missioni_azione(''cambia'')') and (select count(*) from public.missioni where profilo_id = pg_temp.id(8)) = 2, 'cambio';
+  -- Primo cambio gratis, poi 10.000 e 20.000; la stessa richiesta due volte si paga una volta.
+  perform pg_temp.sono(8);
+  for i in 1..3 loop
+    select id into altro from public.missioni where profilo_id = pg_temp.id(8) and stato = 'in_corso';
+    perform public.missioni_azione('cambia', jsonb_build_object('missione', altro)); perform public.missioni_azione('cambia', jsonb_build_object('missione', altro));
+    assert (select coalesce(sum(lire), 0) from public.lire where profilo_id = pg_temp.id(8) and riferimento like 'cambio:%') = (array[0, -10000, -30000])[i], 'costo dei cambi ' || i;
+  end loop;
   perform pg_temp.sono(0); perform public.missioni_regia('nuova', jsonb_build_object('chi', pg_temp.id(8)));
-  assert (select count(*) from public.missioni where profilo_id = pg_temp.id(8) and stato = 'in_corso') = 1, 'missione gratis';
+  assert (select count(*) filter (where stato = 'in_corso') = 1 and count(*) = 5 and count(*) filter (where cambio) = 3 from public.missioni where profilo_id = pg_temp.id(8)), 'missione gratis';
+  perform public.missioni_regia('rimborsa', jsonb_build_object('spesa', (select max(id) from public.lire where profilo_id = pg_temp.id(8))));
+  assert (select sum(lire) from public.lire where profilo_id = pg_temp.id(8) and riferimento like 'cambio:%') = -10000, 'rimborso';
+
+  -- Extra: solo dopo le due a testa, a 20.000 e poi 40.000, senza toccare le lire impegnate all'asta.
+  perform pg_temp.sono(9); perform public.missioni_azione('compra');
+  assert not exists (select 1 from public.lire where profilo_id = pg_temp.id(9) and riferimento like 'missione:%'), 'comprata con una in corso';
+  for i in 1..2 loop
+    update public.missioni set stato = 'fallita', chiusa_il = now() where profilo_id = pg_temp.id(9) and stato = 'in_corso'; perform public.missioni_azione('avanza');
+  end loop;
+  assert not exists (select 1 from public.missioni where profilo_id = pg_temp.id(9) and stato = 'in_corso'), 'terza gratis';
+  delete from public.asta_lotti where stato in ('aperto', 'sospeso');
+  insert into public.asta_lotti (gadget_id, offerta, migliore, scade_il) values (11, (select lire - 15000 from public.portafogli where profilo_id = pg_temp.id(9)), pg_temp.id(9), now() + interval '1 h') returning id into altro;
+  assert pg_temp.rifiuta('select public.missioni_azione(''compra'')'), 'spende le lire impegnate';
+  delete from public.asta_lotti where id = altro;
+  for i in 1..2 loop
+    perform public.missioni_azione('compra');
+    assert (select sum(lire) from public.lire where profilo_id = pg_temp.id(9) and riferimento like 'missione:%') = (array[-20000, -60000])[i], 'costo delle extra';
+    assert (select difficolta from public.missioni where profilo_id = pg_temp.id(9) and stato = 'in_corso') = 2, 'le extra sono toste';
+    update public.missioni set stato = 'fallita', chiusa_il = now() where profilo_id = pg_temp.id(9) and stato = 'in_corso' and i = 1;
+  end loop;
+  perform pg_temp.sono(0); perform public.missioni_regia('recap');
+  assert (select modulo from public.serata) = 'missioni' and (select attive from public.missioni_stato) and exists (select 1 from public.missioni where stato = 'in_corso'), 'recap';
   perform public.missioni_regia('riapri', jsonb_build_object('missione', m.id));
   assert (select count(*) from public.missioni where profilo_id = pg_temp.id(1) and stato = 'in_corso') = 1 and pg_temp.punti(1, 'missioni') = 0, 'riaperta';
 end $$;
@@ -234,7 +263,7 @@ end $$;
 select pg_temp.sono(9);
 set role authenticated;
 do $$ begin
-  assert (select count(*) from public.missioni where svelata_il is null) = 1, 'vede missioni altrui';
+  assert (select count(*) from public.missioni where svelata_il is null and profilo_id <> (select auth.uid())) = 0, 'vede missioni altrui';
   assert (select count(*) from public.missioni_accuse a join public.missioni m on m.id = a.missione_id where m.svelata_il is null) = 0, 'vede accuse altrui';
   assert (select count(*) from public.missioni_elenco()) = 0 and (select count(*) from public.missioni_decisioni) = 0 and (select count(*) from public.rota_penitenze) = 0, 'vede roba della regia';
   begin update public.missioni set stato = 'riuscita'; assert false, 'missione modificabile'; exception when insufficient_privilege then null; end;
@@ -258,6 +287,8 @@ do $$ begin assert (select count(*) from public.missioni where svelata_il is nul
 -- Si riparte puliti per la prova degli schermi.
 delete from public.squizz_round; delete from public.rota_giri; delete from public.rota_turni; delete from public.asta_lotti;
 select public.missioni_regia('azzera');
+do $$ begin assert not exists (select 1 from public.lire where riferimento ~ '^(missione|cambio):'), 'spese azzerate'; end $$;
+update public.missioni_stato set sgamate = 2;
 update public.gadget set vinto_da = null, vinto_con = null, vinto_il = null;
 update public.asta_stato set lire_per_punto = 2000; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
 delete from auth.users where id >= '00000000-0000-0000-0000-000000000010';

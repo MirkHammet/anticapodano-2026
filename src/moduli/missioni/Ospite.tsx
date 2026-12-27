@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { usePersone, type Persona } from '../../comune/persone'
+import { lire, migliaia } from '../squizz/motore'
 import { comeAndata, useAzione, useMieMissioni, type Missione } from './motore'
 import './missioni.css'
 
@@ -28,7 +29,7 @@ export default function Ospite() {
       ))}
       {g.accuseAMe.map((a) => (
         <div key={a.id} className="mi-urgente">
-          <p>{nome(a.da)} ti accusa: «{a.frase}»</p>
+          <p>{nome(a.da)} prova a sgamarti: «{a.frase}»</p>
           <p className="nota">Se ha capito lo scopo, devi ammetterlo. La frase resta scritta e si vedrà quando la missione viene svelata.</p>
           <div className="riga"><button className="tasto-rosso" disabled={invio} onClick={() => manda('rispondi', { accusa: a.id, vero: true })}>Beccato</button>
             <button disabled={invio} onClick={() => manda('rispondi', { accusa: a.id, vero: false })}>Ti sbagli</button></div>
@@ -48,7 +49,7 @@ export default function Ospite() {
 
       {!stato.attive && !g.svelate.length && <p>Le missioni arrivano a serata iniziata.</p>}
       {mia && <Testo m={mia} />}
-      {stato.attive && !mia && <p>Hai finito le tue missioni. Adesso puoi solo rovinare quelle degli altri.</p>}
+      {stato.attive && !mia && <p>Hai finito le tue missioni. Adesso puoi rovinare quelle degli altri{g.costoExtra !== null && ', o comprarne un\'altra'}.</p>}
       {mia?.stato === 'da_confermare' && (
         <p>Aspetto la conferma di <span className="giallo">{nome(mia.testimone_id)}</span>. <button className="discreto" onClick={() => manda('ripensaci')}>Ho sbagliato</button></p>
       )}
@@ -57,15 +58,20 @@ export default function Ospite() {
         <>
           <div className="scelte">
             {mia?.stato === 'in_corso' && <button className="tasto-verde" aria-expanded={passo === 'fatta'} onClick={() => setPasso(passo === 'fatta' ? null : 'fatta')}>Fatta!</button>}
-            {g.accuseRimaste > 0 && <button className="tasto-giallo" aria-expanded={passo === 'accusa'} onClick={() => setPasso(passo === 'accusa' ? null : 'accusa')}>Accusa qualcuno</button>}
-            {mia?.stato === 'in_corso' && g.cambiRimasti > 0 && <button aria-expanded={passo === 'cambia'} onClick={() => setPasso(passo === 'cambia' ? null : 'cambia')}>Cambia missione</button>}
+            {g.sgamateRimaste > 0 && <button className="tasto-giallo" aria-expanded={passo === 'accusa'} onClick={() => setPasso(passo === 'accusa' ? null : 'accusa')}>Sgama</button>}
+            {mia?.stato === 'in_corso' && <button aria-expanded={passo === 'cambia'} onClick={() => setPasso(passo === 'cambia' ? null : 'cambia')}>Cambia missione</button>}
+            {g.costoExtra !== null && <button disabled={invio || g.costoExtra > g.mieLire} onClick={() => manda('compra')}>Compra una missione: {lire(g.costoExtra)}</button>}
           </div>
+          {g.costoExtra !== null && g.costoExtra > g.mieLire && <p className="nota">Hai {lire(g.mieLire)}: non bastano.</p>}
           {passo === 'fatta' && <Chi domanda="Chi può confermarlo? Legge la missione sul suo telefono." persone={altri} scegli={(id) => manda('fatta', { chi: id })} />}
-          {passo === 'cambia' && <div className="riga"><span>Puoi farlo una volta sola in tutta la sera. Sicuro?</span><button className="tasto-rosso" onClick={() => manda('cambia')}>Sì</button></div>}
-          {passo === 'accusa' && <Accusa persone={altri} penale={stato.penali[stato.penali.length - g.accuseRimaste]} invio={invio} manda={(chi, frase) => manda('accusa', { chi, frase })} />}
+          {passo === 'cambia' && mia && (g.costoCambio > g.mieLire
+            ? <p>Il prossimo cambio costa {lire(g.costoCambio)} e tu ne hai {migliaia(g.mieLire)}.</p>
+            : <div className="riga"><span>{g.costoCambio ? `Ti costa ${lire(g.costoCambio)}.` : 'Il primo cambio è gratis, i prossimi si pagano.'} Sicuro?</span>
+              <button className="tasto-rosso" disabled={invio} onClick={() => manda('cambia', { missione: mia.id })}>Sì</button></div>)}
+          {passo === 'accusa' && <Accusa persone={altri} penale={g.penale} rimaste={g.sgamateRimaste} invio={invio} manda={(chi, frase) => manda('accusa', { chi, frase })} />}
         </>
       )}
-      {g.accuse.filter((a) => a.da === g.io && a.stato === 'in_attesa').map((a) => <p key={a.id} className="ciano">Hai accusato {nome(a.a)}: aspetto la risposta.</p>)}
+      {g.accuse.filter((a) => a.da === g.io && a.stato === 'in_attesa').map((a) => <p key={a.id} className="ciano">Hai provato a sgamare {nome(a.a)}: aspetto la risposta.</p>)}
 
       {g.svelate.length > 0 && <h2 className="fascia"><span>SVELATE</span></h2>}
       {g.svelate.map((m) => <Svelata key={m.id} m={m} nome={nome} accuse={g.accuse.filter((a) => a.missione_id === m.id)} puo={g.puoContestare(m)} manda={(frase) => manda('contesta', { missione: m.id, frase })} />)}
@@ -81,15 +87,15 @@ function Chi({ domanda, persone, scegli }: { domanda: string; persone: Persona[]
   return <div className="scelte"><p>{domanda}</p>{persone.map((p) => <button key={p.id} onClick={() => scegli(p.id)}>{p.nome}</button>)}</div>
 }
 
-function Accusa({ persone, penale, invio, manda }: { persone: Persona[]; penale: number; invio: boolean; manda: (chi: string, frase: string) => void }) {
+function Accusa({ persone, penale, rimaste, invio, manda }: { persone: Persona[]; penale: number; rimaste: number; invio: boolean; manda: (chi: string, frase: string) => void }) {
   const [chi, setChi] = useState('')
   const [frase, setFrase] = useState('')
   return (
     <form className="mi-accusa" onSubmit={(e) => { e.preventDefault(); if (chi && frase.trim()) manda(chi, frase.trim()) }}>
-      <select value={chi} onChange={(e) => setChi(e.target.value)} aria-label="Chi accusi"><option value="">Chi?</option>{persone.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
+      <select value={chi} onChange={(e) => setChi(e.target.value)} aria-label="Chi vuoi sgamare"><option value="">Chi?</option>{persone.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
       <input value={frase} onChange={(e) => setFrase(e.target.value)} maxLength={200} placeholder="Cosa sta cercando di ottenere?" aria-label="Cosa sta cercando di ottenere" />
-      <button className="tasto-giallo" disabled={invio || !chi || !frase.trim()}>Accusa</button>
-      <p className="nota">Se sbagli perdi {penale === 1 ? '1 punto' : `${penale} punti`}.</p>
+      <button className="tasto-giallo" disabled={invio || !chi || !frase.trim()}>Sgama</button>
+      <p className="nota">{rimaste === 1 ? 'È il tuo ultimo tentativo della serata.' : `Hai ${rimaste} tentativi in tutta la sera, giusti o sbagliati.`} Se sbagli perdi {penale === 1 ? '1 punto' : `${penale} punti`}.</p>
     </form>
   )
 }

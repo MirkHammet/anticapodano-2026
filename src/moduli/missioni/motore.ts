@@ -12,6 +12,8 @@ export type Missione = {
   stato: 'in_corso' | 'da_confermare' | 'riuscita' | 'bruciata' | 'cambiata' | 'fallita'
   /** Falso se una contestazione è stata accolta: riuscita, ma non dà punti. */
   valida: boolean
+  /** Cambiata da chi la aveva, non dalla regia. */
+  cambio: boolean
   testimone_id: string | null; creata_il: string; svelata_il: string | null
 }
 export type Accusa = { id: number; missione_id: number; da: string; a: string; frase: string; stato: 'in_attesa' | 'giusta' | 'sbagliata' }
@@ -20,21 +22,32 @@ export type Contestazione = {
   stato: 'aperta' | 'al_voto' | 'accolta' | 'respinta'; voti: Record<string, boolean>; voto_scade_il: string | null
 }
 export type StatoMissioni = {
-  attive: boolean; pausa: boolean; chiusura_il: string; a_testa: number; cambi: number
+  attive: boolean; pausa: boolean; a_testa: number; cambi: number
   punti_riuscita: number; punti_sgamata: number; penali: number[]; contesta_min: number
+  /** Tentativi a testa in tutta la sera, giusti o sbagliati. */
+  sgamate: number
+  /** Prezzo del primo cambio a pagamento e della prima missione extra: poi raddoppiano. */
+  cambio_lire: number; missione_lire: number
 }
-export const TABELLE = ['missioni_stato', 'missioni', 'missioni_accuse', 'missioni_contestazioni']
+export type Spesa = { id: number; profilo_id: string; lire: number; motivo: string; riferimento: string }
+export const TABELLE = ['missioni_stato', 'missioni', 'missioni_accuse', 'missioni_contestazioni', 'lire', 'asta_lotti']
 
 export function useMissioni() {
   const [dati, ricarica] = useDiretta(TABELLE, async () => {
-    const [s, m, a, c] = await Promise.all([
+    const [s, m, a, c, l, p, o] = await Promise.all([
       supabase.from('missioni_stato').select('*').eq('id', 1).maybeSingle(),
       supabase.from('missioni').select('*').order('id'),
       supabase.from('missioni_accuse').select('*').order('id'),
       supabase.from('missioni_contestazioni').select('*').order('id'),
+      supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id'),
+      supabase.from('portafogli').select('profilo_id, lire'),
+      supabase.from('asta_lotti').select('migliore, offerta').in('stato', ['aperto', 'sospeso']).maybeSingle(),
     ])
-    if (!s.data || !m.data || !a.data || !c.data) return null
-    return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[] }
+    if (!s.data || !m.data || !a.data || !c.data || !l.data || !p.data || o.error) return null
+    return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[],
+      spese: l.data as Spesa[],
+      /** Lire che ognuno può spendere: quelle nell'offerta in testa all'asta sono impegnate. */
+      lire: Object.fromEntries(p.data.map((x) => [x.profilo_id, x.lire - (o.data?.migliore === x.profilo_id ? o.data!.offerta : 0)])) as Record<string, number> }
   }, 5_000)
   return dati && { ...dati, ricarica }
 }
@@ -47,7 +60,7 @@ export function useMieMissioni() {
   const ora = useAdesso(1000)
   const io = profilo?.id
   const mia = tutto?.missioni.find((m) => m.profilo_id === io && (m.stato === 'in_corso' || m.stato === 'da_confermare')) ?? null
-  const ferme = !tutto || !tutto.stato.attive || tutto.stato.pausa || ora > Date.parse(tutto.stato.chiusura_il)
+  const ferme = !tutto || !tutto.stato.attive || tutto.stato.pausa
 
   // Chi arriva a serata iniziata chiede la sua missione; i voti scaduti li chiude il primo telefono che se ne accorge.
   const chiuse = tutto?.missioni.filter((m) => m.profilo_id === io && ['riuscita', 'bruciata', 'fallita'].includes(m.stato)).length ?? 0
@@ -65,6 +78,9 @@ export function useMieMissioni() {
     const m = tutto.missioni.find((x) => x.id === c.missione_id)
     return !m || [c.da, m.profilo_id, m.testimone_id].includes(io)
   }
+  const cambiati = tutto.missioni.filter((m) => m.profilo_id === io && m.cambio).length
+  const comprate = tutto.spese.filter((s) => s.profilo_id === io && s.riferimento.startsWith('missione:')).length
+  const mieAccuse = tutto.accuse.filter((a) => a.da === io)
   const daConfermare = tutto.missioni.filter((m) => m.testimone_id === io && m.stato === 'da_confermare')
   const accuseAMe = tutto.accuse.filter((a) => a.a === io && a.stato === 'in_attesa')
   const daVotare = tutto.contestazioni.filter((c) => c.stato === 'al_voto' && !(io in c.voti) && !coinvolto(c))
@@ -73,8 +89,14 @@ export function useMieMissioni() {
     ...tutto, io, mia, ferme, ora, daConfermare, accuseAMe, daVotare, svelate,
     /** Quante cose aspettano una risposta da questo telefono. */
     urgenze: daConfermare.length + accuseAMe.length + daVotare.length,
-    cambiRimasti: tutto.stato.cambi - tutto.missioni.filter((m) => m.profilo_id === io && m.stato === 'cambiata').length,
-    accuseRimaste: tutto.stato.penali.length - tutto.accuse.filter((a) => a.da === io && a.stato === 'sbagliata').length,
+    mieLire: tutto.lire[io] ?? 0,
+    /** Zero finché ci sono cambi gratis. */
+    costoCambio: cambiati < tutto.stato.cambi ? 0 : tutto.stato.cambio_lire * 2 ** (cambiati - tutto.stato.cambi),
+    /** Null finché ne restano di gratis o ce n'è una in corso. */
+    costoExtra: mia || chiuse < tutto.stato.a_testa ? null : tutto.stato.missione_lire * 2 ** comprate,
+    sgamateRimaste: tutto.stato.sgamate - mieAccuse.length,
+    /** Punti che costa il prossimo errore. */
+    penale: tutto.stato.penali[Math.min(mieAccuse.filter((a) => a.stato === 'sbagliata').length, tutto.stato.penali.length - 1)],
     puoContestare: (m: Missione) => ora < Date.parse(m.svelata_il!) + tutto.stato.contesta_min * 60_000 && m.profilo_id !== io
       && ['riuscita', 'bruciata'].includes(m.stato) && !tutto.contestazioni.some((c) => c.missione_id === m.id && ['aperta', 'al_voto'].includes(c.stato)),
   }

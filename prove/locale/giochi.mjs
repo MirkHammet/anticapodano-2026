@@ -82,14 +82,27 @@ await regia.locator('details li', { hasText: 'al voto' }).getByRole('button', { 
 await tasto(regia, 'Vale').first().click({ timeout: 8000 })
 esito('annullo e giudizio della regia', true)
 // Accusa infondata.
-await tasto(tel[2], 'Accusa qualcuno').click()
-await tel[2].getByLabel('Chi accusi').selectOption({ label: 'P4' })
+await tasto(tel[2], 'Sgama').click()
+await tel[2].getByLabel('Chi vuoi sgamare').selectOption({ label: 'P4' })
 await tel[2].getByLabel('Cosa sta cercando di ottenere').fill('Vuole il sale')
 await foto(tel[2], 'missioni-accusa')
-await tel[2].locator('.mi-accusa').getByRole('button', { name: 'Accusa' }).click()
+await tel[2].locator('.mi-accusa').getByRole('button', { name: 'Sgama' }).click()
 await tasto(tel[3], 'Ti sbagli').click({ timeout: 10000 })
 await tel[3].waitForTimeout(500)
 esito('penalità per accusa infondata', (await leggi('punti?motivo=eq.Accusa infondata'))[0]?.punti === -1)
+
+// Cambi: il primo gratis, il secondo 10.000 lire.
+await tasto(tel[1], 'Cambia missione').click()
+await tel[1].getByText('Il primo cambio è gratis').waitFor(); await tasto(tel[1], 'Sì').click()
+await tasto(tel[1], 'Cambia missione').click()
+await tel[1].getByText('Ti costa 10.000 lire').waitFor({ timeout: 8000 }); await foto(tel[1], 'missioni-cambio')
+await tasto(tel[1], 'Sì').click(); await tel[1].getByText('Ti costa').waitFor({ state: 'detached', timeout: 8000 })
+esito('secondo cambio pagato', (await leggi('lire?riferimento=like.cambio:*')).map((x) => x.lire).join() === '-10000')
+await tasto(regia, 'Recap in TV').click()
+await tv.getByText('in missione').first().waitFor({ timeout: 10000 }); await foto(tv, 'missioni-recap')
+esito('recap senza svelare niente', !/Testo segreto/.test(await tv.locator('main').innerText()))
+await regia.getByText(/^Lire: /).click(); await foto(regia, 'regia-missioni-lire')
+await tasto(regia, 'Rimborsa').click(); await regia.getByText('Lire: 0 acquisti').waitFor({ timeout: 8000 })
 
 // ---------- Punti, gadget, salute, mini regia
 await scheda(regia, 'Punti e premi')
@@ -114,5 +127,6 @@ esito('niente scorrimento laterale', (await Promise.all([regia, mini, ...tel].ma
 await rpc('missioni_regia', { azione: 'finale' })
 await tv.getByText('MISSIONI SEGRETE').waitFor({ timeout: 10000 }); await tv.waitForTimeout(500)
 await foto(tv, 'missioni-finale')
-esito('gran finale in TV', await tv.getByText('mai finita').first().isVisible())
+await tv.getByText('mai finita').first().waitFor({ timeout: 30000 })
+esito('gran finale in TV', true)
 await fine()

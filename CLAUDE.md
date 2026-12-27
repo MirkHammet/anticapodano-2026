@@ -53,6 +53,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Asta: ogni offerta fa ripartire `scade_il`; chiude `asta_avanza()`, chiamata dalla TV o dai telefoni. Lire: vista `portafogli`.
 - Missioni: RLS dà a ognuno la sua, quella di cui è testimone e quelle svelate. La regia usa `missioni_elenco()`, senza testi.
   I punti si rifanno da capo con `private.missioni_punti()`; ogni decisione è in `missioni_decisioni` e si annulla.
+- Missioni, regole votate da Mirko: due sgamate a testa in tutto, giuste comprese; nessun orario di chiusura; un cambio gratis, poi cambi e missioni extra
+  si pagano in `lire` (`missioni_paga()`, riferimenti `cambio:` e `missione:`) e raddoppiano ogni volta.
 - Le missioni con `vista_da_mirko` toccano solo a chi ha lo slug in `impostazioni.lettore_missioni` (se manca, `mirko`).
 
 ## Regia (`src/regia/`)

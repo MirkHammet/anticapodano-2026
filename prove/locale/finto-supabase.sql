@@ -9,7 +9,7 @@ create publication supabase_realtime;
 create schema bozze;
 create table bozze.squizz_domande(id int generated always as identity primary key, anno smallint not null, posizione smallint not null, filone text not null default 'x', difficolta smallint not null default 1, domanda text not null, giusta text not null, plausibile text not null, ignorante text not null, goliardica text not null, fonte text, verificata boolean not null default false);
 create table bozze.missioni(id smallint primary key, titolo text not null, testo text not null, riuscita text not null, difficolta smallint not null, vista_da_mirko boolean not null default false, attiva boolean not null default true);
-insert into bozze.missioni select g, 'Titolo finto ' || g, 'Testo segreto finto ' || g, 'Riuscita finta', 1 + g % 2, g > 35, true from generate_series(1, 49) g;
+insert into bozze.missioni select g, 'Titolo finto ' || g, 'Testo segreto finto ' || g, 'Riuscita finta', 1 + g % 2, g > 35, true from generate_series(1, 99) g;
 create table bozze.houston_prezzi(id int generated always as identity primary key, oggetto text not null, anno smallint not null, prezzo_lire bigint not null, tolleranza_perc smallint not null, difficolta smallint not null default 1, fonte text, verificata boolean not null default false, posizione smallint, riserva boolean not null default false);
 insert into bozze.squizz_domande(anno,posizione,domanda,giusta,plausibile,ignorante,goliardica)
  select a,p,'Domanda finta numero ' || p || ' del ' || a || ', lunga abbastanza da andare a capo sul telefono?', 'Quella giusta', 'Quella plausibile, un po'' più lunga delle altre', 'Quella ignorante', 'Quella goliardica' from generate_series(1990,2000) a, generate_series(1,30) p where p not in (4,7,9,14,17,19,24);
