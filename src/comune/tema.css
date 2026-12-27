@@ -30,8 +30,10 @@ button:disabled { opacity: 0.5; }
 .tasto-rosso { background: var(--rosso); color: #fff; }
 .tasto-verde { background: var(--verde); color: #000; }
 .tasto-giallo { background: var(--giallo); color: #000; }
+.tasto-blu { background: #0000e0; color: #fff; }
 .piccolo { font-size: 1.2rem; min-height: 44px; padding: 4px 12px; }
 .discreto { background: none; color: #bbb; text-decoration: underline; font-size: 1.2rem; }
+.scelte { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .riga { display: flex; gap: 8px; align-items: center; }
 .riga input { flex: 1; min-width: 0; }
 .nota { margin: 0; color: #ccc; font-size: 1.25rem; }

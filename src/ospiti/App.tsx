@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { Cancello, Attesa, useSessione } from '../comune/sessione'
 import { ProviderSerata, useClassifica, useSerata } from '../comune/serata'
 import { cifre, mancano, useAdesso } from '../comune/orologio'
@@ -7,7 +7,13 @@ import { Testata } from '../comune/Testata'
 import { Finale, inFinale } from '../comune/Finale'
 import { trovaModulo } from '../moduli/elenco'
 import Classifica from '../moduli/classifica/Classifica'
+import Missioni from '../moduli/missioni/Ospite'
+import { useMieMissioni } from '../moduli/missioni/motore'
 import { SCHERMI_OSPITE } from './registro'
+import { usePresenza } from './presenza'
+
+// Si scarica solo sul telefono di chi ha il ruolo di regia.
+const MiniRegia = lazy(() => import('../regia/Mini'))
 
 export default function App() {
   return (
@@ -22,8 +28,12 @@ export default function App() {
 function Telefono() {
   const { serata, collegato } = useSerata()
   const ora = useAdesso()
-  const [pagina, setPagina] = useState<'ora' | 'classifica'>('ora')
+  const [pagina, setPagina] = useState<'ora' | 'missioni' | 'classifica' | 'regia'>('ora')
+  const { profilo } = useSessione()
   const modulo = trovaModulo(serata?.modulo)
+  const missioni = useMieMissioni()
+  const urgenze = missioni?.urgenze ?? 0
+  usePresenza(profilo?.id, modulo.id)
 
   // Quando la regia cambia modulo, tutti i telefoni tornano su ciò che succede adesso.
   useEffect(() => setPagina('ora'), [modulo.id])
@@ -33,12 +43,21 @@ function Telefono() {
   const Schermo = SCHERMI_OSPITE[modulo.id]
   return (
     <div className="telefono">
-      <Testata pagina={pagina === 'ora' ? modulo.pagina : 200} />
+      <Testata pagina={{ ora: modulo.pagina, missioni: 600, classifica: 200, regia: 900 }[pagina]} />
       {!collegato && <p className="avviso" role="status">Rete assente. Ci riprovo da solo...</p>}
-      <main>{pagina === 'classifica' ? <Classifica /> : Schermo ? <Schermo /> : <Casa ora={ora} />}</main>
+      {urgenze > 0 && pagina !== 'missioni' && modulo.id !== 'missioni' && (
+        <button className="chiamata" onClick={() => setPagina('missioni')}>Serve una tua risposta sulle missioni</button>
+      )}
+      <main>
+        {pagina === 'classifica' ? <Classifica /> : pagina === 'missioni' ? <Missioni />
+          : pagina === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
+            : Schermo ? <Schermo /> : <Casa ora={ora} />}
+      </main>
       <nav className="tasti">
         <button className="tasto-rosso" aria-pressed={pagina === 'ora'} onClick={() => setPagina('ora')}>Adesso</button>
+        <button className="tasto-giallo" aria-pressed={pagina === 'missioni'} onClick={() => setPagina('missioni')}>Missione</button>
         <button className="tasto-verde" aria-pressed={pagina === 'classifica'} onClick={() => setPagina('classifica')}>Classifica</button>
+        {profilo?.ruolo === 'staff' && <button className="tasto-blu" aria-pressed={pagina === 'regia'} onClick={() => setPagina('regia')}>Regia</button>}
       </nav>
     </div>
   )

@@ -6,6 +6,7 @@ import { Testata } from '../comune/Testata'
 import { Finale, inFinale } from '../comune/Finale'
 import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
+import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
@@ -69,6 +70,7 @@ function Schermo() {
     <div className="tv">
       <Testata pagina={modulo.pagina} anno={serata.anno} secondi />
       <main><Contenuto /></main>
+      <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
       {annuncio && <p className="tv-annuncio">{annuncio}</p>}
       {promemoria !== undefined && <p className="tv-promemoria">{testoPromemoria(promemoria)}</p>}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}

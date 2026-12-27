@@ -1,12 +1,30 @@
-.regia { font-size: 1.35rem; line-height: 1.15; }
-.regia-griglia { columns: 2 420px; column-gap: 16px; padding: 16px; }
-.riquadro { break-inside: avoid; margin-bottom: 16px; display: grid; gap: 14px; border: 2px solid #444; padding: 0 12px 14px; }
+/* Aspetto provvisorio della regia, in attesa dei wireframe. Riferimento: Galaxy Tab S10 FE in orizzontale. */
+.regia { font-size: 1.3rem; line-height: 1.15; }
+.regia .testata { padding-block: 4px; }
+.regia-corpo { display: grid; grid-template-columns: 150px minmax(0, 1fr) 320px; gap: 12px; padding: 0 12px 12px; align-items: start; }
+.regia-schede { position: sticky; top: 0; display: grid; gap: 6px; }
+.regia-schede button { text-align: left; min-height: 60px; padding: 6px 10px; }
+.regia-guai { color: #ff5570; }
+.regia-schede .tasto-giallo .regia-guai { color: #b00020; }
+.regia-corpo aside { position: sticky; top: 0; }
+.riquadro { margin-bottom: 12px; display: grid; gap: 12px; border: 2px solid #444; padding: 0 12px 12px; }
 .riquadro .fascia { margin: 0 -12px; }
 .riquadro p { margin: 0; }
-.scelte { display: flex; flex-wrap: wrap; gap: 8px; }
 .punti-modulo { display: grid; gap: 10px; }
-.quanti { min-width: 3em; text-align: center; font-size: 2rem; }
+.punti-persone { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.punti-persone button { display: flex; justify-content: space-between; gap: 8px; }
 .spunta { display: flex; align-items: center; gap: 12px; }
-.spunta input { width: 28px; height: 28px; flex: none; }
+.spunta input { width: 28px; height: 28px; min-height: 0; flex: none; }
 .movimenti { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .movimenti li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.movimenti select { width: auto; }
+.gadget-elenco li > span { flex: 1; }
+.conferma { display: inline-flex; align-items: center; gap: 8px; }
+.regia-caso { display: grid; gap: 10px; border: 2px solid var(--giallo); padding: 10px; }
+.regia summary { min-height: 44px; padding: 8px 0; cursor: pointer; }
+.mini-regia { font-size: 1.3rem; line-height: 1.15; }
+@media (max-width: 1000px) {
+  .regia-corpo { grid-template-columns: 1fr; }
+  .regia-schede { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; background: #000; z-index: 1; }
+  .regia-corpo aside { position: static; }
+}

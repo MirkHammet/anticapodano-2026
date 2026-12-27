@@ -26,7 +26,7 @@ export function useAnnunciaEstratti() {
 
 /** Suona l'estratto mentre si risponde e lo spegne con una breve sfumata. */
 export function useEstratto(round: Round | null, fase: Fase) {
-  const file = round?.tipo === 'brano' && fase === 'rispondi' ? round.file : null
+  const file = (round && fase === 'rispondi' && round.file) || null
   useEffect(() => {
     const dato = file ? estratti.get(file) : undefined
     if (!dato) return

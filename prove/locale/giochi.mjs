@@ -1,0 +1,118 @@
+// Sacra Rota, asta, missioni e regia in locale: TV, tablet e quattro telefoni.
+import { apri, esito, fine, foto, leggi, rpc, scheda, tasto } from './attrezzi.mjs'
+
+const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
+const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
+await tasto(tv, 'Accendi la TV').click()
+const tel = await Promise.all([1, 2, 3, 4].map((n) => apri('', n, { width: 375, height: 700 })))
+const largo = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
+await foto(regia, 'regia-serata')
+
+// ---------- Rota
+await scheda(regia, 'Sacra Rota')
+await regia.locator('main').getByRole('button', { name: 'P1' }).click()
+await tel[0].getByText('Tocca a te.').waitFor({ timeout: 10000 })
+await tv.getByText('Tocca a P1').waitFor({ timeout: 10000 })
+esito('gli altri non hanno la leva', !(await tasto(tel[1], 'Oppure tocca qui').isVisible()))
+await foto(tel[0], 'rota-leva')
+let vinto = false
+for (let giro = 1; giro <= 3 && !vinto; giro++) {
+  if (giro === 1) {
+    // La prima volta la leva si trascina davvero.
+    const b = await tel[0].locator('.rota-pomello').boundingBox()
+    await tel[0].mouse.move(b.x + 30, b.y + 30); await tel[0].mouse.down(); await tel[0].mouse.move(b.x + 30, b.y + 260, { steps: 6 }); await tel[0].mouse.up()
+  } else await tasto(tel[0], 'Oppure tocca qui').click({ timeout: 15000 })
+  await tv.getByText('Gira P1').waitFor({ timeout: 8000 })
+  if (giro === 1) await foto(tv, 'rota-gira')
+  await tv.getByText('Gira P1').waitFor({ state: 'detached', timeout: 15000 })
+  const [g] = await leggi('rota_giri?order=id.desc&limit=1')
+  esito(`giro ${giro}`, g.numero === giro, g.esito)
+  if (g.esito === 'ruba' || g.esito === 'scarica') {
+    await tasto(tel[0], 'P2').click({ timeout: 8000 })
+    await tv.getByText(g.esito === 'ruba' ? 'a P2' : 'Penitenza per P2').waitFor({ timeout: 8000 })
+  }
+  vinto = g.esito === 'gadget'
+}
+await foto(tv, 'rota-esito'); await foto(tel[0], 'rota-esito-telefono'); await foto(regia, 'regia-rota')
+esito('entro tre giri il gadget arriva', vinto && await tv.getByText('P1 vince!').isVisible())
+
+// ---------- Asta
+await scheda(regia, 'Asta')
+await tasto(regia, 'Apri il primo lotto').click()
+await tasto(tel[1], '10.000').first().click({ timeout: 10000 })
+await tv.locator('.asta-puntate li', { hasText: 'P2' }).waitFor({ timeout: 8000 })
+await tel[2].getByLabel('La tua cifra in lire').fill('33500')
+await tasto(tel[2], 'Offri').click({ timeout: 5000 })
+await tel[1].getByText('ti hanno superato').waitFor({ timeout: 8000 })
+esito('cifra libera e sorpasso', await tasto(tel[2], '38.500').isDisabled())
+await foto(tv, 'asta-tv'); await foto(tel[1], 'asta-telefono'); await foto(regia, 'regia-asta')
+await tv.getByText('E UNO...').waitFor({ timeout: 12000 })
+await tv.getByText('E DUE...').waitFor({ timeout: 4000 })
+await tv.getByText('AGGIUDICATO!').waitFor({ timeout: 4000 })
+await tel[2].getByText('Va a te').waitFor({ timeout: 8000 })
+esito('e uno, e due, aggiudicato', (await leggi('gadget?vinto_con=eq.asta')).length === 1)
+
+// ---------- Missioni
+await scheda(regia, 'Missioni')
+await tasto(regia, 'Dai le missioni a tutti').click()
+// Al cambio di modulo i telefoni tornano su "Adesso": prima si cambia, poi si apre la missione.
+await tasto(regia, 'Conto alla rovescia').click()
+await Promise.all(tel.map((p) => p.locator('.casa').waitFor({ timeout: 10000 })))
+await Promise.all(tel.map((p) => tasto(p, 'Missione').click()))
+const testo = await tel[0].locator('.mi-testo').innerText({ timeout: 10000 })
+await tasto(tel[0], 'Fatta!').click(); await tasto(tel[0], 'P2').click()
+await tel[1].getByText(testo.split('\n')[0]).first().waitFor({ timeout: 10000 })
+await foto(tel[1], 'missioni-testimone')
+esito('la regia non vede testi segreti', !/Testo segreto|Titolo finto/.test(await regia.locator('main').innerText()))
+await tasto(tel[1], 'Sì, confermo').click()
+await tv.getByText('Missione di P1 riuscita').waitFor({ timeout: 10000 })
+await foto(tv, 'missioni-svelata')
+esito('conferma immediata e svelata in TV', (await leggi('punti?gioco=eq.missioni')).reduce((s, x) => s + x.punti, 0) === 3)
+// P4 contesta, la regia manda al voto, vota solo P3 (e la regia, che gioca).
+await tel[3].locator('.mi-svelata summary').first().click({ timeout: 8000 })
+await tasto(tel[3], 'Contesta').click()
+await tel[3].getByLabel('Perché la contesti').fill('Era una domanda diretta')
+await tasto(tel[3], 'Manda').click()
+await tasto(regia, 'Al voto').click({ timeout: 10000 })
+await foto(regia, 'regia-missioni')
+await tasto(tel[2], 'Non vale').click({ timeout: 10000 })
+await tel[2].getByText('contestata, non vale').waitFor({ timeout: 1000 }).then(() => esito('il voto aspetta tutti', false), () => esito('il voto aspetta tutti', true))
+await regia.getByText('Ultime decisioni').click()
+await regia.locator('details li', { hasText: 'al voto' }).getByRole('button', { name: 'Annulla' }).click()
+await tasto(regia, 'Vale').first().click({ timeout: 8000 })
+esito('annullo e giudizio della regia', true)
+// Accusa infondata.
+await tasto(tel[2], 'Accusa qualcuno').click()
+await tel[2].getByLabel('Chi accusi').selectOption({ label: 'P4' })
+await tel[2].getByLabel('Cosa sta cercando di ottenere').fill('Vuole il sale')
+await foto(tel[2], 'missioni-accusa')
+await tel[2].locator('.mi-accusa').getByRole('button', { name: 'Accusa' }).click()
+await tasto(tel[3], 'Ti sbagli').click({ timeout: 10000 })
+await tel[3].waitForTimeout(500)
+esito('penalità per accusa infondata', (await leggi('punti?motivo=eq.Accusa infondata'))[0]?.punti === -1)
+
+// ---------- Punti, gadget, salute, mini regia
+await scheda(regia, 'Punti e premi')
+await regia.locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
+await regia.getByLabel('Quanti punti').fill('17'); await regia.getByText('È il totale giusto').click()
+await tasto(regia, 'Correggi').click()
+await regia.locator('.punti-persone').getByRole('button', { name: 'P2 17' }).waitFor({ timeout: 35000 })
+esito('totale corretto a mano', (await leggi('classifica?nome=eq.P2'))[0].totale === 17)
+await foto(regia, 'regia-punti')
+await scheda(regia, 'Salute')
+await regia.getByText('P3: visto').waitFor({ timeout: 10000 })
+await foto(regia, 'regia-salute')
+await scheda(regia, 'Squizz'); await foto(regia, 'regia-squizz-avvio')
+const mini = await apri('', 0, { width: 375, height: 700 })
+await mini.getByRole('button', { name: 'Regia', exact: true }).click()
+await mini.getByRole('button', { name: 'Silenzio' }).click({ timeout: 8000 })
+await mini.getByRole('button', { name: 'Classifica' }).first().click()
+await foto(mini, 'mini-regia')
+await tv.locator('.classifica li').nth(5).waitFor({ timeout: 10000 })
+esito('mini regia: musica e modulo', (await leggi('musica_stato'))[0].modo === 'ferma' && (await leggi('serata'))[0].modulo === 'classifica')
+esito('niente scorrimento laterale', (await Promise.all([regia, mini, ...tel].map(largo))).every(Boolean))
+await rpc('missioni_regia', { azione: 'finale' })
+await tv.getByText('MISSIONI SEGRETE').waitFor({ timeout: 10000 }); await tv.waitForTimeout(500)
+await foto(tv, 'missioni-finale')
+esito('gran finale in TV', await tv.getByText('mai finita').first().isVisible())
+await fine()

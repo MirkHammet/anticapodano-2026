@@ -1,0 +1,98 @@
+import { useEffect, useRef, useState } from 'react'
+import { supabase } from '../../comune/supabase'
+import { chiama, useDiretta } from '../../comune/diretta'
+import { useSessione } from '../../comune/sessione'
+import { useAdesso } from '../../comune/orologio'
+
+// Logica delle missioni lato client. Il database manda a ognuno solo ciò che può leggere: la propria missione,
+// quella di cui è testimone e quelle già svelate. Anche la regia, che gioca, non riceve i testi degli altri.
+
+export type Missione = {
+  id: number; profilo_id: string; difficolta: number; titolo: string; testo: string; riuscita: string
+  stato: 'in_corso' | 'da_confermare' | 'riuscita' | 'bruciata' | 'cambiata' | 'fallita'
+  /** Falso se una contestazione è stata accolta: riuscita, ma non dà punti. */
+  valida: boolean
+  testimone_id: string | null; creata_il: string; svelata_il: string | null
+}
+export type Accusa = { id: number; missione_id: number; da: string; a: string; frase: string; stato: 'in_attesa' | 'giusta' | 'sbagliata' }
+export type Contestazione = {
+  id: number; missione_id: number; accusa_id: number | null; da: string; frase: string
+  stato: 'aperta' | 'al_voto' | 'accolta' | 'respinta'; voti: Record<string, boolean>; voto_scade_il: string | null
+}
+export type StatoMissioni = {
+  attive: boolean; pausa: boolean; chiusura_il: string; a_testa: number; cambi: number
+  punti_riuscita: number; punti_sgamata: number; penali: number[]; contesta_min: number
+}
+export const TABELLE = ['missioni_stato', 'missioni', 'missioni_accuse', 'missioni_contestazioni']
+
+export function useMissioni() {
+  const [dati, ricarica] = useDiretta(TABELLE, async () => {
+    const [s, m, a, c] = await Promise.all([
+      supabase.from('missioni_stato').select('*').eq('id', 1).maybeSingle(),
+      supabase.from('missioni').select('*').order('id'),
+      supabase.from('missioni_accuse').select('*').order('id'),
+      supabase.from('missioni_contestazioni').select('*').order('id'),
+    ])
+    if (!s.data || !m.data || !a.data || !c.data) return null
+    return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[] }
+  }, 5_000)
+  return dati && { ...dati, ricarica }
+}
+export type Missioni = NonNullable<ReturnType<typeof useMissioni>>
+
+/** Tutto ciò che riguarda chi tiene in mano il telefono. */
+export function useMieMissioni() {
+  const tutto = useMissioni()
+  const { profilo } = useSessione()
+  const ora = useAdesso(1000)
+  const io = profilo?.id
+  const mia = tutto?.missioni.find((m) => m.profilo_id === io && (m.stato === 'in_corso' || m.stato === 'da_confermare')) ?? null
+  const ferme = !tutto || !tutto.stato.attive || tutto.stato.pausa || ora > Date.parse(tutto.stato.chiusura_il)
+
+  // Chi arriva a serata iniziata chiede la sua missione; i voti scaduti li chiude il primo telefono che se ne accorge.
+  const chiuse = tutto?.missioni.filter((m) => m.profilo_id === io && ['riuscita', 'bruciata', 'fallita'].includes(m.stato)).length ?? 0
+  const manca = !ferme && !mia && chiuse < tutto.stato.a_testa
+  const votoScaduto = tutto?.contestazioni.some((c) => c.stato === 'al_voto' && c.voto_scade_il && ora > Date.parse(c.voto_scade_il) + 500) ?? false
+  const ultima = useRef(0)
+  useEffect(() => {
+    if ((!manca && !votoScaduto) || Date.now() - ultima.current < 5_000) return
+    ultima.current = Date.now()
+    chiama('missioni_azione', { azione: 'avanza' }).then(tutto?.ricarica)
+  })
+  if (!tutto || !io) return null
+
+  const coinvolto = (c: Contestazione) => {
+    const m = tutto.missioni.find((x) => x.id === c.missione_id)
+    return !m || [c.da, m.profilo_id, m.testimone_id].includes(io)
+  }
+  const daConfermare = tutto.missioni.filter((m) => m.testimone_id === io && m.stato === 'da_confermare')
+  const accuseAMe = tutto.accuse.filter((a) => a.a === io && a.stato === 'in_attesa')
+  const daVotare = tutto.contestazioni.filter((c) => c.stato === 'al_voto' && !(io in c.voti) && !coinvolto(c))
+  const svelate = tutto.missioni.filter((m) => m.svelata_il).sort((a, b) => Date.parse(b.svelata_il!) - Date.parse(a.svelata_il!))
+  return {
+    ...tutto, io, mia, ferme, ora, daConfermare, accuseAMe, daVotare, svelate,
+    /** Quante cose aspettano una risposta da questo telefono. */
+    urgenze: daConfermare.length + accuseAMe.length + daVotare.length,
+    cambiRimasti: tutto.stato.cambi - tutto.missioni.filter((m) => m.profilo_id === io && m.stato === 'cambiata').length,
+    accuseRimaste: tutto.stato.penali.length - tutto.accuse.filter((a) => a.da === io && a.stato === 'sbagliata').length,
+    puoContestare: (m: Missione) => ora < Date.parse(m.svelata_il!) + tutto.stato.contesta_min * 60_000 && m.profilo_id !== io
+      && ['riuscita', 'bruciata'].includes(m.stato) && !tutto.contestazioni.some((c) => c.missione_id === m.id && ['aperta', 'al_voto'].includes(c.stato)),
+  }
+}
+
+/** Azioni del telefono, con il messaggio d'errore da mostrare. */
+export function useAzione(ricarica: () => void) {
+  const [errore, setErrore] = useState<string | null>(null)
+  const [invio, setInvio] = useState(false)
+  const fai = async (azione: string, valori: Record<string, unknown> = {}) => {
+    setInvio(true)
+    const e = await chiama('missioni_azione', { azione, valori })
+    setErrore(e)
+    setInvio(false)
+    ricarica()
+    return !e
+  }
+  return { fai, errore, invio }
+}
+
+export const comeAndata = (m: Missione) => m.stato === 'riuscita' ? (m.valida ? 'riuscita' : 'contestata, non vale') : m.stato === 'bruciata' ? 'sgamata' : m.stato === 'cambiata' ? 'cambiata' : 'mai finita'

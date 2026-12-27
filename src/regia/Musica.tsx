@@ -8,7 +8,7 @@ import { trovaModulo } from '../moduli/elenco'
 const ANNI = Array.from({ length: 12 }, (_, i) => 1989 + i)
 
 /** Sottofondo di Spotify. Questi brani non c'entrano con quelli da indovinare nello Squizz. */
-export function Musica() {
+export function Musica({ breve = false }: { breve?: boolean }) {
   const musica = useMusica()
   const { serata } = useSerata()
   const ora = useAdesso(1000)
@@ -39,7 +39,7 @@ export function Musica() {
         <button aria-label="Alza il volume" onClick={() => volume(10)}>+10</button>
       </div>
       {errore && <p className="errore" role="alert">{errore}</p>}
-      <Playlist playlist={playlist} anno={serata.anno} />
+      {!breve && <Playlist playlist={playlist} anno={serata.anno} />}
     </section>
   )
 }

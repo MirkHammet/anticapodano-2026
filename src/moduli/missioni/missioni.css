@@ -1,0 +1,17 @@
+/* Aspetto provvisorio delle missioni, in attesa dei wireframe. */
+.missioni { display: grid; gap: 14px; font-size: 1.45rem; line-height: 1.15; }
+.missioni p { margin: 0; }
+.missioni .fascia { margin: 0; }
+.mi-testo { display: grid; gap: 8px; border: 2px solid #666; padding: 12px; }
+.mi-urgente { display: grid; gap: 12px; border: 3px solid var(--giallo); padding: 12px; }
+.missioni .riga button { flex: 1; }
+.mi-accusa { display: grid; gap: 10px; }
+.mi-svelata summary { padding: 10px 0; cursor: pointer; }
+.mi-svelata[open] { display: grid; gap: 10px; }
+.mi-tv { display: grid; gap: 2vh; align-content: start; height: 100%; }
+.mi-tv ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6vh; }
+.mi-tv p { margin: 0; }
+.mi-piccolo { font-size: 0.75em; }
+.mi-riquadro { position: fixed; right: 4vw; bottom: 6vh; width: 56vw; background: #000; border: 0.6vh solid var(--giallo); padding: 2.4vh 2vw; animation: entra 0.4s steps(6); }
+.mi-riquadro p { margin: 0 0 1vh; }
+.tasti .avvisa::after { content: ' !'; color: var(--giallo); }

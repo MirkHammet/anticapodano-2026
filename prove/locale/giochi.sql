@@ -1,0 +1,265 @@
+-- Prova di Sacra Rota, asta, missioni e Squizz misto con dieci giocatori finti. Ogni "assert" che non torna ferma tutto.
+insert into auth.users select ('00000000-0000-0000-0000-00000000001' || g)::uuid from generate_series(0, 9) g;
+insert into public.profili (id, nome, slug, ruolo)
+select ('00000000-0000-0000-0000-00000000001' || g)::uuid, 'G' || g, case when g = 0 then 'mirko' else 'g' || g end, case when g = 0 then 'staff' else 'ospite' end from generate_series(0, 9) g;
+insert into public.gadget (id, nome, etichetta, destinazione)
+select g, 'Gadget finto ' || g, 'Finto ' || g, case when g <= 10 then 'rota' when g <= 15 then 'asta' else 'podio' end from generate_series(1, 18) g;
+insert into public.rota_penitenze (testo) select 'Penitenza finta numero ' || g from generate_series(1, 24) g;
+
+create function pg_temp.id(g int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-00000000001' || g)::uuid $$;
+create function pg_temp.sono(g int) returns void language sql as $$ select set_config('app.uid', pg_temp.id(g)::text, false) $$;
+create function pg_temp.punti(g int, quale text) returns int language sql as $$ select coalesce(sum(punti), 0)::int from public.punti where profilo_id = pg_temp.id(g) and gioco = quale $$;
+create function pg_temp.rifiuta(q text) returns boolean language plpgsql as $$ begin execute q; return false; exception when raise_exception then return true; end $$;
+
+-- ---------------------------------------------------------------- Squizz: piazzamento e misto
+do $$
+declare n int; r public.squizz_round;
+begin
+  perform pg_temp.sono(0);
+  perform public.squizz_regia('avvia', '{"anno":1991,"quante":3}');
+  for i in 1..2 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s'; perform public.squizz_avanza();
+    select * into r from public.squizz_round order by id desc limit 1;
+    update public.squizz_round set inizia_il = now() - interval '1 s' where id = r.id;
+    for g in 0..6 loop
+      perform pg_temp.sono(g);
+      -- 0 e 1 indovinano, 2-6 sbagliano.
+      perform public.squizz_rispondi(r.id, case when g < 2 then (select giusta from private.squizz_soluzioni where round_id = r.id) else ((select giusta from private.squizz_soluzioni where round_id = r.id) % 4 + 1)::smallint end);
+      perform pg_sleep(0.003);
+    end loop;
+    update public.squizz_round set scade_il = now() - interval '5 s' where id = r.id; perform public.squizz_avanza();
+  end loop;
+  assert (select array_agg(pg_temp.punti(g, 'squizz') order by g) from generate_series(0, 7) g) = array[6,5,1,1,1,1,1,0], 'piazzamento: ' || (select array_agg(pg_temp.punti(g, 'squizz') order by g) from generate_series(0, 7) g)::text;
+  perform pg_temp.sono(0);
+  perform public.squizz_regia('annulla', '{"anno":1991,"posizione":1}');
+  perform public.squizz_regia('annulla', '{"anno":1991,"posizione":2}');
+  assert pg_temp.punti(0, 'squizz') = 0, 'annullo di tutto l''anno';
+  perform public.squizz_regia('ripristina', '{"anno":1991,"posizione":2}');
+  assert pg_temp.punti(0, 'squizz') = 6, 'ripristino del piazzamento';
+  assert private.rota_prossimo(1991) is not null, 'prossimo alla Rota';
+
+  perform public.squizz_regia('ferma'); perform public.squizz_regia('misto', '{"quanti":3}');
+  select count(*) into n from public.squizz_round;
+  for i in 1..5 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select count(*) from public.squizz_round) = n + 3 and (select not attivo from public.squizz_stato), 'misto: tre domande e basta';
+  assert (select count(distinct (anno_vero, tipo, usata)) = 3 and bool_and(anno_vero between 1990 and 2000) from public.squizz_round where anno = 0), 'misto senza doppioni';
+  assert (select anno from public.serata) = 1991, 'il misto non cambia l''anno';
+
+  -- Videogiochi: in ordine, con un buco, senza punti. Scorta: oltre la 40, saltando le posizioni vuote.
+  insert into bozze.squizz_videogiochi (posizione, gioco, alternative, file) select g, 'Gioco finto ' || g, '{x,y,z}', '0000010' || g || '.mp3' from unnest(array[1, 2, 5]) g;
+  insert into bozze.squizz_brani (anno, posizione, titolo, artista, alternative, file) select 1991, g, 'T' || g, 'A', '{B - x,C - y,D - z}', '000002' || g || '.mp3' from unnest(array[33, 58]) g;
+  assert pg_temp.rifiuta('select public.squizz_regia(''videogiochi'', ''{"quanti":5}'')'), 'videogiochi senza estratti';
+  perform public.squizz_regia('brani', '{"pronti":true}');
+  select sum(punti) into n from public.punti;
+  assert (select restano from public.squizz_scorte() where anno = 1) = 3 and (select restano from public.squizz_scorte() where anno = 1991) = 2, 'scorte';
+  perform public.squizz_regia('videogiochi', '{"quanti":10}');
+  for i in 1..5 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    select * into r from public.squizz_round order by id desc limit 1;
+    if r.stato = 'aperto' then perform public.squizz_rispondi(r.id, (select giusta from private.squizz_soluzioni where round_id = r.id)); end if;
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select array_agg(usata order by posizione) = array[1, 2, 5]::smallint[] and bool_and(tipo = 'videogioco' and testo = 'Che videogioco è?') from public.squizz_round where anno = 1), 'videogiochi';
+  assert (select sum(punti) from public.punti) = n and (select not attivo from public.squizz_stato), 'videogiochi senza punti';
+  perform public.squizz_regia('altri_brani', '{"anno":1991,"quanti":5}');
+  for i in 1..4 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select array_agg(posizione order by posizione) = array[33, 58]::smallint[] from public.squizz_round where anno = 1991 and posizione > 30), 'scorta con i buchi';
+  assert not exists (select 1 from public.squizz_scorte() where anno = 1991), 'scorta finita';
+end $$;
+
+-- ---------------------------------------------------------------- Sacra Rota
+create function pg_temp.fermo() returns void language sql as $$ update public.rota_giri set fermo_il = fermo_il - interval '1 minute' $$;
+do $$
+declare g public.rota_giri; u uuid; n int; visti text[] := '{}';
+begin
+  perform pg_temp.sono(3);
+  assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira senza turno';
+  -- Dieci turni: tutti vincono un gadget entro tre giri, uno a testa.
+  for i in 0..9 loop
+    perform pg_temp.sono(0);
+    perform public.rota_regia('turno', jsonb_build_object('anno', 1991, 'profilo_id', pg_temp.id(i)));
+    perform pg_temp.sono((i + 1) % 10);
+    assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira chi non è di turno';
+    perform pg_temp.sono(i);
+    for k in 1..3 loop
+      exit when not exists (select 1 from public.rota_turni where aperto);
+      u := gen_random_uuid(); perform public.rota_gira(u); perform public.rota_gira(u);
+      select * into g from public.rota_giri order by id desc limit 1;
+      assert g.numero = k, 'leva doppia';
+      if k < 3 and g.esito <> 'gadget' then assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira mentre gira'; end if;
+      perform pg_temp.fermo();
+      if g.esito in ('ruba', 'scarica') then
+        assert pg_temp.rifiuta(format('select public.rota_scegli(%s, %L)', g.id, pg_temp.id(i))), 'sceglie sé stesso';
+        perform public.rota_scegli(g.id, pg_temp.id((i + 1) % 10));
+      end if;
+      visti := visti || g.esito;
+    end loop;
+    assert (select count(*) from public.gadget where vinto_da = pg_temp.id(i)) = 1, 'gadget a testa';
+  end loop;
+  assert (select count(*) from public.gadget where vinto_con = 'rota') = 10, 'dieci gadget';
+  assert (select count(testo) = count(distinct testo) from public.rota_giri where testo is not null), 'penitenze ripetute';
+  raise notice 'esiti: %', visti;
+
+  -- Annullo: il gadget torna e il turno si riapre.
+  perform pg_temp.sono(0);
+  select * into g from public.rota_giri order by id desc limit 1;
+  perform public.rota_regia('annulla', jsonb_build_object('giro', g.id));
+  assert (select count(*) from public.gadget where vinto_con = 'rota') = 9 and exists (select 1 from public.rota_turni where aperto), 'annullo';
+  perform public.rota_regia('gira'); perform pg_temp.fermo();
+  perform public.rota_regia('chiudi');
+
+  -- Libera: niente gadget, un giro ogni cinque minuti a testa.
+  perform public.rota_regia('libera', '{"attiva":true}');
+  select count(*) into n from public.gadget where vinto_da is not null;
+  for i in 0..9 loop
+    update public.rota_giri set lanciato_il = lanciato_il - interval '10 minutes';
+    perform pg_temp.sono(i); perform public.rota_gira(gen_random_uuid()); perform pg_temp.fermo();
+    select * into g from public.rota_giri order by id desc limit 1;
+    assert g.esito <> 'gadget', 'gadget in libera';
+    if g.esito in ('ruba', 'scarica') then perform public.rota_scegli(g.id, pg_temp.id((i + 1) % 10)); end if;
+    assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'due giri di fila';
+  end loop;
+  assert (select count(*) from public.gadget where vinto_da is not null) = n, 'libera e gadget';
+  perform pg_temp.sono(0); perform public.rota_regia('libera', '{"attiva":false}');
+end $$;
+
+-- ---------------------------------------------------------------- asta
+do $$
+declare l public.asta_lotti; j jsonb; soldi int;
+begin
+  update public.asta_stato set lire_per_punto = 0; delete from public.lire;
+  perform pg_temp.sono(0); perform public.asta_regia('apri');
+  select * into l from public.asta_lotti order by id desc limit 1;
+  assert (select modulo from public.serata) = 'asta' and l.scade_il > now() + interval '20 s', 'apertura';
+  perform pg_temp.sono(1);
+  assert public.asta_offri(l.id, 5000) ? 'no', 'sotto la base';
+  assert public.asta_offri(l.id, 10000) ? 'ok' and public.asta_offri(l.id, 10000) ? 'ok', 'offerta rimandata';
+  assert public.asta_offri(l.id, 20000) ? 'no', 'rilancio su sé stesso';
+  perform pg_temp.sono(2);
+  assert public.asta_offri(l.id, 10500) ? 'no' and public.asta_offri(l.id, 100001) ? 'no' and public.asta_offri(l.id, 37000) ? 'ok', 'cifra libera';
+  select * into l from public.asta_lotti order by id desc limit 1;
+  assert l.migliore = pg_temp.id(2) and jsonb_array_length(l.offerte) = 2 and l.scade_il between clock_timestamp() + interval '9 s' and clock_timestamp() + interval '11 s', 'tempo del rilancio';
+  perform pg_temp.sono(0); perform public.asta_regia('togli_offerta');
+  select * into l from public.asta_lotti order by id desc limit 1;
+  assert l.migliore = pg_temp.id(1) and l.offerta = 10000 and jsonb_array_length(l.offerte) = 1, 'via l''ultima puntata';
+  update public.serata set modulo = 'attesa'; assert (select stato from public.asta_lotti where id = l.id) = 'sospeso', 'pausa';
+  perform public.asta_regia('riprendi'); perform public.asta_avanza();
+  assert (select stato from public.asta_lotti where id = l.id) = 'aperto', 'chiusa in anticipo';
+  update public.asta_lotti set scade_il = now() - interval '2 s' where id = l.id; perform public.asta_avanza();
+  assert (select stato from public.asta_lotti where id = l.id) = 'venduto' and (select vinto_da from public.gadget where id = l.gadget_id) = pg_temp.id(1), 'venduto';
+  select lire into soldi from public.portafogli where profilo_id = pg_temp.id(1); assert soldi = 90000, 'portafoglio';
+  -- Un lotto a testa, e un lotto senza offerte che torna in palio.
+  perform public.asta_regia('apri'); select * into l from public.asta_lotti order by id desc limit 1;
+  perform pg_temp.sono(1); assert public.asta_offri(l.id, 10000) ->> 'no' = 'Hai già vinto un lotto', 'un lotto a testa';
+  update public.asta_lotti set scade_il = now() - interval '2 s' where id = l.id; perform public.asta_avanza();
+  assert (select stato from public.asta_lotti where id = l.id) = 'invenduto', 'invenduto';
+  assert public.asta_offri(l.id, 10000) ? 'no', 'offerta fuori tempo';
+  perform pg_temp.sono(0);
+  perform public.asta_regia('annulla_vendita', jsonb_build_object('lotto', (select min(id) from public.asta_lotti)));
+  assert (select not ha_vinto and p.lire = 100000 from public.portafogli p where profilo_id = pg_temp.id(1)), 'annullo della vendita';
+end $$;
+
+-- ---------------------------------------------------------------- missioni
+do $$
+declare m public.missioni; a public.missioni_accuse; c public.missioni_contestazioni; altro bigint;
+begin
+  perform pg_temp.sono(1);
+  assert pg_temp.rifiuta('select public.missioni_regia(''imposta'', ''{"attive":true}'')'), 'un ospite comanda';
+  perform pg_temp.sono(0); perform public.missioni_regia('imposta', '{"attive":true,"chiusura_il":"2099-01-01"}');
+  assert (select count(*) from public.missioni where profilo_id >= pg_temp.id(0)) = 10, 'una a testa';
+  assert (select bool_and((b.vista_da_mirko) = (x.profilo_id = pg_temp.id(0))) from public.missioni x join bozze.missioni b on b.id = x.origine), 'quelle già lette solo a chi le ha lette';
+  assert (select bool_and(difficolta = 1) from public.missioni), 'prima le facili';
+
+  -- Fatta, smentita, poi confermata: punti subito, svelata, e ne arriva un'altra tosta.
+  perform pg_temp.sono(1); perform public.missioni_azione('fatta', jsonb_build_object('chi', pg_temp.id(2)));
+  select * into m from public.missioni where profilo_id = pg_temp.id(1);
+  perform pg_temp.sono(3); perform public.missioni_azione('conferma', jsonb_build_object('missione', m.id, 'vero', true));
+  assert (select stato from public.missioni where id = m.id) = 'da_confermare', 'conferma chi non è testimone';
+  perform pg_temp.sono(2); perform public.missioni_azione('conferma', jsonb_build_object('missione', m.id, 'vero', false));
+  assert (select stato from public.missioni where id = m.id) = 'in_corso', 'smentita';
+  perform pg_temp.sono(1); perform public.missioni_azione('fatta', jsonb_build_object('chi', pg_temp.id(2)));
+  perform pg_temp.sono(2); perform public.missioni_azione('conferma', jsonb_build_object('missione', m.id, 'vero', true));
+  assert pg_temp.punti(1, 'missioni') = 3 and (select svelata_il is not null from public.missioni where id = m.id), 'conferma';
+  assert (select difficolta = 2 from public.missioni where profilo_id = pg_temp.id(1) and stato = 'in_corso'), 'la seconda è tosta';
+
+  -- Contestazione al voto: 3 contesta, vince chi dice che non vale.
+  perform pg_temp.sono(3); perform public.missioni_azione('contesta', jsonb_build_object('missione', m.id, 'frase', 'Ma quando mai'));
+  select * into c from public.missioni_contestazioni order by id desc limit 1;
+  perform pg_temp.sono(0); perform public.missioni_regia('al_voto', jsonb_build_object('contestazione', c.id));
+  for g in 4..6 loop perform pg_temp.sono(g); perform public.missioni_azione('vota', jsonb_build_object('contestazione', c.id, 'vale', g = 4)); end loop;
+  perform pg_temp.sono(1); perform public.missioni_azione('vota', jsonb_build_object('contestazione', c.id, 'vale', true));
+  assert (select (select count(*) from jsonb_object_keys(voti)) = 3 from public.missioni_contestazioni where id = c.id), 'vota chi è coinvolto';
+  update public.missioni_contestazioni set voto_scade_il = now() where id = c.id; perform public.missioni_azione('avanza');
+  assert pg_temp.punti(1, 'missioni') = 0, 'missione non valida';
+  perform pg_temp.sono(0); perform public.missioni_regia('annulla', jsonb_build_object('decisione', (select max(id) from public.missioni_decisioni)));
+  assert pg_temp.punti(1, 'missioni') = 3 and (select stato from public.missioni_contestazioni where id = c.id) = 'aperta', 'annullo della decisione';
+  perform public.missioni_regia('giudica', jsonb_build_object('contestazione', c.id, 'vale', true));
+  assert pg_temp.punti(1, 'missioni') = 3, 'vale';
+
+  -- Accuse: giusta +2 e missione bruciata; due infondate -1 e -2, poi basta.
+  perform pg_temp.sono(4); perform public.missioni_azione('accusa', jsonb_build_object('chi', pg_temp.id(5), 'frase', 'Vuole il sale'));
+  select * into a from public.missioni_accuse order by id desc limit 1;
+  perform pg_temp.sono(5); perform public.missioni_azione('rispondi', jsonb_build_object('accusa', a.id, 'vero', true));
+  assert pg_temp.punti(4, 'missioni') = 2 and (select stato from public.missioni where id = a.missione_id) = 'bruciata', 'sgamato';
+  for g in 6..7 loop
+    perform pg_temp.sono(4); perform public.missioni_azione('accusa', jsonb_build_object('chi', pg_temp.id(g), 'frase', 'Boh'));
+    select * into a from public.missioni_accuse order by id desc limit 1;
+    perform pg_temp.sono(g); perform public.missioni_azione('rispondi', jsonb_build_object('accusa', a.id, 'vero', false));
+  end loop;
+  assert pg_temp.punti(4, 'missioni') = -1, 'penalità';
+  perform pg_temp.sono(4);
+  assert pg_temp.rifiuta(format('select public.missioni_azione(''accusa'', %L)', jsonb_build_object('chi', pg_temp.id(8), 'frase', 'x'))), 'terza accusa';
+  -- 7 aveva mentito: la rettifica gliela brucia e rifà i conti (l'altra resta il primo errore).
+  perform pg_temp.sono(0); perform public.missioni_regia('rettifica', jsonb_build_object('accusa', a.id, 'giusta', true));
+  assert pg_temp.punti(4, 'missioni') = 3 and (select stato from public.missioni where id = a.missione_id) = 'bruciata', 'rettifica';
+  perform public.missioni_regia('annulla', jsonb_build_object('decisione', (select max(id) from public.missioni_decisioni)));
+  assert pg_temp.punti(4, 'missioni') = -1 and (select stato = 'in_corso' and svelata_il is null from public.missioni where id = a.missione_id), 'annullo della rettifica';
+
+  -- Cambio una volta sola, missione gratis dalla regia, mai due uguali.
+  perform pg_temp.sono(8); perform public.missioni_azione('cambia');
+  assert pg_temp.rifiuta('select public.missioni_azione(''cambia'')') and (select count(*) from public.missioni where profilo_id = pg_temp.id(8)) = 2, 'cambio';
+  perform pg_temp.sono(0); perform public.missioni_regia('nuova', jsonb_build_object('chi', pg_temp.id(8)));
+  assert (select count(*) from public.missioni where profilo_id = pg_temp.id(8) and stato = 'in_corso') = 1, 'missione gratis';
+  perform public.missioni_regia('riapri', jsonb_build_object('missione', m.id));
+  assert (select count(*) from public.missioni where profilo_id = pg_temp.id(1) and stato = 'in_corso') = 1 and pg_temp.punti(1, 'missioni') = 0, 'riaperta';
+end $$;
+
+-- Cosa vede un invitato con il ruolo vero dei client.
+select pg_temp.sono(9);
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.missioni where svelata_il is null) = 1, 'vede missioni altrui';
+  assert (select count(*) from public.missioni_accuse a join public.missioni m on m.id = a.missione_id where m.svelata_il is null) = 0, 'vede accuse altrui';
+  assert (select count(*) from public.missioni_elenco()) = 0 and (select count(*) from public.missioni_decisioni) = 0 and (select count(*) from public.rota_penitenze) = 0, 'vede roba della regia';
+  begin update public.missioni set stato = 'riuscita'; assert false, 'missione modificabile'; exception when insufficient_privilege then null; end;
+  begin perform 1 from bozze.missioni; assert false, 'bozze leggibili'; exception when insufficient_privilege then null; end;
+  begin perform private.rota_lancia(null, null, null); assert false, 'lancia chiamabile'; exception when insufficient_privilege then null; end;
+  begin perform private.missioni_assegna(null); assert false, 'assegna chiamabile'; exception when insufficient_privilege then null; end;
+  update public.gadget set vinto_da = null; assert not found, 'gadget modificabile';
+  assert (select count(*) from public.portafogli) >= 10, 'portafogli';
+  insert into public.presenze (profilo_id, modulo) values ((select auth.uid()), 'rota') on conflict (profilo_id) do update set modulo = excluded.modulo;
+end $$;
+reset role;
+select pg_temp.sono(0);
+set role authenticated;
+do $$ begin
+  assert (select count(*) from public.missioni where svelata_il is null and profilo_id <> (select auth.uid())) = 0, 'la regia vede i testi';
+  assert (select count(*) from public.missioni_elenco()) >= 9 and (select count(*) from public.missioni_decisioni) > 0, 'elenco della regia';
+end $$;
+reset role;
+select public.missioni_regia('finale');
+do $$ begin assert (select count(*) from public.missioni where svelata_il is null) = 0 and not (select attive from public.missioni_stato), 'gran finale'; end $$;
+-- Si riparte puliti per la prova degli schermi.
+delete from public.squizz_round; delete from public.rota_giri; delete from public.rota_turni; delete from public.asta_lotti;
+select public.missioni_regia('azzera');
+update public.gadget set vinto_da = null, vinto_con = null, vinto_il = null;
+update public.asta_stato set lire_per_punto = 2000; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
+delete from auth.users where id >= '00000000-0000-0000-0000-000000000010';
+update public.serata set modulo = 'attesa', annuncio = null;
+\echo GIOCHI OK

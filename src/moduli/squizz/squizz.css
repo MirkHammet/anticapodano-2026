@@ -29,10 +29,14 @@
 .sq-tv .sq-opzioni { grid-template-columns: 1fr 1fr; gap: 2vh 2vw; padding: 0 3vw; }
 .sq-tv .sq-opzioni > * { min-height: 13vh; padding: 1vh 2vw; }
 .sq-tv .sq-tempo { margin: 0 3vw; }
+.sq-oggetto { justify-self: center; height: 34vh; image-rendering: pixelated; }
+.sq-mistero { font-size: 30vh; line-height: 34vh; color: var(--ciano); }
 .sq-esito { text-align: center; }
 .sq-esito ul { list-style: none; margin: 0; padding: 0 3vw; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3em 1.4em; }
 .sq-prezzo-giusto { font-size: 2.2em; }
 .sq-tempi { align-items: center; }
 .sq-tempi > span { flex: 0 0 7.5em; }
-.sq-conferma span { flex: 1; }
+.sq-anni button { display: grid; justify-items: center; line-height: 1; min-width: 84px; }
+.sq-anni small { font-size: 0.9rem; min-height: 1em; }
+.sq-avvia { font-size: 1.8rem; padding: 8px 32px; }
 .sq-cartella { margin-top: 32px; max-width: 460px; font-size: 1.2rem; }

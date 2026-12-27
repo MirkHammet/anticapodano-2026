@@ -10,7 +10,9 @@ export type Round = {
   id: number
   anno: number
   posizione: number
-  tipo: 'domanda' | 'prezzo' | 'brano'
+  /** Solo nel misto (anno 0): l'anno da cui arriva la domanda. */
+  anno_vero: number | null
+  tipo: 'domanda' | 'prezzo' | 'brano' | 'videogioco'
   testo: string
   opzioni: string[] | null
   file: string | null
@@ -24,6 +26,7 @@ export type Round = {
   esiti: Esito[] | null
 }
 export type Stato = {
+  /** 0 = misto, domande a caso da tutti gli anni; 1 = colonne sonore dei videogiochi. */
   anno: number | null
   attivo: boolean
   quante: number
@@ -31,8 +34,8 @@ export type Stato = {
   pausa_s: number
   prossimo_il: string | null
   brani_pronti: boolean
-  /** Brani di scorta ancora da suonare; null = serie normale dell'anno. */
-  brani_extra: number | null
+  /** Domande fuori serie che restano (brani extra, misto o videogiochi); null = serie normale dell'anno. */
+  extra: number | null
 }
 
 /**
@@ -120,7 +123,7 @@ export function useSquizz(ritardoSpinta: number | null) {
 }
 
 function calcolaFase(stato: Stato | null, round: Round | null, ora: number): Fase {
-  if (!stato || !stato.anno) return 'fermo'
+  if (!stato || stato.anno === null) return 'fermo'
   if (round?.stato === 'aperto') {
     if (ora < Date.parse(round.inizia_il)) return 'pronti'
     return ora < Date.parse(round.scade_il) ? 'rispondi' : 'conti'
@@ -183,7 +186,7 @@ export type RigaAnno = { p: string; punti: number; giuste: number }
 export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnno[] | null {
   const [round, setRound] = useState<{ esiti: Esito[] | null }[] | null>(null)
   useEffect(() => {
-    if (!attiva || !anno) return setRound(null)
+    if (!attiva || anno === null) return setRound(null)
     let vivo = true
     let attesa: number | undefined
     const leggi = async () => {
@@ -206,13 +209,28 @@ export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnn
   }, [round])
 }
 
-export type Uscita = { posizione: number; annullata: boolean }
-/** Domande già uscite in un anno: solo i numeri, perché chi tiene la regia gioca. */
-export async function leggiUscite(anno: number): Promise<Uscita[] | null> {
-  const { data } = await supabase.from('squizz_round').select('posizione, stato').eq('anno', anno).order('posizione')
-  return data && data.map((r) => ({ posizione: r.posizione, annullata: r.stato === 'annullato' }))
+/** Il disegno dell'oggetto da prezzare, letto una volta sola. null = non c'è (o non è ancora arrivato). */
+export function useImmagine(round: Round | null): string | null {
+  const [immagine, setImmagine] = useState<{ round: number; dati: string | null } | null>(null)
+  const id = round?.tipo === 'prezzo' ? round.id : null
+  useEffect(() => {
+    if (id === null) return
+    let vivo = true
+    let attesa: number | undefined
+    const leggi = async () => {
+      const { data, error } = await supabase.from('squizz_immagini').select('immagine').eq('round_id', id).maybeSingle()
+      if (!vivo) return
+      if (error) attesa = window.setTimeout(leggi, 1_500)
+      else setImmagine({ round: id, dati: data?.immagine ?? null })
+    }
+    leggi()
+    return () => { vivo = false; clearTimeout(attesa) }
+  }, [id])
+  return immagine && immagine.round === id ? immagine.dati : null
 }
 
+/** Una domanda già uscita, vista dalla regia: solo il numero, perché chi la tiene gioca. */
+export type Uscita = { posizione: number; annullata: boolean }
 /** Comandi della regia. Restituisce falso se il comando non è arrivato. */
 export async function comandaSquizz(azione: string, valori: Record<string, unknown> = {}): Promise<boolean> {
   const { error } = await supabase.rpc('squizz_regia', { azione, valori })
@@ -236,6 +254,9 @@ export function aParole(n: number): string {
 }
 /** La soluzione di un prezzo arriva come numero: qui diventa leggibile. */
 export const soluzione = (r: Round) => (r.tipo === 'prezzo' && r.soluzione ? lire(Number(r.soluzione)) : r.soluzione)
-/** I brani di scorta stanno alle posizioni 31-40. */
-export const nomePosizione = (n: number) => (n > 30 ? `Brano extra ${n - 30}` : `Domanda ${n}`)
-export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?' } as const
+/** L'anno zero e i videogiochi si giocano senza punti. */
+export const senzaPunti = (anno: number | null) => anno === 1989 || anno === 1
+/** I brani di scorta di un anno stanno dalla posizione 31 in su. */
+export const nomePosizione = (n: number, anno?: number) => (n > 30 && !(anno !== undefined && anno < 1989) ? `Brano extra ${n - 30}` : `Domanda ${n}`)
+export const nomeAnno = (anno: number | null) => (anno === 0 ? 'MISTO' : anno === 1 ? 'VIDEOGIOCHI' : String(anno ?? ''))
+export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?', videogioco: 'CHE VIDEOGIOCO È?' } as const

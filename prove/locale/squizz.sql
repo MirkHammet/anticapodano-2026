@@ -37,7 +37,8 @@ begin
   assert cardinality((pg_temp.ultimo()).risposto) = 4, 'conteggio risposte';
   perform pg_temp.scade(); r := pg_temp.ultimo();
   assert r.stato = 'chiuso' and r.giusta = g and r.soluzione = 'Quella giusta' and jsonb_array_length(r.esiti) = 4, 'chiusura';
-  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[10, 9, 8], 'punti domanda';
+  assert (select array_agg((e ->> 'punti')::int order by pos) from jsonb_array_elements(r.esiti) with ordinality x(e, pos)) = array[10, 9, 8, 0], 'punti domanda';
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[6, 5, 4, 1], 'piazzamento';
   perform pg_temp.sono(5);
   assert public.squizz_rispondi(r.id, g) ? 'tardi', 'risposta fuori tempo accettata';
   perform public.squizz_avanza();
@@ -49,7 +50,7 @@ begin
 
   -- Ripensamento: stessi punti di prima. Poi si annulla di nuovo.
   perform public.squizz_regia('ripristina', '{"anno":1994,"posizione":1}');
-  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[10, 9, 8]
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[6, 5, 4, 1]
     and (pg_temp.ultimo()).giusta = g, 'ripristino';
   perform public.squizz_regia('annulla', '{"anno":1994,"posizione":1}');
 
@@ -66,16 +67,17 @@ begin
   begin perform pg_temp.sono(4); perform public.squizz_rispondi(r.id, 1::smallint, null); assert false, 'prezzo senza valore';
   exception when raise_exception then null; end;
   perform pg_temp.scade();
-  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where riferimento = 'round:' || r.id) = array[9, 10, 2], 'punti prezzo';
+  r := pg_temp.ultimo();
+  assert (select array_agg((e ->> 'punti')::int order by e ->> 'p') from jsonb_array_elements(r.esiti) e) = array[9, 10, 2], 'punti prezzo';
 
   -- Errore scoperto dopo: si annulla il prezzo quando è già uscita un'altra domanda, e solo quello.
   perform pg_temp.prossima(); perform pg_temp.scade(); perform pg_temp.sono(0);
-  select count(*) into n from public.punti;
+  select sum(punti) into n from public.punti;
   perform public.squizz_regia('annulla', '{"anno":1994,"posizione":7}');
-  assert (select count(*) from public.punti) = n - 3 and (pg_temp.ultimo()).stato = 'chiuso'
+  assert not exists (select 1 from public.punti) and (pg_temp.ultimo()).stato = 'chiuso'
     and (select annuncio = 'Domanda 7 del 1994: non vale' from public.serata), 'annullo di una vecchia';
   perform public.squizz_regia('ripristina', '{"anno":1994,"posizione":7}');
-  assert (select count(*) from public.punti) = n, 'ripristino di una vecchia';
+  assert (select sum(punti) from public.punti) = n, 'ripristino di una vecchia';
 
   -- Cambio modulo: pausa da solo, poi ripresa dalla domanda giusta.
   perform pg_temp.sono(0);
@@ -119,7 +121,7 @@ begin
   perform public.squizz_regia('altri_brani', '{"anno":1994,"quanti":2}');
   for i in 31..32 loop perform pg_temp.prossima(); r := pg_temp.ultimo(); assert r.posizione = i and r.tipo = 'brano', 'extra ' || i; perform pg_temp.scade(); end loop;
   perform pg_temp.prossima();
-  assert (select not attivo and prossimo_il is null and brani_extra is null from public.squizz_stato), 'fine degli extra';
+  assert (select not attivo and prossimo_il is null and extra is null from public.squizz_stato), 'fine degli extra';
   perform public.squizz_regia('altri_brani', '{"anno":1994,"quanti":5}');
   perform pg_temp.prossima(); perform pg_temp.scade(); perform pg_temp.prossima();
   assert (pg_temp.ultimo()).posizione = 33 and (select not attivo from public.squizz_stato), 'extra finiti';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSessione } from '../../comune/sessione'
-import { aParole, lire, migliaia, soluzione, titoloTipo, useRisposta, useSquizz, type Round } from './motore'
+import { aParole, lire, nomeAnno, migliaia, senzaPunti, soluzione, titoloTipo, useRisposta, useSquizz, type Round } from './motore'
 import { Tempo } from './Tempo'
 import './squizz.css'
 
@@ -18,14 +18,14 @@ export default function Ospite() {
   if (!stato) return <p className="ciano sq-messaggio">Attendere, prego...</p>
   if (!round || fase === 'fermo') return <p className="sq-messaggio">Lo Squizz sta per partire. Tieni il telefono in mano.</p>
   if (fase === 'pausa') return <p className="sq-messaggio">Squizz in pausa. Si riprende da qui.</p>
-  if (fase === 'fine') return <p className="sq-messaggio">Il {stato.anno} è finito. I risultati sono in TV.</p>
+  if (fase === 'fine') return <p className="sq-messaggio">{stato.anno! > 1 ? `Il ${stato.anno} è finito` : `${nomeAnno(stato.anno)}: finito`}. I risultati sono in TV.</p>
   if (fase === 'annullata') return <p className="sq-messaggio">Domanda annullata, non vale per nessuno.</p>
 
   const esito = round.esiti?.find((e) => e.p === profilo?.id)
   const aperta = fase === 'rispondi' && !mia
   return (
     <section className="sq sq-telefono">
-      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.posizione > 30 ? `extra ${round.posizione - 30}` : round.posizione}</span></h2>
+      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.posizione > 30 && round.anno > 1 ? `extra ${round.posizione - 30}` : round.posizione}</span></h2>
       <Tempo fase={fase} secondi={secondi} resta={resta} />
       <p className="sq-domanda">{round.tipo === 'prezzo' ? `Quanto costava? ${round.testo}` : round.testo}</p>
       {round.tipo === 'prezzo'
@@ -50,7 +50,7 @@ export default function Ospite() {
             {round.tipo === 'prezzo' && <p>Costava <span className="giallo">{soluzione(round)}</span></p>}
             {mia?.valore !== undefined && <p>Hai detto {lire(mia.valore)}</p>}
             {esito
-              ? <p className={esito.ok ? 'verde' : 'rosso'}>{esito.ok ? 'Giusta!' : 'Sbagliata.'}{round.anno > 1989 && esito.punti > 0 && ` +${esito.punti} punti`}</p>
+              ? <p className={esito.ok ? 'verde' : 'rosso'}>{esito.ok ? 'Giusta!' : 'Sbagliata.'}{!senzaPunti(round.anno) && esito.punti > 0 && ` +${esito.punti} punti`}</p>
               : <p>{mia?.esito === 'tardi' ? 'La risposta è arrivata tardi.' : 'Nessuna risposta.'}</p>}
           </>
         ) : mia ? (

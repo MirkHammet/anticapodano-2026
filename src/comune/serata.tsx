@@ -92,7 +92,7 @@ export function useClassifica(): RigaClassifica[] | null {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'punti' }, presto)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'profili' }, presto)
       .subscribe()
-    const t = window.setInterval(carica, 30_000)
+    const t = window.setInterval(carica, 10_000)
     return () => {
       vivo = false
       clearTimeout(attesa)

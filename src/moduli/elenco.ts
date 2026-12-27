@@ -7,6 +7,9 @@ export type Modulo = { id: string; nome: string; pagina: number; musica: 'sottof
 export const MODULI: Modulo[] = [
   { id: 'attesa', nome: 'Conto alla rovescia', pagina: 100, musica: 'sottofondo' },
   { id: 'squizz', nome: 'Squizz', pagina: 300, musica: 'muta' },
+  { id: 'rota', nome: 'Sacra Rota', pagina: 400, musica: 'sottofondo' },
+  { id: 'asta', nome: 'Asta', pagina: 500, musica: 'sottofondo' },
+  { id: 'missioni', nome: 'Missioni', pagina: 600, musica: 'sottofondo' },
   { id: 'classifica', nome: 'Classifica', pagina: 200, musica: 'sottofondo' },
 ]
 

@@ -35,12 +35,30 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Il server fa i conti: `squizz_avanza()` guarda l'ora e apre o chiude le domande. La chiama la TV; se tace, i telefoni.
 - Una domanda = una riga di `squizz_round`, soluzione ed esiti compresi, scritti solo alla chiusura. Niente ricariche.
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
-- Punti: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. 1989 senza punti.
+- Punti dentro l'anno: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. In `punti` entra solo il piazzamento
+  dell'anno (6, 5, 4, 3, 2, poi 1), rifatto da `private.squizz_punti_anno()` a ogni chiusura o annullo. 1989 senza punti.
+- Misto: `squizz_regia('misto', {quanti})`, anno 0, pesca tra riserve, brani di scorta e avanzi degli anni passati (`anno_vero`).
+- Immagini dei prezzi: `bozze.houston_prezzi.immagine` (PNG in base64, meno di 6000 caratteri) finisce in `squizz_immagini`, letta una volta sola.
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
-- Brani di scorta alle posizioni 31-40: `squizz_regia('altri_brani', {anno, quanti})`; `squizz_stato.brani_extra` conta quelli rimasti.
+- Brani di scorta alle posizioni 31-40: `squizz_regia('altri_brani', {anno, quanti})`; `squizz_stato.extra` conta le domande fuori serie rimaste.
 - Gli estratti restano sul Mac: si sceglie la cartella prima di "Accendi la TV".
-- Prova completa in locale con materiale finto: `prove/locale/avvia.sh`.
+
+## Sacra Rota, asta, missioni (`src/moduli/rota|asta|missioni/`)
+
+- In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto provvisorio. `useDiretta()` tiene aggiornati i dati.
+- Rota: decide tutto `private.rota_lancia()`. Gli schermi svelano l'esito solo dopo `fermo_il`. L'ordine degli spicchi è scritto due volte:
+  `private.rota_spicchi()` e `SPICCHI`. Regole in `rota_stato`.
+- `gadget`: i 18 premi, con `destinazione` e `vinto_da`. Nomi dei gadget e penitenze stanno solo nel database.
+- Asta: ogni offerta fa ripartire `scade_il`; chiude `asta_avanza()`, chiamata dalla TV o dai telefoni. Lire: vista `portafogli`.
+- Missioni: RLS dà a ognuno la sua, quella di cui è testimone e quelle svelate. La regia usa `missioni_elenco()`, senza testi.
+  I punti si rifanno da capo con `private.missioni_punti()`; ogni decisione è in `missioni_decisioni` e si annulla.
+- Le missioni con `vista_da_mirko` toccano solo a chi ha lo slug in `impostazioni.lettore_missioni` (se manca, `mirko`).
+
+## Regia (`src/regia/`)
+
+Una scheda per gioco, musica e modulo in onda sempre a destra; riferimento Galaxy Tab S10 FE in orizzontale. `Mini.tsx` è la regia sul
+telefono di chi ha il ruolo: solo musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
 ## Aggiungere un modulo
 
@@ -55,6 +73,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `giochi` = il resto).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici

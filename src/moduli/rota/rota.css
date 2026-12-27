@@ -1,0 +1,12 @@
+/* Aspetto provvisorio della Sacra Rota, in attesa dei wireframe. */
+.rota-tv { display: grid; grid-template-columns: auto 1fr; gap: 4vw; align-items: center; height: 100%; }
+.rota-tv .rota-ruota { height: 78vh; width: auto; }
+.rota-dice { display: grid; gap: 3vh; }
+.rota-dice :is(h2, p) { margin: 0; font-weight: 400; }
+.rota-nome { font-size: 1.5em; line-height: 1; }
+.rota-telefono { display: grid; gap: 18px; font-size: 1.5rem; line-height: 1.15; }
+.rota-telefono p { margin: 0; }
+.rota-esito { display: grid; gap: 10px; }
+.rota-leva { display: grid; justify-items: center; gap: 12px; }
+.rota-binario { width: 72px; background: #222; border: 2px solid #666; }
+.rota-pomello { width: 68px; height: 68px; border-radius: 50%; background: var(--rosso); touch-action: none; cursor: grab; }

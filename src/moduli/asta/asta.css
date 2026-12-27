@@ -1,0 +1,13 @@
+/* Aspetto provvisorio dell'asta, in attesa dei wireframe. */
+.asta-tv { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; height: 100%; align-items: center; }
+.asta-lotto { display: grid; gap: 2.5vh; }
+.asta-lotto :is(h2, p), .asta-telefono p { margin: 0; font-weight: 400; }
+.asta-cifra { font-size: 1.6em; line-height: 1; }
+.asta-tempo { font-size: 1.6em; line-height: 1; min-height: 1em; }
+.asta-tv .asta-tempo { font-size: 2.6em; }
+.asta-vuota { text-align: center; font-size: 1.4em; }
+.asta-puntate { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.2em; align-content: start; }
+.asta-puntate li { display: flex; justify-content: space-between; gap: 1em; }
+.asta-telefono { display: grid; gap: 12px; font-size: 1.5rem; line-height: 1.15; }
+.asta-pronte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.asta-pronte button { padding: 8px 4px; }
