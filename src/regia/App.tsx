@@ -9,6 +9,7 @@ import { Musica } from './Musica'
 import { Annuncio, Anno, InOnda, Mezzanotte } from './Serata'
 import { Punti } from './Punti'
 import { Gadget } from './Gadget'
+import { Facce } from './Facce'
 import { Salute, useSalute } from './Salute'
 
 export default function App() {
@@ -46,7 +47,7 @@ function Regia() {
           {scheda === 'serata' && <><Anno serata={serata} comanda={comanda} /><Annuncio serata={serata} comanda={comanda} /><Mezzanotte serata={serata} comanda={comanda} /></>}
           {Gioco && <section className="riquadro" key={scheda}><Gioco /></section>}
           {scheda === 'punti' && <><Punti /><Gadget /></>}
-          {scheda === 'salute' && <Salute salute={salute} />}
+          {scheda === 'salute' && <><Salute salute={salute} /><Facce /></>}
         </main>
         <aside>
           <InOnda serata={serata} comanda={comanda} />

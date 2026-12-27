@@ -37,7 +37,7 @@ export default function Regia() {
       </div>
       <label className="spunta">
         <input type="checkbox" checked={stato.libera} onChange={(e) => comanda('libera', { attiva: e.target.checked })} />
-        Ruota libera: gira chi vuole, senza gadget
+        Ruota libera: gira chi vuole, senza gacha
       </label>
     </>
   )

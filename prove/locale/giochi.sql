@@ -49,6 +49,16 @@ begin
   assert (select count(distinct (anno_vero, tipo, usata)) = 3 and bool_and(anno_vero between 1990 and 2000) from public.squizz_round where anno = 0), 'misto senza doppioni';
   assert (select anno from public.serata) = 1991, 'il misto non cambia l''anno';
 
+  -- Promemoria della mezzanotte: mai a domanda aperta, e la domanda dopo aspetta che finisca. Chiesto due volte vale una.
+  perform public.squizz_regia('misto', '{"quanti":2}');
+  update public.squizz_stato set prossimo_il = now() - interval '1 s'; perform public.squizz_avanza();
+  assert public.squizz_promemoria(8) is null, 'promemoria sopra una domanda';
+  update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  assert public.squizz_promemoria(8) is not null, 'promemoria dopo l''esito'; assert public.squizz_promemoria(8) = (select promemoria_il from public.squizz_stato), 'promemoria chiesto due volte';
+  assert (select prossimo_il = promemoria_il + interval '8 s' from public.squizz_stato), 'la domanda dopo aspetta';
+  perform pg_temp.sono(1); assert pg_temp.rifiuta('select public.squizz_promemoria(8)'), 'promemoria da un ospite'; perform pg_temp.sono(0);
+  perform public.squizz_regia('ferma'); update public.squizz_stato set attivo = false, prossimo_il = null, extra = null, promemoria_il = null;
+
   -- Videogiochi: in ordine, con un buco, senza punti. Scorta: oltre la 40, saltando le posizioni vuote.
   insert into bozze.squizz_videogiochi (posizione, gioco, alternative, file) select g, 'Gioco finto ' || g, '{x,y,z}', '0000010' || g || '.mp3' from unnest(array[1, 2, 5]) g;
   insert into bozze.squizz_brani (anno, posizione, titolo, artista, alternative, file) select 1991, g, 'T' || g, 'A', '{B - x,C - y,D - z}', '000002' || g || '.mp3' from unnest(array[33, 58]) g;
@@ -288,9 +298,38 @@ begin
   assert (select count(*) from public.palline where gioco = 'missioni') = 0, 'missione non valida';
   delete from public.missioni where profilo_id = pg_temp.id(5);
 
+  -- Pezzi dell'Antinatale: si collegano da soli all'iscrizione o dalla regia, non toccano l'urna, si scambiano, sopravvivono all'azzeramento.
+  delete from public.palline;
+  select count(*) into n from private.urna;
+  insert into public.antinatale_gacha (gadget_id, di) values (4, 'reduce'), (13, 'altro'), (10, 'altro');
+  insert into auth.users values ('00000000-0000-0000-0000-000000000099');
+  insert into public.profili (id, nome, slug) values ('00000000-0000-0000-0000-000000000099', 'Reduce', 'reduce');
+  assert (select gadget_id = 4 and profilo_id = '00000000-0000-0000-0000-000000000099' from public.palline), 'collegato all''iscrizione';
+  perform public.gacha_regia('antinatale', jsonb_build_object('di', 'altro', 'a', pg_temp.id(5))); perform public.gacha_regia('antinatale', jsonb_build_object('di', 'altro', 'a', pg_temp.id(4)));
+  assert (select count(*) = 2 from public.palline where profilo_id = pg_temp.id(4)) and (select count(*) from private.urna) = n, 'collegati dalla regia, urna intatta';
+  perform pg_temp.sono(4);
+  perform public.scambio('proponi', jsonb_build_object('mia', (select id from public.palline where gadget_id = 13), 'sua', (select id from public.palline where gadget_id = 4)));
+  perform set_config('app.uid', '00000000-0000-0000-0000-000000000099', false); perform public.scambio('accetta', jsonb_build_object('scambio', (select max(id) from public.scambi)));
+  assert (select profilo_id from public.palline where gadget_id = 4) = pg_temp.id(4), 'scambio di un pezzo vecchio';
+  perform pg_temp.sono(0); perform public.gacha_regia('togli', jsonb_build_object('pallina', (select id from public.palline where gadget_id = 4))); perform public.gacha_regia('azzera');
+  assert (select count(*) = 3 and bool_and(case gadget_id when 4 then profilo_id <> pg_temp.id(4) else profilo_id = pg_temp.id(4) end) from public.palline), 'azzera li riporta a casa';
+  delete from auth.users where id = '00000000-0000-0000-0000-000000000099'; delete from public.palline; delete from public.antinatale_gacha;
+
+  -- Facce: la propria, o quella di chiunque se si è regia. Una foto nuova butta l'avatar vecchio.
+  perform pg_temp.sono(1);
+  perform public.faccia_salva(pg_temp.id(1), 'data:image/jpeg;base64,AAAA', 'data:image/png;base64,BBBB');
+  assert pg_temp.rifiuta(format('select public.faccia_salva(%L, ''data:image/jpeg;base64,AAAA'')', pg_temp.id(2))), 'faccia di un altro';
+  assert (select avatar is not null from public.facce where profilo_id = pg_temp.id(1)) and (select faccia_il is not null from public.profili where id = pg_temp.id(1)), 'faccia salvata';
+  perform public.faccia_salva(pg_temp.id(1), 'data:image/jpeg;base64,CCCC');
+  assert (select avatar is null from public.facce where profilo_id = pg_temp.id(1)), 'foto nuova';
+  perform pg_temp.sono(0); perform public.faccia_salva(pg_temp.id(1), null, 'data:image/png;base64,DDDD');
+  assert (select faccia like '%CCCC' and avatar like '%DDDD' from public.facce where profilo_id = pg_temp.id(1)), 'avatar dalla regia';
+  delete from public.facce;
+
   -- Urna piccola: 18 pezzi più 18 d'oro, palline chiuse comprese, poi basta.
   delete from public.palline;
-  perform public.gacha_regia('copie', '{"copie":1,"copie_oro":1}');
+  assert pg_temp.rifiuta('select public.gacha_regia(''copie'', ''{"copie":1}'')'), 'copie intoccabili';
+  update public.gadget set copie = 1, copie_oro = 1;
   perform public.gacha_regia('dai', jsonb_build_object('richiesta', 'a', 'chi', (select jsonb_agg(pg_temp.id(g)) from generate_series(0, 9) g)));
   perform public.gacha_regia('dai', jsonb_build_object('richiesta', 'a', 'chi', (select jsonb_agg(pg_temp.id(g)) from generate_series(0, 9) g)));
   assert (select count(*) from public.palline) = 10, 'regalo doppio';
@@ -349,7 +388,7 @@ begin
   perform public.gacha_regia('podio');
   assert (select count(distinct profilo_id) from public.palline where gioco = 'podio') = 3 and pg_temp.rifiuta('select public.gacha_regia(''podio'')'), 'podio';
   delete from public.squizz_round where anno = 1992; delete from public.palline;
-  perform public.gacha_regia('copie', '{"copie":4,"copie_oro":0}'); perform public.gacha_regia('automatico', '{"gioco":"houston","attivo":true}');
+  update public.gadget set copie = 4, copie_oro = 0; perform public.gacha_regia('automatico', '{"gioco":"houston","attivo":true}');
 end $$;
 
 -- Cosa vede un invitato con il ruolo vero dei client.
@@ -391,4 +430,5 @@ delete from public.palline; update public.gadget set copie = 4, copie_oro = 0;
 update public.asta_stato set un_lotto_a_testa = false, lire_per_punto = 2000; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
 delete from auth.users where id >= '00000000-0000-0000-0000-000000000010';
 update public.serata set modulo = 'attesa', annuncio = null;
+insert into public.antinatale_gacha (gadget_id, di) values (2, 'reduce'), (11, 'reduce');
 \echo GIOCHI OK

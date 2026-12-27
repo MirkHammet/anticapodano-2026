@@ -1,9 +1,11 @@
+import { useEffect, useState } from 'react'
 import { supabase } from '../../comune/supabase'
 import { useDiretta } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 import { useSessione } from '../../comune/sessione'
 
-// Logica dei gadget lato client. Il pezzo lo pesca il server all'apertura della pallina: qui si guarda e basta.
+// Logica dei gacha lato client. Il pezzo lo pesca il server all'apertura: qui si guarda e basta.
+// A schermo si chiamano sempre gacha; nel codice e nel database restano `gadget` (il modello) e `palline` (la vincita).
 
 export type Gadget = { id: number; nome: string; etichetta: string; copie: number; copie_oro: number }
 /** `gadget_id` e `oro` sono vuoti finché la pallina è chiusa. */
@@ -12,7 +14,7 @@ export type Pallina = {
   gadget_id: number | null; oro: boolean | null; vinta_il: string; aperta_il: string | null
 }
 export type Scambio = { id: number; da: string; a: string; da_pallina: number; a_pallina: number }
-export type Casella = { gadget: Gadget; normali: number; oro: number }
+export type Casella = { gadget: Gadget; normali: number; oro: number; antinatale: boolean }
 
 export function useGadget() {
   const [dati, ricarica] = useDiretta(['gadget', 'palline', 'scambi'], async () => {
@@ -31,7 +33,7 @@ export function useGadget() {
   const pezzo = (id: number | null | undefined): string => {
     const p = palline.find((x) => x.id === id)
     const g = dati.gadget.find((x) => x.id === p?.gadget_id)
-    return g ? `${g.etichetta}${p!.oro ? ' ORO' : ''}` : 'Pallina chiusa'
+    return g ? `${g.etichetta}${p!.oro ? ' FOIL' : ''}` : 'Gacha chiuso'
   }
   return { ...dati, palline, pezzo, ricarica }
 }
@@ -40,7 +42,7 @@ export type Gacha = NonNullable<ReturnType<typeof useGadget>>
 /** La raccolta di una persona: una casella per modello, anche vuota. */
 export const album = (g: Gacha, chi: string): Casella[] => g.gadget.map((gadget) => {
   const miei = g.palline.filter((p) => p.profilo_id === chi && p.gadget_id === gadget.id)
-  return { gadget, normali: miei.filter((p) => !p.oro).length, oro: miei.filter((p) => p.oro).length }
+  return { gadget, normali: miei.filter((p) => !p.oro).length, oro: miei.filter((p) => p.oro).length, antinatale: miei.some((p) => p.gioco === 'antinatale') }
 })
 
 /** Palline da aprire e proposte di scambio che aspettano una risposta. */
@@ -56,4 +58,21 @@ export function useMieiGadget() {
     ricevute: g.scambi.filter((s) => s.a === profilo.id),
     mandate: g.scambi.filter((s) => s.da === profilo.id),
   }
+}
+
+/** Immagini dei modelli, per id. Stanno nel database e si scaricano una volta sola. */
+let immagini: Promise<Record<number, string>> | null = null
+export function useImmagini(): Record<number, string> {
+  const [dati, setDati] = useState<Record<number, string>>({})
+  useEffect(() => {
+    let vivo = true
+    immagini ??= Promise.resolve(supabase.from('gadget_immagini').select('gadget_id, immagine')).then(({ data }) => {
+      // Lettura fallita: si riprova alla prossima apertura.
+      if (!data?.length) immagini = null
+      return Object.fromEntries((data ?? []).map((x) => [x.gadget_id, x.immagine]))
+    })
+    immagini.then((x) => { if (vivo) setDati(x) })
+    return () => { vivo = false }
+  }, [])
+  return dati
 }

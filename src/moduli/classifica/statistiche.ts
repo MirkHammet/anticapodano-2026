@@ -14,7 +14,7 @@ type Dati = {
   giri: { profilo_id: string; esito: string; valore: number | null }[]
   offerte: Offerta[][]
   lire: Record<string, number>
-  /** Solo pezzi già usciti dalle palline. */
+  /** Solo pezzi usciti stasera, senza quelli vinti all'Antinatale. */
   pezzi: { profilo_id: string; gadget_id: number; oro: boolean }[]
 }
 export type Riga = {
@@ -98,7 +98,7 @@ export function calcola(d: Dati, ora: number): Riga[] {
     ['Bucio de culo', (c) => Math.max(0, c.riga.rota.vinte), (c) => `${c.riga.rota.vinte / 1000}.000 lire vinte alla Ruota`],
     ['Sfiga certificata', (c) => Math.max(0, -c.riga.rota.vinte), (c) => `${-c.riga.rota.vinte / 1000}.000 lire perse alla Ruota`],
     ['Mani bucate', (c) => c.rilanci, (c) => conta(c.rilanci, 'rilancio all\'asta', 'rilanci all\'asta')],
-    ['Re dei doppioni', (c) => c.riga.gadget.pezzi - c.riga.gadget.modelli, (c) => conta(c.riga.gadget.pezzi - c.riga.gadget.modelli, 'gadget doppio', 'gadget doppi')],
+    ['Re dei doppioni', (c) => c.riga.gadget.pezzi - c.riga.gadget.modelli, (c) => conta(c.riga.gadget.pezzi - c.riga.gadget.modelli, 'gacha doppio', 'gacha doppi')],
     ['Infallibile al contrario', (c) => c.sbagliate, (c) => conta(c.sbagliate, 'risposta sbagliata', 'risposte sbagliate')],
     ['In serie', (c) => c.riga.squizz.serie >= 3 ? c.riga.squizz.serie : 0, (c) => `${c.riga.squizz.serie} giuste di fila`],
   ]
@@ -122,7 +122,7 @@ export function useStatistiche(): Riga[] | null {
       supabase.from('rota_giri').select('profilo_id, esito, valore').eq('annullato', false).lt('fermo_il', new Date(adesso()).toISOString()),
       supabase.from('asta_lotti').select('offerte').neq('stato', 'annullato'),
       supabase.from('portafogli').select('profilo_id, lire'),
-      supabase.from('palline').select('profilo_id, gadget_id, oro').not('aperta_il', 'is', null),
+      supabase.from('palline').select('profilo_id, gadget_id, oro').not('aperta_il', 'is', null).neq('gioco', 'antinatale'),
     ])
     if (!p.data || !pt.data || !r.data || !g.data || !l.data || !w.data || !z.data) return null
     return calcola({

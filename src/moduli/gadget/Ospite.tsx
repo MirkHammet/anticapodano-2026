@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { chiama } from '../../comune/diretta'
 import { usePersone } from '../../comune/persone'
-import { album, useMieiGadget, type Pallina } from './motore'
+import { album, useImmagini, useMieiGadget, type Pallina } from './motore'
 import './gadget.css'
 
 export default function Ospite() {
   const m = useMieiGadget()
   const { nome } = usePersone()
+  const immagini = useImmagini()
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
   const [aperta, setAperta] = useState<number | null>(null)
@@ -34,24 +35,25 @@ export default function Ospite() {
 
   return (
     <section className="gadget">
-      <h2 className="fascia"><span>GADGET</span><span>{trovati} su {caselle.length}</span></h2>
+      <h2 className="fascia"><span>GACHA</span><span>{trovati} su {caselle.length}</span></h2>
       {errore && <p className="errore" role="alert">{errore}</p>}
       {uscita && (
         <div className={uscita.oro ? 'ga-uscita ga-oro' : 'ga-uscita'} key={uscita.id} role="status">
           <p>È uscito</p>
+          {immagini[uscita.gadget_id!] && <img src={immagini[uscita.gadget_id!]} alt="" />}
           <p className="giallo ga-nome">{g.gadget.find((x) => x.id === uscita.gadget_id)?.nome}</p>
-          {uscita.oro && <p>Versione ORO!</p>}
+          {uscita.oro && <p className="ga-foil">FOIL! UNICO AL MONDO!</p>}
           {quanti(uscita) > 1 && <p className="ciano">Doppione: buono da scambiare</p>}
         </div>
       )}
       {chiuse.length > 0 && (
         <div className="ga-chiuse">
-          <p>{chiuse.length === 1 ? 'Hai una pallina da aprire' : `Hai ${chiuse.length} palline da aprire`}</p>
+          <p>{chiuse.length === 1 ? 'Hai un gacha da aprire' : `Hai ${chiuse.length} gacha da aprire`}</p>
           <p className="ciano">{chiuse[0].motivo}</p>
           <button className="tasto-verde" disabled={invio} onClick={async () => {
             const id = chiuse[0].id
             if (await manda('pallina_apri', { pallina: id })) setAperta(id)
-          }}>Apri la pallina</button>
+          }}>Apri il gacha</button>
         </div>
       )}
       {m.ricevute.map((s) => (
@@ -63,12 +65,13 @@ export default function Ospite() {
           </div>
         </div>
       ))}
-      {aperte.length === 0 && chiuse.length === 0 && <p>Ancora niente. Le palline si vincono con i giochi della serata, e quello che esce è tutta fortuna.</p>}
+      {aperte.length === 0 && chiuse.length === 0 && <p>Ancora niente. I gacha si vincono con i giochi della serata, e quello che esce è tutta fortuna.</p>}
       <ul className="ga-album">
         {caselle.map((c) => (
           <li key={c.gadget.id} className={c.oro ? 'ga-oro' : c.normali ? 'ga-preso' : ''}>
-            <span>{c.gadget.etichetta}</span>
-            <span>{c.normali + c.oro === 0 ? 'manca' : [c.normali && `x${c.normali}`, c.oro && `oro x${c.oro}`].filter(Boolean).join(', ')}</span>
+            {immagini[c.gadget.id] && <img src={immagini[c.gadget.id]} alt="" />}
+            <span>{c.gadget.etichetta}{c.antinatale && <small className="ciano"> dall'Antinatale</small>}</span>
+            <span>{c.normali + c.oro === 0 ? 'manca' : [c.normali && `x${c.normali}`, c.oro && `foil x${c.oro}`].filter(Boolean).join(', ')}</span>
           </li>
         ))}
       </ul>

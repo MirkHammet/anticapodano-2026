@@ -27,6 +27,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Classifica in TV (`src/moduli/classifica/`): pagine a rotazione. `statistiche.ts` ricava tutto dai dati dei giochi; un gioco nuovo aggiunge una voce a `PAGINE`.
 - `public.tv_stato`: la TV conferma cosa mostra, la regia lo vede.
 - L'ora è sempre quella del server: `adesso()` e `useAdesso()`, mai `Date.now()`.
+- Promemoria della mezzanotte (`src/tv/promemoria.ts`): mai sopra una domanda. Con lo Squizz in onda la TV chiede il posto a `squizz_promemoria()`, che fa slittare la domanda dopo.
 - L'ultimo minuto (`Finale`) prende da solo tutti gli schermi.
 - Lo schema `bozze`, non esposto, contiene il materiale dello Squizz prima dell'uso.
 
@@ -66,8 +67,16 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
 - Il pezzo si pesca all'apertura (`pallina_apri()`) da `private.urna`, una riga per copia rimasta. Ogni pallina chiusa prenota un pezzo.
 - Un gioco nuovo premia con `private.pallina_dai(chi, gioco, motivo, riferimento)`: lo stesso riferimento vale una volta sola.
+- A schermo si dice sempre "gacha", mai pallina o gadget; la versione oro si chiama "foil". Le copie sono fisse, la regia non le cambia.
+- Pezzi vinti all'Antinatale: `antinatale_gacha` (chi, cosa), che diventano righe di `palline` con gioco `antinatale` quando la persona si iscrive o la regia la collega.
+  Stanno negli album e si scambiano, ma non contano nell'urna né nelle statistiche. Immagini dei modelli in `gadget_immagini`, mai nel repository.
 - Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
 - Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
+
+## Facce e avatar
+
+- Tabella `facce` (foto e avatar in data URI), scritta solo da `faccia_salva()`: ognuno la sua, la regia quella di tutti. `useFacce()` le legge,
+  `profili.faccia_il` avvisa dei cambi. `generaAvatar()` in `src/comune/avatar.ts` gira nel browser, così un avatar si fa anche a festa iniziata.
 
 ## Regia (`src/regia/`)
 

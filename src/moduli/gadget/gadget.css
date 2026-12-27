@@ -15,3 +15,13 @@
 .ga-album .ga-oro, .ga-uscita.ga-oro { color: var(--giallo); border-color: var(--giallo); }
 .ga-striscia { position: fixed; left: 4vw; right: 4vw; top: 11vh; background: #000; border: 0.6vh solid var(--ciano); padding: 1.6vh 2vw; animation: entra 0.4s steps(6); z-index: 1; }
 .ga-striscia.ga-oro { border-color: var(--giallo); }
+.ga-album img { width: 56px; height: 56px; object-fit: contain; margin: -4px 0; }
+.ga-album li:not(.ga-preso, .ga-oro) img { filter: brightness(0); opacity: 0.6; }
+.ga-album li span:nth-last-child(2) { flex: 1; align-self: center; }
+.ga-uscita img { width: 200px; height: 200px; object-fit: contain; justify-self: center; }
+.ga-striscia { display: flex; align-items: center; gap: 1.5vw; }
+.ga-striscia img { height: 12vh; }
+.ga-foil { font-size: 2rem; }
+.ga-uscita.ga-oro, .ga-striscia.ga-oro { animation: foil 0.9s steps(4) infinite; }
+@keyframes foil { 0% { background: #000; } 50% { background: #7a5c00; } 75% { background: #b58900; } }
+@media (prefers-reduced-motion: reduce) { .ga-uscita.ga-oro, .ga-striscia.ga-oro { animation: none; background: #5a4400; } }

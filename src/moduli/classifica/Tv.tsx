@@ -18,7 +18,7 @@ const PAGINE: Pagina[] = [
     piena: (r) => r.missioni.riuscite + r.missioni.sgamate + r.missioni.vuoto > 0, celle: (r) => [r.missioni.riuscite, r.missioni.sgamate, r.missioni.vuoto] },
   { titolo: 'BUCIO DE CULO E LIRE', colonne: ['Giri', 'Punti', 'Dalla Ruota', 'In tasca'], ordine: (r) => r.rota.lire, piena: (r) => r.rota.giri > 0,
     celle: (r) => [r.rota.giri, segno(r.rota.punti), `${segno(r.rota.vinte / 1000)} mila`, lire(r.rota.lire)] },
-  { titolo: 'GADGET', colonne: ['Modelli', 'Pezzi', 'Oro'], ordine: (r) => r.gadget.modelli * 100 + r.gadget.pezzi, piena: (r) => r.gadget.pezzi > 0,
+  { titolo: 'GACHA', colonne: ['Modelli', 'Pezzi', 'Foil'], ordine: (r) => r.gadget.modelli * 100 + r.gadget.pezzi, piena: (r) => r.gadget.pezzi > 0,
     celle: (r) => [r.gadget.modelli, r.gadget.pezzi, r.gadget.oro] },
   { titolo: 'PRIMATI', colonne: ['', ''], piena: (r) => r.primato !== null, celle: (r) => r.primato ? [<span className="giallo">{r.primato.titolo}</span>, r.primato.dice] : ['Ancora niente', ''] },
 ]

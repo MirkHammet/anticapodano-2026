@@ -18,7 +18,7 @@ export type StatoAsta = { prima_s: number; rilancio_s: number; base: number; pas
 export type Portafoglio = { profilo_id: string; nome: string; lire: number; ha_vinto: boolean }
 
 const TOLLERANZA_MS = 800
-const nomePezzo = (gadget: Gadget[], l: Lotto) => `${gadget.find((g) => g.id === l.gadget_id)?.nome ?? 'Un gadget'}${l.oro ? ', versione ORO' : ''}`
+const nomePezzo = (gadget: Gadget[], l: Lotto) => `${gadget.find((g) => g.id === l.gadget_id)?.nome ?? 'Un gadget'}${l.oro ? ', FOIL' : ''}`
 
 /** @param ritardoSpinta ms dopo la scadenza in cui questo schermo chiede al server di chiudere: 0 la TV, di più i telefoni, null mai. */
 export function useAsta(ritardoSpinta: number | null) {

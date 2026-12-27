@@ -53,6 +53,8 @@ export const rpc = async (funzione, corpo, chi = 0) => {
   })
   if (!r.ok) throw new Error(await r.text())
 }
+/** Cambia una riga come regia. */
+export const cambia = (percorso, corpo) => fetch(`${API}/${percorso}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` }, body: JSON.stringify(corpo) })
 export const leggi = async (percorso) => (await fetch(`${API}/${percorso}`, { headers: { authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` } })).json()
 export const scheda = (regia, nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
 export async function fine() {

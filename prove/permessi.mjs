@@ -40,5 +40,5 @@ esito('ospite non cambia la scorta', negato(await rest('gadget?id=eq.1', t, { me
 esito('ospite non si dà una pallina', negato(await rest('palline', t, { method: 'POST', body: JSON.stringify({ profilo_id: s.user.id, gioco: 'x', motivo: 'x' }) })))
 esito('ospite legge i gadget', (await rest('gadget?select=id', t)).corpo?.length === 18)
 esito('senza accesso niente comandi', negato(await rest('rpc/squizz_avanza', null, { method: 'POST', body: '{}' })) && negato(await rest('rpc/missioni_azione', null, { method: 'POST', body: '{"azione":"avanza"}' })))
-for (const tab of ['serata', 'profili', 'punti', 'classifica', 'impostazioni', 'gadget', 'missioni', 'rota_giri', 'asta_lotti', 'portafogli', 'palline', 'scambi', 'gacha_stato']) esito(`senza accesso non si legge ${tab}`, negato(await rest(`${tab}?select=*`)))
+for (const tab of ['serata', 'profili', 'punti', 'classifica', 'impostazioni', 'gadget', 'missioni', 'rota_giri', 'asta_lotti', 'portafogli', 'palline', 'scambi', 'gacha_stato', 'antinatale_gacha', 'gadget_immagini', 'facce']) esito(`senza accesso non si legge ${tab}`, negato(await rest(`${tab}?select=*`)))
 process.exit(falliti ? 1 : 0)

@@ -26,7 +26,7 @@ export default function Ospite() {
       {com && <div className="rota-esito"><p className="giallo rota-nome">{com.titolo}</p><p>{com.testo}</p></div>}
       {possoTirare && (
         <>
-          <p className="ciano">{mioTurno ? (giro ? 'Giri ancora o te ne vai? Può solo andare meglio. O peggio.' : 'Tocca a te. Giri finché non esce un gadget, o finché non te ne vai.') : 'Ruota libera: gira chi vuole, senza gadget in palio.'}</p>
+          <p className="ciano">{mioTurno ? (giro ? 'Giri ancora o te ne vai? Può solo andare meglio. O peggio.' : 'Tocca a te. Giri finché non esce un gacha, o finché non te ne vai.') : 'Ruota libera: gira chi vuole, senza gacha in palio.'}</p>
           <Leva attiva={!leva.invio} tira={leva.tira} />
           {mioTurno && <button disabled={leva.invio} onClick={async () => { setErrore(await chiama('rota_lascia')); r.ricarica() }}>{giro ? 'Mi fermo qui' : 'Passo, non gioco'}</button>}
         </>

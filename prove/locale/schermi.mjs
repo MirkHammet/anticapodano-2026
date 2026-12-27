@@ -1,5 +1,5 @@
 // Squizz in locale: TV, regia e quattro telefoni.
-import { apri, esito, fine, foto, leggi, rpc, scheda, senzaRete, tasto } from './attrezzi.mjs'
+import { apri, cambia, esito, fine, foto, leggi, rpc, scheda, senzaRete, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
 const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
@@ -51,6 +51,16 @@ await tasto(regia, 'Annulla: Domanda 2').click()
 await tasto(regia, 'Sì').click()
 await domanda(3)
 esito('annullo e domanda dopo', true)
+// Il promemoria della mezzanotte cade a domanda aperta: aspetta l'esito, e la domanda dopo aspetta lui.
+await cambia('serata?id=eq.1', { mezzanotte: new Date(Date.now() + 3600_000).toISOString() })
+const promemoria = tv.locator('.tv-promemoria')
+await promemoria.waitFor({ timeout: 25000 })
+const scoperta = await tv.locator('.sq-opzioni .giusta').count()
+await foto(tv, 'tv-promemoria')
+await tv.waitForTimeout(5500)
+esito('il promemoria sta tra due domande', scoperta === 1 && await promemoria.isVisible() && (await leggi('squizz_round?order=id.desc&limit=1'))[0].stato === 'chiuso')
+await domanda(4)
+esito('poi si riparte', !(await promemoria.isVisible()))
 
 // Errore scoperto dopo: si annulla la domanda 1 mentre è uscita la 3, poi ci si ripensa.
 const punti1 = async () => (await leggi('punti?riferimento=eq.anno:1994&select=punti')).reduce((s, x) => s + x.punti, 0)
@@ -70,14 +80,14 @@ esito('l\'elenco mostra solo numeri', !/finta|Quella/.test(await regia.locator('
 
 // La TV sparisce: i telefoni mandano avanti da soli.
 await tv.close()
-await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^4$/ }).waitFor({ timeout: 45000 })))
+await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^5$/ }).waitFor({ timeout: 45000 })))
 esito('senza TV il gioco va avanti lo stesso', true)
 
 // Pausa cambiando modulo e ripresa.
 await tasto(regia, 'Classifica').click()
 await tel[0].locator('.classifica').waitFor({ timeout: 10000 })
 await tasto(regia, /Riprendi il 1994|Continua/).click({ timeout: 25000 })
-await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^5$/ }).waitFor({ timeout: 45000 })))
+await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^6$/ }).waitFor({ timeout: 45000 })))
 esito('cambio modulo, pausa e ripresa', true)
 
 // Prezzo a molti zeri: tasti per le migliaia, invio automatico per chi si scorda di confermare.
