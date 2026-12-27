@@ -220,6 +220,18 @@ export async function comandaSquizz(azione: string, valori: Record<string, unkno
 /** 1000 diventa 1.000: toLocaleString in italiano lascia le quattro cifre senza punto. */
 export const migliaia = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '.')
 export const lire = (n: number) => `${migliaia(n)} lire`
+/** 45000000 diventa "45 milioni": con gli zeri è facile sbagliarsi. Le cifre che non si leggono bene restano fuori. */
+export function aParole(n: number): string {
+  const scala: [number, string, string][] = [[1e9, 'miliardo', 'miliardi'], [1e6, 'milione', 'milioni'], [1e3, 'mila', 'mila']]
+  const pezzi: string[] = []
+  for (const [quanto, uno, tanti] of scala) {
+    const q = Math.floor(n / quanto)
+    if (q) pezzi.push(quanto === 1e3 && q === 1 ? 'mille' : `${q} ${q === 1 ? uno : tanti}`)
+    n %= quanto
+  }
+  if (n) pezzi.push(String(n))
+  return pezzi.join(' e ')
+}
 /** La soluzione di un prezzo arriva come numero: qui diventa leggibile. */
 export const soluzione = (r: Round) => (r.tipo === 'prezzo' && r.soluzione ? lire(Number(r.soluzione)) : r.soluzione)
 export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?' } as const

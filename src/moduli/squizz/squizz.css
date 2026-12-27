@@ -21,7 +21,8 @@
 .sq-piede { min-height: 3.2em; padding: 0 14px; text-align: center; }
 .sq-prezzo { display: grid; gap: 10px; padding: 0 12px; }
 .sq-prezzo input { font-size: 2em; text-align: right; }
-.sq-prezzo .riga button { flex: 1; }
+.sq-prezzo .riga button { flex: 1; padding: 8px; }
+.sq-parole { min-height: 2.4em; line-height: 1.2; }
 
 .sq-tv { gap: 3vh; height: 100%; }
 .sq-tv .sq-domanda { font-size: 1.5em; text-align: center; padding: 0 4vw; }

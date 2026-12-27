@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useSessione } from '../../comune/sessione'
-import { lire, migliaia, soluzione, titoloTipo, useRisposta, useSquizz, type Round } from './motore'
+import { aParole, lire, migliaia, soluzione, titoloTipo, useRisposta, useSquizz, type Round } from './motore'
 import { Tempo } from './Tempo'
 import './squizz.css'
 
+/** Il server accetta fino a mille miliardi di lire. */
+const CIFRE_MAX = 12
 const LETTERE = ['A', 'B', 'C', 'D']
 
 export default function Ospite() {
@@ -69,7 +71,7 @@ function Prezzo({ round, aperta, secondi, manda }: { round: Round; aperta: boole
   useEffect(() => {
     if (aperta && secondi <= 1 && scritto.current > 0) manda(scritto.current)
   }, [aperta, secondi, manda])
-  const scrivi = (t: string) => setCifre(t.replace(/\D/g, '').replace(/^0+/, '').slice(0, 12))
+  const scrivi = (t: string) => setCifre(t.replace(/\D/g, '').replace(/^0+/, '').slice(0, CIFRE_MAX))
   return (
     <form className="sq-prezzo" onSubmit={(e) => { e.preventDefault(); if (aperta && valore > 0) manda(valore) }}>
       <label>Il tuo prezzo in lire
@@ -77,10 +79,15 @@ function Prezzo({ round, aperta, secondi, manda }: { round: Round; aperta: boole
           value={valore ? migliaia(valore) : ''} onChange={(e) => scrivi(e.target.value)} />
       </label>
       <div className="riga">
-        <button type="button" disabled={!cifre} onClick={() => scrivi(`${cifre}000`)}>+ 000</button>
-        <button type="button" disabled={!cifre} onClick={() => setCifre('')}>Cancella</button>
+        {([['mila', 3], ['milioni', 6], ['miliardi', 9]] as const).map(([nome, zeri]) => (
+          <button key={nome} type="button" disabled={!cifre || cifre.length + zeri > CIFRE_MAX} onClick={() => scrivi(cifre + '0'.repeat(zeri))}>{nome}</button>
+        ))}
       </div>
-      <button className="tasto-verde" disabled={!aperta || !valore}>Conferma</button>
+      <p className="ciano sq-parole">{valore >= 1000 ? `${aParole(valore)}${valore % 1e6 ? '' : ' di'} lire` : 'Scrivi il numero, poi tocca mila, milioni o miliardi'}</p>
+      <div className="riga">
+        <button type="button" disabled={!cifre} onClick={() => setCifre('')}>Cancella</button>
+        <button className="tasto-verde" disabled={!aperta || !valore}>Conferma</button>
+      </div>
     </form>
   )
 }
