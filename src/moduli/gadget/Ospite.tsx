@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { chiama } from '../../comune/diretta'
 import { usePersone } from '../../comune/persone'
-import { album, useImmagini, useMieiGadget, type Pallina } from './motore'
+import { album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
 import './gadget.css'
 
 export default function Ospite() {
@@ -40,7 +40,7 @@ export default function Ospite() {
       {uscita && (
         <div className={uscita.oro ? 'ga-uscita ga-oro' : 'ga-uscita'} key={uscita.id} role="status">
           <p>È uscito</p>
-          {immagini[uscita.gadget_id!] && <img src={immagini[uscita.gadget_id!]} alt="" />}
+          {immagini[chiaveImmagine(uscita.gadget_id, uscita.oro)] && <img src={immagini[chiaveImmagine(uscita.gadget_id, uscita.oro)]} alt="" />}
           <p className="giallo ga-nome">{g.gadget.find((x) => x.id === uscita.gadget_id)?.nome}</p>
           {uscita.oro && <p className="ga-foil">FOIL! UNICO AL MONDO!</p>}
           {quanti(uscita) > 1 && <p className="ciano">Doppione: buono da scambiare</p>}
@@ -69,7 +69,7 @@ export default function Ospite() {
       <ul className="ga-album">
         {caselle.map((c) => (
           <li key={c.gadget.id} className={c.oro ? 'ga-oro' : c.normali ? 'ga-preso' : ''}>
-            {immagini[c.gadget.id] && <img src={immagini[c.gadget.id]} alt="" />}
+            {immagini[c.gadget.id] && <img src={immagini[chiaveImmagine(c.gadget.id, c.oro > 0)]} alt="" />}
             <span>{c.gadget.etichetta}{c.antinatale && <small className="ciano"> dall'Antinatale</small>}</span>
             <span>{c.normali + c.oro === 0 ? 'manca' : [c.normali && `x${c.normali}`, c.oro && `foil x${c.oro}`].filter(Boolean).join(', ')}</span>
           </li>

@@ -60,16 +60,17 @@ export function useMieiGadget() {
   }
 }
 
-/** Immagini dei modelli, per id. Stanno nel database e si scaricano una volta sola. */
-let immagini: Promise<Record<number, string>> | null = null
-export function useImmagini(): Record<number, string> {
-  const [dati, setDati] = useState<Record<number, string>>({})
+/** Immagini dei modelli: "4" è il modello 4, "4f" la sua versione foil. Stanno nel database e si scaricano una volta sola. */
+export const chiaveImmagine = (gadget: number | null, oro: boolean | null) => `${gadget}${oro ? 'f' : ''}`
+let immagini: Promise<Record<string, string>> | null = null
+export function useImmagini(): Record<string, string> {
+  const [dati, setDati] = useState<Record<string, string>>({})
   useEffect(() => {
     let vivo = true
-    immagini ??= Promise.resolve(supabase.from('gadget_immagini').select('gadget_id, immagine')).then(({ data }) => {
+    immagini ??= Promise.resolve(supabase.from('gadget_immagini').select('gadget_id, oro, immagine')).then(({ data }) => {
       // Lettura fallita: si riprova alla prossima apertura.
       if (!data?.length) immagini = null
-      return Object.fromEntries((data ?? []).map((x) => [x.gadget_id, x.immagine]))
+      return Object.fromEntries((data ?? []).map((x) => [chiaveImmagine(x.gadget_id, x.oro), x.immagine]))
     })
     immagini.then((x) => { if (vivo) setDati(x) })
     return () => { vivo = false }

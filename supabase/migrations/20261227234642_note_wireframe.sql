@@ -73,8 +73,10 @@ create trigger antinatale_ritorno after insert on public.profili for each row ex
 -- ================================================================== immagini dei gacha, facce e avatar
 
 create table public.gadget_immagini (
-  gadget_id smallint primary key references public.gadget (id),
-  immagine text not null check (immagine ~ '^data:image/(png|webp|jpeg);base64,' and char_length(immagine) <= 120000)
+  gadget_id smallint references public.gadget (id),
+  oro boolean not null,
+  immagine text not null check (immagine ~ '^data:image/(png|webp|jpeg);base64,' and char_length(immagine) <= 120000),
+  primary key (gadget_id, oro)
 );
 
 -- Le foto restano qui, visibili solo agli invitati. Cambiano di rado: "faccia_il" dice agli schermi quando rileggerle.
@@ -156,8 +158,9 @@ begin
   elsif azione = 'antinatale' then
     perform private.antinatale_collega(valori ->> 'di', (valori ->> 'a')::uuid);
   elsif azione = 'immagini' then
-    insert into public.gadget_immagini (gadget_id, immagine) select k::smallint, v from jsonb_each_text(valori) x(k, v)
-    on conflict (gadget_id) do update set immagine = excluded.immagine;
+    -- Chiavi: "4" è il modello 4, "4f" la sua versione foil.
+    insert into public.gadget_immagini (gadget_id, oro, immagine) select rtrim(k, 'f')::smallint, k like '%f', v from jsonb_each_text(valori) x(k, v)
+    on conflict (gadget_id, oro) do update set immagine = excluded.immagine;
   elsif azione = 'automatico' then
     update public.gacha_stato set automatici = array_remove(automatici, valori ->> 'gioco')
       || case when (valori ->> 'attivo')::boolean then array[valori ->> 'gioco'] else '{}'::text[] end where id = 1;

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { adesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
-import { useGadget, useImmagini } from './motore'
+import { chiaveImmagine, useGadget, useImmagini } from './motore'
 import './gadget.css'
 
 const VECCHIA_MS = 3 * 60_000
@@ -19,6 +19,7 @@ export function GachaUscito({ ferma }: { ferma: boolean }) {
   const id = prossima?.id
   const durata = prossima?.oro ? DURATA_FOIL_MS : DURATA_MS
   const immagini = useImmagini()
+  const immagine = prossima && immagini[chiaveImmagine(prossima.gadget_id, prossima.oro)]
   useEffect(() => {
     if (!id) return
     const t = window.setTimeout(() => setMostrate((v) => [...v, id]), durata)
@@ -27,7 +28,7 @@ export function GachaUscito({ ferma }: { ferma: boolean }) {
   if (!prossima) return null
   return (
     <aside className={prossima.oro ? 'ga-striscia ga-oro' : 'ga-striscia'} key={prossima.id}>
-      {immagini[prossima.gadget_id!] && <img src={immagini[prossima.gadget_id!]} alt="" />}
+      {immagine && <img src={immagine} alt="" />}
       <span>{nome(prossima.profilo_id)} apre il gacha: </span>
       <span className="giallo">{g!.gadget.find((x) => x.id === prossima.gadget_id)?.nome}{prossima.oro && ', FOIL! FOIL! FOIL!'}</span>
     </aside>

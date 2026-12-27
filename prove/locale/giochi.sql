@@ -315,6 +315,10 @@ begin
   assert (select count(*) = 3 and bool_and(case gadget_id when 4 then profilo_id <> pg_temp.id(4) else profilo_id = pg_temp.id(4) end) from public.palline), 'azzera li riporta a casa';
   delete from auth.users where id = '00000000-0000-0000-0000-000000000099'; delete from public.palline; delete from public.antinatale_gacha;
 
+  perform public.gacha_regia('immagini', '{"4":"data:image/webp;base64,AAAA","4f":"data:image/webp;base64,BBBB","12":"data:image/webp;base64,CCCC"}');
+  assert (select immagine like '%BBBB' from public.gadget_immagini where gadget_id = 4 and oro) and (select count(*) from public.gadget_immagini) = 3, 'immagini';
+  delete from public.gadget_immagini;
+
   -- Facce: la propria, o quella di chiunque se si è regia. Una foto nuova butta l'avatar vecchio.
   perform pg_temp.sono(1);
   perform public.faccia_salva(pg_temp.id(1), 'data:image/jpeg;base64,AAAA', 'data:image/png;base64,BBBB');

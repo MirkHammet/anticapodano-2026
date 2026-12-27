@@ -66,11 +66,11 @@ esito('cambio modulo ovunque', true, `TV ${tempi[0]} ms, telefoni max ${Math.max
 await scheda('Punti e premi')
 await regia.locator('.punti-persone').getByRole('button', { name: `Prova ${giro} 3` }).click()
 await regia.getByRole('button', { name: '+5', exact: true }).click()
-await telefoni[3].locator('.io', { hasText: '5' }).waitFor({ timeout: 32000 })
+await telefoni[3].locator('.conto', { hasText: /^5 punti/ }).waitFor({ timeout: 32000 })
 esito('punti assegnati e visti sul telefono', true)
 await foto(regia, 'regia'); await foto(tv, 'tv-classifica')
 await regia.getByRole('button', { name: 'Annulla' }).first().click()
-await telefoni[3].locator('.io', { hasText: /0$/ }).waitFor({ timeout: 32000 })
+await telefoni[3].locator('.conto', { hasText: /^0 punti/ }).waitFor({ timeout: 32000 })
 esito('punti annullati', true)
 
 // Annuncio
