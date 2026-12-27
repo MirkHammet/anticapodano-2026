@@ -5,7 +5,7 @@ import { useSerata } from '../../comune/serata'
 import { Conferma } from '../../regia/Conferma'
 import { racconta, useRota } from './motore'
 
-const FASI = { vuota: 'nessuno di turno', tocca: 'aspetta la leva', gira: 'sta girando', scelta: 'deve scegliere la vittima', esito: 'esito in TV' }
+const FASI = { vuota: 'nessuno di turno', tocca: 'aspetta la leva', gira: 'sta girando', esito: 'esito in TV' }
 
 export default function Regia() {
   const r = useRota()
@@ -21,7 +21,7 @@ export default function Regia() {
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null
   return (
     <>
-      <h2 className="fascia"><span>SACRA ROTA</span></h2>
+      <h2 className="fascia"><span>RUOTA DEL BUCIO DE CULO</span></h2>
       {errore && <p className="errore" role="alert">{errore}</p>}
       <p>{turno?.aperto || giro ? `${nome(turno!.profilo_id)}: ${FASI[fase]}` : 'Nessuno di turno'}{com && `. ${com.titolo.replace(/!$/, '')}${com.testo && `: ${com.testo}`}`}</p>
       <div className="scelte">
@@ -31,20 +31,13 @@ export default function Regia() {
         {com && giro!.testo && <button onClick={() => comanda('altra_penitenza', { giro: giro!.id })}>Altra penitenza</button>}
         {com && <Conferma testo="Annulla il giro" domanda="Tolgo punti e premio di questo giro?" fai={() => comanda('annulla', { giro: giro!.id })} />}
       </div>
-      {fase === 'scelta' && (
-        <div className="scelte"><span>Vittima:</span>
-          {persone.filter((p) => p.id !== giro!.profilo_id).map((p) => (
-            <button key={p.id} onClick={async () => { setErrore(await chiama('rota_scegli', { giro: giro!.id, vittima: p.id })); r.ricarica() }}>{p.nome}</button>
-          ))}
-        </div>
-      )}
-      <p>Oppure scegli chi gira.</p>
+      <p>Oppure scegli chi gira. Al massimo {stato.max_premi} premi a testa.</p>
       <div className="scelte">
         {persone.map((p) => <button key={p.id} onClick={() => comanda('turno', { anno: serata.anno, profilo_id: p.id })}>{p.nome}</button>)}
       </div>
       <label className="spunta">
         <input type="checkbox" checked={stato.libera} onChange={(e) => comanda('libera', { attiva: e.target.checked })} />
-        Rota libera: gira chi vuole, senza gadget
+        Ruota libera: gira chi vuole, senza gadget
       </label>
     </>
   )

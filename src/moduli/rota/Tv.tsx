@@ -12,19 +12,20 @@ export default function Tv() {
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null
   return (
     <section className="rota-tv">
-      <Ruota stato={stato} libera={libera} giro={giro} />
+      <Ruota spicchi={r.spicchi} serie={r.serie} libera={libera} giro={giro} />
       <div className="rota-dice">
-        <h2>SACRA ROTA</h2>
+        <h2>RUOTA DEL BUCIO DE CULO</h2>
         {fase === 'gira' && <p className="giallo rota-nome">Gira {nome(giro!.profilo_id)}</p>}
         {com && <><p className="giallo rota-nome">{com.titolo}</p><p>{com.testo}</p></>}
         {r.puoGirare && (
           <p className={giro ? 'ciano' : 'giallo rota-nome'}>
-            {giro ? `Niente gadget: ${nome(turno!.profilo_id)} gira ancora` : `Tocca a ${nome(turno!.profilo_id)}`}
+            {giro ? `${nome(turno!.profilo_id)}: gira ancora o te ne vai?` : `Tocca a ${nome(turno!.profilo_id)}`}
           </p>
         )}
-        {turno?.aperto && !turno.libera && fase !== 'gira' && <p>Giro {(giro?.numero ?? 0) + 1} di {stato.probabilita.length}. La leva è sul telefono.</p>}
-        {!turno?.aperto && stato.libera && fase !== 'gira' && <p className="ciano">Rota libera: chi vuole tira la leva dal telefono</p>}
-        {fase === 'vuota' && !stato.libera && <p>Il destino aspetta la prossima vittima.</p>}
+        {turno?.aperto && !turno.libera && fase !== 'gira' && <p>Giro {(giro?.numero ?? 0) + 1}. La leva è sul telefono.</p>}
+        {!turno?.aperto && stato.libera && fase !== 'gira' && <p className="ciano">Ruota libera: chi vuole tira la leva dal telefono</p>}
+        {turno?.lasciato && fase !== 'gira' && <p className="ciano">{nome(turno.profilo_id)} si ritira</p>}
+        {fase === 'vuota' && !turno?.lasciato && !stato.libera && <p>Il destino aspetta la prossima vittima.</p>}
       </div>
     </section>
   )

@@ -65,7 +65,7 @@ await annullata.waitFor({ timeout: 8000 })
 const dopo = await punti1()
 await annullata.click()
 await uno.waitFor({ timeout: 8000 })
-esito('annullo e ripristino di una domanda passata', prima === 12 && dopo === 0 && (await punti1()) === 12, `${prima}, ${dopo}`)
+esito('annullo e ripristino di una domanda passata', prima === 19 && dopo === 0 && (await punti1()) === 19, `${prima}, ${dopo}`)
 esito('l\'elenco mostra solo numeri', !/finta|Quella/.test(await regia.locator('body').innerText()))
 
 // La TV sparisce: i telefoni mandano avanti da soli.

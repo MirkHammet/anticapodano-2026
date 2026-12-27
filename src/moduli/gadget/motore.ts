@@ -26,7 +26,7 @@ export function useGadget() {
   }, 8_000)
   const ora = useAdesso(1_000)
   if (!dati) return null
-  // Una pallina della Sacra Rota esiste già mentre la ruota gira: si vede solo quando si ferma.
+  // Una pallina della Ruota esiste già mentre la ruota gira: si vede solo quando si ferma.
   const palline = dati.palline.filter((p) => Date.parse(p.vinta_il) <= ora)
   const pezzo = (id: number | null | undefined): string => {
     const p = palline.find((x) => x.id === id)

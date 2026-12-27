@@ -82,14 +82,14 @@ await regia.getByRole('button', { name: 'Conto alla rovescia' }).click()
 await tv.getByText('ALLA MEZZANOTTE').waitFor({ timeout: 10000 })
 await foto(tv, 'tv-attesa')
 
-// Sacra Rota: la leva parte dal telefono lento, l'esito arriva insieme in TV. Poi si annulla tutto.
-await scheda('Sacra Rota')
+// Ruota: la leva parte dal telefono lento, l'esito arriva insieme in TV. Poi si annulla tutto.
+await scheda('Bucio de culo')
 await regia.locator('main').getByRole('button', { name: `Prova ${giro} 0` }).click()
-await telefoni[0].getByText('Tocca a te.').waitFor({ timeout: 15000 })
+await telefoni[0].getByText('Tocca a te').waitFor({ timeout: 15000 })
 t = Date.now()
 await telefoni[0].getByRole('button', { name: 'Oppure tocca qui' }).click()
 await tv.getByText(`Gira Prova ${giro} 0`).waitFor({ timeout: 8000 })
-esito('Sacra Rota: dalla leva alla TV', true, `${Date.now() - t} ms`)
+esito('Ruota: dalla leva alla TV', true, `${Date.now() - t} ms`)
 await tv.getByText(`Gira Prova ${giro} 0`).waitFor({ state: 'detached', timeout: 15000 })
 await foto(tv, 'tv-rota'); await foto(regia, 'regia-rota')
 await regia.getByRole('button', { name: 'Annulla il giro' }).click()

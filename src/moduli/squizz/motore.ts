@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
+import { useDiretta } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 
 // Tutta la logica dello Squizz lato client. Gli schermi (Ospite, Tv, Regia) disegnano soltanto:
@@ -207,6 +208,16 @@ export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnn
     }
     return [...somma.values()].sort((a, b) => b.punti - a.punti || b.giuste - a.giuste)
   }, [round])
+}
+
+/** I migliori dell'anno per categoria di domande, con i punti che valgono in classifica generale. */
+export function useMigliori(anno: number | null, attiva: boolean): { p: string; categoria: string; punti: number }[] {
+  const [righe] = useDiretta(['punti'], async () => {
+    if (!attiva || anno === null) return []
+    const { data } = await supabase.from('punti').select('profilo_id, motivo, punti').eq('gioco', 'squizz').like('riferimento', `categoria:${anno}:%`).order('riferimento')
+    return data?.map((r) => ({ p: r.profilo_id as string, categoria: `Migliore in ${r.motivo.split('migliore in ')[1]}`, punti: r.punti as number })) ?? null
+  }, 5_000)
+  return attiva && righe ? righe : []
 }
 
 /** Il disegno dell'oggetto da prezzare, letto una volta sola. null = non c'è (o non è ancora arrivato). */

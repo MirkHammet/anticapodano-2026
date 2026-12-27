@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
 
 const BASE = 'http://localhost:4173/anticapodano-2026/'
+const API = `http://localhost:${process.env.PORTA_API ?? 3111}`
 export const FOTO = process.env.FOTO
 let falliti = 0
 const avvio = Date.now()
@@ -36,7 +37,7 @@ export async function apri(pagina, n, viewport) {
     try {
       const h = { ...q.headers() }
       delete h.host; delete h.origin; delete h['content-length']
-      const x = await fetch(`http://localhost:3111/${u.pathname.slice(9)}${u.search}`, { method: q.method(), headers: h, body: q.postData() ?? undefined })
+      const x = await fetch(`${API}/${u.pathname.slice(9)}${u.search}`, { method: q.method(), headers: h, body: q.postData() ?? undefined })
       await r.fulfill({ status: x.status, headers: { 'content-type': x.headers.get('content-type') ?? 'application/json', 'access-control-allow-origin': '*' }, body: Buffer.from(await x.arrayBuffer()) })
     } catch { await r.abort().catch(() => undefined) }
   })
@@ -47,12 +48,12 @@ export const foto = (p, n) => FOTO && p.screenshot({ path: `${FOTO}/${n}.png` })
 export const tasto = (p, name) => p.getByRole('button', { name })
 /** Chiama una funzione del server come regia. */
 export const rpc = async (funzione, corpo, chi = 0) => {
-  const r = await fetch(`http://localhost:3111/rpc/${funzione}`, {
+  const r = await fetch(`${API}/rpc/${funzione}`, {
     method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${gettone(`00000000-0000-0000-0000-00000000000${chi}`)}` }, body: JSON.stringify(corpo),
   })
   if (!r.ok) throw new Error(await r.text())
 }
-export const leggi = async (percorso) => (await fetch(`http://localhost:3111/${percorso}`, { headers: { authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` } })).json()
+export const leggi = async (percorso) => (await fetch(`${API}/${percorso}`, { headers: { authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` } })).json()
 export const scheda = (regia, nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
 export async function fine() {
   esito('nessun errore in pagina', errori.length === 0, errori.join(' | '))

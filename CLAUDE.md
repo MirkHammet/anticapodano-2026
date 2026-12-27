@@ -37,7 +37,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Una domanda = una riga di `squizz_round`, soluzione ed esiti compresi, scritti solo alla chiusura. Niente ricariche.
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
 - Punti dentro l'anno: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. In `punti` entra solo il piazzamento
-  dell'anno (6, 5, 4, 3, 2, poi 1), rifatto da `private.squizz_punti_anno()` a ogni chiusura o annullo. 1989 senza punti.
+  dell'anno (10, 8, 6, 5, 4, 3, 2, poi 1) più 2 al migliore di ogni `categoria`, rifatto da `private.squizz_punti_anno()` a ogni chiusura o annullo. 1989 senza punti.
 - Misto: `squizz_regia('misto', {quanti})`, anno 0, pesca tra riserve, brani di scorta e avanzi degli anni passati (`anno_vero`).
 - Immagini dei prezzi: `bozze.houston_prezzi.immagine` (PNG in base64, meno di 6000 caratteri) finisce in `squizz_immagini`, letta una volta sola.
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
@@ -45,12 +45,14 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.
 - Gli estratti restano sul Mac: si sceglie la cartella prima di "Accendi la TV".
 
-## Sacra Rota, asta, missioni (`src/moduli/rota|asta|missioni/`)
+## Ruota del Bucio de culo, asta, missioni (`src/moduli/rota|asta|missioni/`)
 
 - In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto provvisorio. `useDiretta()` tiene aggiornati i dati.
-- Rota: decide tutto `private.rota_lancia()`. Gli schermi svelano l'esito solo dopo `fermo_il`. L'ordine degli spicchi è scritto due volte:
-  `private.rota_spicchi()` e `SPICCHI`. Regole in `rota_stato`.
-- Nomi dei gadget e penitenze stanno solo nel database.
+- Ruota: decide tutto `private.rota_lancia()`, spicchi in `rota_spicchi`, tutti con la stessa probabilità. Gli schermi svelano l'esito solo dopo `fermo_il`.
+  Si gira finché esce un gadget o si lascia (`rota_lascia()`), massimo `rota_stato.max_premi` premi a testa. Quando una serie di gadget finisce,
+  `private.rota_aggiorna()` toglie il suo spicchio e un `gruppo` degli altri, così la distribuzione resta uguale. Un gadget dà una pallina della sua `serie`.
+- Penitenze in archivio (`rota_penitenze`): per rimetterle basta aggiungere spicchi di tipo `penitenza`.
+- Nomi dei gadget, delle serie e penitenze stanno solo nel database.
 - Asta: ogni offerta fa ripartire `scade_il`; chiude `asta_avanza()`, chiamata dalla TV o dai telefoni. Lire: vista `portafogli`.
 - Missioni: RLS dà a ognuno la sua, quella di cui è testimone e quelle svelate. La regia usa `missioni_elenco()`, senza testi.
   I punti si rifanno da capo con `private.missioni_punti()`; ogni decisione è in `missioni_decisioni` e si annulla.
@@ -64,7 +66,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
 - Il pezzo si pesca all'apertura (`pallina_apri()`) da `private.urna`, una riga per copia rimasta. Ogni pallina chiusa prenota un pezzo.
 - Un gioco nuovo premia con `private.pallina_dai(chi, gioco, motivo, riferimento)`: lo stesso riferimento vale una volta sola.
-- Già collegati: Rota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
+- Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
 - Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
 
 ## Regia (`src/regia/`)

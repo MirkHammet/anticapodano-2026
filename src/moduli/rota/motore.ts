@@ -3,63 +3,73 @@ import { supabase } from '../../comune/supabase'
 import { chiama, useDiretta } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 
-// Logica della Sacra Rota lato client. Decide tutto il server: qui si legge, si aspetta che la ruota si fermi e si manda la leva.
+// Logica della Ruota del Bucio de culo lato client. Decide tutto il server: qui si legge, si aspetta che si fermi e si manda la leva.
 
-export type Esito = 'gadget' | 'penitenza' | 'piu' | 'meno' | 'scarica' | 'ruba' | 'lire' | 'niente'
-export type Turno = { id: number; profilo_id: string; anno: number | null; libera: boolean; aperto: boolean }
+export type Turno = { id: number; profilo_id: string; anno: number | null; libera: boolean; aperto: boolean; lasciato: boolean }
 export type Giro = {
   id: number; turno_id: number; profilo_id: string; numero: number
-  /** Da 1 a 12, in senso orario dall'alto. */
+  /** Id dello spicchio uscito. */
   spicchio: number
-  esito: Esito
+  esito: 'gadget' | 'punti' | 'lire' | 'penitenza' | 'niente'
+  /** Punti o lire, col segno. */
+  valore: number | null
+  serie: number | null
   /** Quanto forte è stata tirata la leva, da 0 a 1. */
   forza: number
   lanciato_il: string; fermo_il: string
-  /** La penitenza, se c'è. */
+  /** La penitenza, se un giorno tornano sulla ruota. */
   testo: string | null
-  /** Chi fa la penitenza o viene derubato; vuoto finché chi ha girato non sceglie. */
-  tocca_a: string | null
 }
-export type StatoRota = { libera: boolean; probabilita: number[]; punti: number; ruba: number; lire: number }
+export type StatoRota = { libera: boolean; max_premi: number }
+export type Spicchio = { id: number; tipo: 'gadget' | 'punti' | 'lire' | 'penitenza'; valore: number | null; serie: number | null }
+export type Serie = { id: number; nome: string; colore: string }
 
-/** Stesso ordine di private.rota_spicchi() nel database. */
-export const SPICCHI: Esito[] = ['gadget', 'penitenza', 'piu', 'gadget', 'penitenza', 'ruba', 'gadget', 'scarica', 'lire', 'gadget', 'penitenza', 'meno']
+const conSegno = (n: number) => `${n > 0 ? '+' : '-'}${Math.abs(n).toLocaleString('it-IT', { useGrouping: 'always' as never })}`
+export const etichettaSpicchio = (s: Spicchio, serie: Serie[], libera: boolean): string =>
+  s.tipo === 'gadget' ? (libera ? 'NIENTE' : serie.find((x) => x.id === s.serie)?.nome.toUpperCase() ?? 'GADGET')
+    : s.tipo === 'penitenza' ? 'PENITENZA'
+      : s.tipo === 'lire' ? `${conSegno(s.valore!)} £` : `${conSegno(s.valore!)} ${Math.abs(s.valore!) === 1 ? 'PUNTO' : 'PUNTI'}`
 
-export const etichettaSpicchio = (e: Esito, s: StatoRota, libera: boolean): string => ({
-  gadget: libera ? 'NIENTE' : 'GADGET', penitenza: 'PENITENZA', piu: `+${s.punti}`, meno: `-${s.punti}`,
-  scarica: 'SCARICABARILE', ruba: `RUBA ${s.ruba}`, lire: `${s.lire / 1000}.000 LIRE`, niente: 'NIENTE',
-})[e]
+/** I gadget si distribuiscono a distanza regolare tra gli altri, anche quando una serie finisce e gli spicchi calano. */
+export function disponi(spicchi: Spicchio[]): Spicchio[] {
+  const gadget = spicchi.filter((s) => s.tipo === 'gadget')
+  const altri = spicchi.filter((s) => s.tipo !== 'gadget')
+  if (!gadget.length) return altri
+  const fetta = altri.length / gadget.length
+  return gadget.flatMap((g, i) => [g, ...altri.slice(Math.round(i * fetta), Math.round((i + 1) * fetta))])
+}
 
 /**
  * vuota: nessuno di turno · tocca: si aspetta la leva di `turno` · gira: ruota in movimento, esito ancora segreto
- * scelta: chi ha girato deve scegliere la vittima · esito: si legge com'è andata
+ * esito: si legge com'è andata
  */
-export type FaseRota = 'vuota' | 'tocca' | 'gira' | 'scelta' | 'esito'
+export type FaseRota = 'vuota' | 'tocca' | 'gira' | 'esito'
 
 export function useRota() {
-  const [dati, ricarica] = useDiretta(['rota_stato', 'rota_turni', 'rota_giri'], async () => {
-    const [s, t, g] = await Promise.all([
+  const [dati, ricarica] = useDiretta(['rota_stato', 'rota_turni', 'rota_giri', 'rota_spicchi'], async () => {
+    const [s, t, g, p, z] = await Promise.all([
       supabase.from('rota_stato').select('*').eq('id', 1).maybeSingle(),
       supabase.from('rota_turni').select('*').order('id', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('rota_giri').select('*').eq('annullato', false).order('id', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('rota_spicchi').select('id, tipo, valore, serie').eq('attivo', true).order('id'),
+      supabase.from('gadget_serie').select('*').order('id'),
     ])
-    if (!s.data || t.error || g.error) return null
-    return { stato: s.data as StatoRota, turno: t.data as Turno | null, giro: g.data as Giro | null }
+    if (!s.data || t.error || g.error || !p.data || !z.data) return null
+    return { stato: s.data as StatoRota, turno: t.data as Turno | null, giro: g.data as Giro | null, spicchi: disponi(p.data as Spicchio[]), serie: z.data as Serie[] }
   }, 3_000)
   const ora = useAdesso(200)
   if (!dati) return null
   const { stato, turno, giro } = dati
   // Un turno nuovo manda via l'esito di quello prima.
   const vivo = giro && turno && giro.turno_id === turno.id ? giro : null
-  const fase: FaseRota = !vivo ? (turno?.aperto ? 'tocca' : 'vuota')
-    : ora < Date.parse(vivo.fermo_il) ? 'gira'
-      : !vivo.tocca_a && (vivo.esito === 'ruba' || vivo.esito === 'scarica') ? 'scelta' : 'esito'
+  const fase: FaseRota = !vivo ? (turno?.aperto ? 'tocca' : 'vuota') : ora < Date.parse(vivo.fermo_il) ? 'gira' : 'esito'
+  const ferma = fase === 'esito' && ora > Date.parse(vivo!.fermo_il) + 1_000
   return {
-    stato, turno, giro: vivo, fase, ricarica,
-    /** Vero quando chi è di turno può tirare la leva. */
-    puoGirare: (turno?.aperto ?? false) && (fase === 'tocca' || (fase === 'esito' && ora > Date.parse(vivo!.fermo_il) + 1_000)),
+    ...dati, giro: vivo, fase, ricarica,
+    /** Vero quando chi è di turno può tirare la leva, oppure andarsene. */
+    puoGirare: (turno?.aperto ?? false) && (fase === 'tocca' || ferma),
     /** In modalità libera la leva è di chi arriva prima. */
-    puoLibera: stato.libera && !turno?.aperto && (fase === 'vuota' || (fase === 'esito' && ora > Date.parse(vivo!.fermo_il) + 1_000)),
+    puoLibera: stato.libera && !turno?.aperto && (fase === 'vuota' || ferma),
   }
 }
 export type Rota = NonNullable<ReturnType<typeof useRota>>
@@ -87,14 +97,12 @@ export function useLeva(ricarica: () => void) {
 export function racconta(r: Rota, nome: (id: string | null) => string): { titolo: string; testo: string } {
   const g = r.giro!
   const chi = nome(g.profilo_id)
+  const n = Math.abs(g.valore ?? 0)
   switch (g.esito) {
-    case 'gadget': return { titolo: `${chi} vince!`, testo: 'Una pallina, da aprire sul telefono' }
+    case 'gadget': return { titolo: `${chi} vince!`, testo: `Una pallina ${r.serie.find((s) => s.id === g.serie)?.nome ?? ''}, da aprire sul telefono` }
+    case 'punti': return { titolo: `${conSegno(g.valore!)} ${n === 1 ? 'punto' : 'punti'}`, testo: g.valore === 3 ? `Il colpo grosso di ${chi}` : g.valore === -3 ? `Il colpo basso a ${chi}` : `Per ${chi}` }
+    case 'lire': return { titolo: `${conSegno(g.valore!)} lire`, testo: g.valore! > 0 ? `Per ${chi}, da spendere all'asta` : `Dalle tasche di ${chi}` }
     case 'penitenza': return { titolo: `Penitenza per ${chi}`, testo: g.testo ?? '' }
-    case 'scarica': return { titolo: g.tocca_a ? `Penitenza per ${nome(g.tocca_a)}` : `Scaricabarile: ${chi} sceglie chi la fa`, testo: g.testo ?? '' }
-    case 'ruba': return { titolo: g.tocca_a ? `${chi} ruba ${r.stato.ruba} punti a ${nome(g.tocca_a)}` : `${chi} può rubare ${r.stato.ruba} punti`, testo: g.tocca_a ? '' : 'Sta scegliendo la vittima' }
-    case 'piu': return { titolo: `+${r.stato.punti} punti`, testo: `Per ${chi}` }
-    case 'meno': return { titolo: `-${r.stato.punti} punti`, testo: `Per ${chi}` }
-    case 'lire': return { titolo: `${r.stato.lire / 1000}.000 lire`, testo: `Per ${chi}, da spendere all'asta` }
     case 'niente': return { titolo: 'Niente', testo: `${chi} torna a sedersi` }
   }
 }

@@ -1,9 +1,9 @@
--- Prova di Sacra Rota, asta, missioni e Squizz misto con dieci giocatori finti. Ogni "assert" che non torna ferma tutto.
+-- Prova di Ruota, asta, missioni e Squizz misto con dieci giocatori finti. Ogni "assert" che non torna ferma tutto.
 insert into auth.users select ('00000000-0000-0000-0000-00000000001' || g)::uuid from generate_series(0, 9) g;
 insert into public.profili (id, nome, slug, ruolo)
 select ('00000000-0000-0000-0000-00000000001' || g)::uuid, 'G' || g, case when g = 0 then 'mirko' else 'g' || g end, case when g = 0 then 'staff' else 'ospite' end from generate_series(0, 9) g;
-insert into public.gadget (id, nome, etichetta)
-select g, 'Gadget finto ' || g, 'Finto ' || g from generate_series(1, 18) g;
+insert into public.gadget (id, nome, etichetta, serie)
+select g, 'Gadget finto ' || g, 'Finto ' || g, 1 + g % 4 from generate_series(1, 18) g;
 insert into public.rota_penitenze (testo) select 'Penitenza finta numero ' || g from generate_series(1, 24) g;
 
 create function pg_temp.id(g int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-00000000001' || g)::uuid $$;
@@ -29,14 +29,15 @@ begin
     end loop;
     update public.squizz_round set scade_il = now() - interval '5 s' where id = r.id; perform public.squizz_avanza();
   end loop;
-  assert (select array_agg(pg_temp.punti(g, 'squizz') order by g) from generate_series(0, 7) g) = array[6,5,1,1,1,1,1,0], 'piazzamento: ' || (select array_agg(pg_temp.punti(g, 'squizz') order by g) from generate_series(0, 7) g)::text;
+  assert (select array_agg(pg_temp.punti(g, 'squizz') order by g) from generate_series(0, 7) g) = array[12,8,1,1,1,1,1,0], 'piazzamento: ' || (select array_agg(pg_temp.punti(g, 'squizz') order by g) from generate_series(0, 7) g)::text;
   perform pg_temp.sono(0);
   perform public.squizz_regia('annulla', '{"anno":1991,"posizione":1}');
   perform public.squizz_regia('annulla', '{"anno":1991,"posizione":2}');
   assert pg_temp.punti(0, 'squizz') = 0, 'annullo di tutto l''anno';
   perform public.squizz_regia('ripristina', '{"anno":1991,"posizione":2}');
-  assert pg_temp.punti(0, 'squizz') = 6, 'ripristino del piazzamento';
-  assert private.rota_prossimo(1991) is not null, 'prossimo alla Rota';
+  assert (select bool_and(categoria is not null) from public.squizz_round where stato = 'chiuso'), 'categorie';
+  assert pg_temp.punti(0, 'squizz') = 12, 'ripristino del piazzamento';
+  assert private.rota_prossimo(1991) is not null, 'prossimo alla Ruota';
 
   perform public.squizz_regia('ferma'); perform public.squizz_regia('misto', '{"quanti":3}');
   select count(*) into n from public.squizz_round;
@@ -73,37 +74,35 @@ begin
   assert not exists (select 1 from public.squizz_scorte() where anno = 1991), 'scorta finita';
 end $$;
 
--- ---------------------------------------------------------------- Sacra Rota
+-- ---------------------------------------------------------------- Ruota del Bucio de culo
 create function pg_temp.fermo() returns void language sql as $$ update public.rota_giri set fermo_il = fermo_il - interval '1 minute' $$;
 do $$
 declare g public.rota_giri; u uuid; n int; visti text[] := '{}';
 begin
   perform pg_temp.sono(3);
   assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira senza turno';
-  -- Dieci turni: tutti vincono una pallina entro tre giri.
+  assert (select count(*) = 24 and sum(valore) = 0 and count(*) filter (where valore = 3) = 1 and count(*) filter (where valore = -3) = 1 from public.rota_spicchi), 'spicchi in pari';
+  -- Dieci turni: si gira finché esce una pallina.
   for i in 0..9 loop
     perform pg_temp.sono(0);
     perform public.rota_regia('turno', jsonb_build_object('anno', 1991, 'profilo_id', pg_temp.id(i)));
     perform pg_temp.sono((i + 1) % 10);
     assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira chi non è di turno';
     perform pg_temp.sono(i);
-    for k in 1..3 loop
+    for k in 1..200 loop
       exit when not exists (select 1 from public.rota_turni where aperto);
       u := gen_random_uuid(); perform public.rota_gira(u); perform public.rota_gira(u);
       select * into g from public.rota_giri order by id desc limit 1;
       assert g.numero = k, 'leva doppia';
-      if k < 3 and g.esito <> 'gadget' then assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira mentre gira'; end if;
+      if g.esito <> 'gadget' then assert pg_temp.rifiuta('select public.rota_lascia()') and pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira o lascia mentre gira'; end if;
+      assert g.esito <> 'punti' or (select punti from public.punti where riferimento = 'giro:' || g.id) = g.valore, 'punti della ruota';
       perform pg_temp.fermo();
-      if g.esito in ('ruba', 'scarica') then
-        assert pg_temp.rifiuta(format('select public.rota_scegli(%s, %L)', g.id, pg_temp.id(i))), 'sceglie sé stesso';
-        perform public.rota_scegli(g.id, pg_temp.id((i + 1) % 10));
-      end if;
       visti := visti || g.esito;
     end loop;
-    assert (select count(*) from public.palline where profilo_id = pg_temp.id(i) and gioco = 'rota' and aperta_il is null) = 1, 'pallina del turno';
+    assert (select count(*) from public.palline where profilo_id = pg_temp.id(i) and gioco = 'rota' and aperta_il is null and serie is not null) = 1, 'pallina del turno';
   end loop;
+  assert (select min(lire) >= 0 from public.portafogli), 'portafoglio sotto zero';
   assert (select count(*) from public.palline where gioco = 'rota') = 10, 'dieci palline';
-  assert (select count(testo) = count(distinct testo) from public.rota_giri where testo is not null), 'penitenze ripetute';
   raise notice 'esiti: %', visti;
 
   -- Annullo: il gadget torna e il turno si riapre.
@@ -111,8 +110,12 @@ begin
   select * into g from public.rota_giri order by id desc limit 1;
   perform public.rota_regia('annulla', jsonb_build_object('giro', g.id));
   assert (select count(*) from public.palline where gioco = 'rota') = 9 and exists (select 1 from public.rota_turni where aperto), 'annullo';
-  perform public.rota_regia('gira'); perform pg_temp.fermo();
-  perform public.rota_regia('chiudi');
+  -- Si può lasciare senza aver mai girato, e chi è al massimo dei premi non gira più.
+  perform pg_temp.sono(9); perform public.rota_lascia();
+  assert (select not aperto and lasciato from public.rota_turni order by id desc limit 1), 'lascia';
+  perform pg_temp.sono(0); update public.rota_stato set max_premi = 1;
+  assert pg_temp.rifiuta(format('select public.rota_regia(''turno'', %L)', jsonb_build_object('profilo_id', pg_temp.id(2)))), 'massimo dei premi';
+  update public.rota_stato set max_premi = 3;
 
   -- Libera: niente gadget, un giro ogni cinque minuti a testa.
   perform public.rota_regia('libera', '{"attiva":true}');
@@ -122,7 +125,6 @@ begin
     perform pg_temp.sono(i); perform public.rota_gira(gen_random_uuid()); perform pg_temp.fermo();
     select * into g from public.rota_giri order by id desc limit 1;
     assert g.esito <> 'gadget', 'gadget in libera';
-    if g.esito in ('ruba', 'scarica') then perform public.rota_scegli(g.id, pg_temp.id((i + 1) % 10)); end if;
     assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'due giri di fila';
   end loop;
   assert (select count(*) from public.palline) = n, 'libera e gadget';
@@ -319,6 +321,24 @@ begin
   perform public.gacha_regia('sposta', jsonb_build_object('pallina', p.id, 'a', pg_temp.id(9))); perform public.gacha_regia('togli', jsonb_build_object('pallina', q.id));
   assert (select profilo_id from public.palline where id = p.id) = pg_temp.id(9) and (select count(*) from private.urna) = 1, 'sposta e togli';
 
+  -- Finisce una serie: via il suo spicchio e un gruppo, la distribuzione resta quella. Le palline di serie pescano solo lì.
+  delete from public.palline; perform private.rota_aggiorna();
+  assert (select count(*) from public.rota_spicchi where attivo) = 24, 'spicchi tutti dentro';
+  for i in 1..8 loop
+    select private.pallina_dai(pg_temp.id(1), 'x', 'x', 's' || i, now() - interval '1 s', 2::smallint) into n;
+    if i % 2 = 0 then perform pg_temp.sono(1); perform public.pallina_apri(n); end if;
+  end loop;
+  perform pg_temp.sono(0);
+  select private.palline_libere(2::smallint) into n;
+  for i in 1..n loop perform private.pallina_dai(pg_temp.id(1), 'x', 'x', 't' || i, now(), 2::smallint); end loop;
+  assert private.pallina_dai(pg_temp.id(1), 'x', 'x', 'u', now(), 2::smallint) is null, 'serie finita';
+  assert (select bool_and(gg.serie = 2) from public.palline pp join public.gadget gg on gg.id = pp.gadget_id), 'serie sbagliata';
+  for i in 1..60 loop assert (select g.serie <> 2 from private.pesca(null) x join public.gadget g on g.id = x.gadget_id), 'pesca un pezzo prenotato'; end loop;
+  perform private.rota_aggiorna();
+  assert (select array[count(*), count(*) filter (where tipo = 'gadget'), count(*) filter (where tipo = 'punti'), count(*) filter (where tipo = 'lire')] from public.rota_spicchi where attivo) = array[18, 3, 6, 9]::bigint[]
+    and not exists (select 1 from public.rota_spicchi where attivo and serie = 2), 'distribuzione dopo una serie finita';
+  delete from public.palline; perform private.rota_aggiorna();
+
   -- Il caso è davvero caso: su 3600 estrazioni ogni pezzo esce circa 100 volte.
   delete from public.palline;
   select array_agg(c) into visti from (select count(*)::int as c from generate_series(1, 3600) x cross join lateral
@@ -345,6 +365,8 @@ do $$ begin
   begin update public.gadget set copie = 9; assert false, 'gadget modificabile'; exception when insufficient_privilege then null; end;
   begin update public.palline set oro = true; assert false, 'palline modificabili'; exception when insufficient_privilege then null; end;
   begin perform private.pallina_dai((select auth.uid()), 'x', 'x', 'x'); assert false, 'pallina_dai chiamabile'; exception when insufficient_privilege then null; end;
+  assert (select count(*) from public.rota_spicchi) = 24, 'spicchi leggibili';
+  begin perform private.rota_aggiorna(); assert false, 'aggiorna chiamabile'; exception when insufficient_privilege then null; end;
   begin perform 1 from private.urna; assert false, 'urna leggibile'; exception when insufficient_privilege then null; end;
   assert (select count(*) from public.portafogli) >= 10, 'portafogli';
   insert into public.presenze (profilo_id, modulo) values ((select auth.uid()), 'rota') on conflict (profilo_id) do update set modulo = excluded.modulo;

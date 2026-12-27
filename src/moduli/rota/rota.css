@@ -1,4 +1,4 @@
-/* Aspetto provvisorio della Sacra Rota, in attesa dei wireframe. */
+/* Aspetto provvisorio della Ruota, in attesa dei wireframe. */
 .rota-tv { display: grid; grid-template-columns: auto 1fr; gap: 4vw; align-items: center; height: 100%; }
 .rota-tv .rota-ruota { height: 78vh; width: auto; }
 .rota-dice { display: grid; gap: 3vh; }

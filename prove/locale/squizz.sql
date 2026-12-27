@@ -38,7 +38,7 @@ begin
   perform pg_temp.scade(); r := pg_temp.ultimo();
   assert r.stato = 'chiuso' and r.giusta = g and r.soluzione = 'Quella giusta' and jsonb_array_length(r.esiti) = 4, 'chiusura';
   assert (select array_agg((e ->> 'punti')::int order by pos) from jsonb_array_elements(r.esiti) with ordinality x(e, pos)) = array[10, 9, 8, 0], 'punti domanda';
-  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[6, 5, 4, 1], 'piazzamento';
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz' and riferimento like 'anno:%') = array[10, 8, 6, 1], 'piazzamento';
   perform pg_temp.sono(5);
   assert public.squizz_rispondi(r.id, g) ? 'tardi', 'risposta fuori tempo accettata';
   perform public.squizz_avanza();
@@ -50,7 +50,7 @@ begin
 
   -- Ripensamento: stessi punti di prima. Poi si annulla di nuovo.
   perform public.squizz_regia('ripristina', '{"anno":1994,"posizione":1}');
-  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz') = array[6, 5, 4, 1]
+  assert (select array_agg(p.punti order by p.profilo_id) from public.punti p where gioco = 'squizz' and riferimento like 'anno:%') = array[10, 8, 6, 1]
     and (pg_temp.ultimo()).giusta = g, 'ripristino';
   perform public.squizz_regia('annulla', '{"anno":1994,"posizione":1}');
 

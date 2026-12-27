@@ -1,11 +1,14 @@
 import { useEffect, useRef } from 'react'
 import { adesso } from '../../comune/orologio'
 import { bip } from '../../tv/audio'
-import { SPICCHI, etichettaSpicchio, type Giro, type StatoRota } from './motore'
+import { etichettaSpicchio, type Giro, type Serie, type Spicchio } from './motore'
 
 const R = 500
-const ANGOLO = 360 / SPICCHI.length
-const COLORI: Record<string, string> = { gadget: '#e0b000', penitenza: '#b00020', piu: '#0a7a2f', meno: '#5a1080', scarica: '#0060b0', ruba: '#c05000', lire: '#007a7a' }
+// Colori forti e alternati, da ruota della TV: verde e azzurro si vince, rosso e viola si perde.
+const colore = (s: Spicchio, serie: Serie[], libera: boolean) => s.tipo === 'gadget' ? (libera ? '#444' : serie.find((x) => x.id === s.serie)?.colore ?? '#e0b000')
+  : s.tipo === 'lire' ? (s.valore! > 0 ? '#0a7a2f' : '#b00020') : s.tipo === 'punti' ? (s.valore! > 0 ? '#0060b0' : '#5a1080') : '#444'
+/** Scritta nera sulle serie chiare, bianca sul resto. */
+const scritta = (c: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r * 0.3 + g * 0.59 + b * 0.11 > 140 ? '#000' : '#fff' }
 
 const punto = (gradi: number, raggio: number) => {
   const a = ((gradi - 90) * Math.PI) / 180
@@ -15,7 +18,8 @@ const punto = (gradi: number, raggio: number) => {
 const scarto = (id: number) => { const x = Math.sin(id * 12.9898) * 43758.5453; return (x - Math.floor(x)) * 0.7 - 0.35 }
 
 /** La ruota si ferma esattamente a `fermo_il`: anche chi apre la pagina a metà giro la vede fermarsi con gli altri. */
-export function Ruota({ stato, libera, giro }: { stato: StatoRota; libera: boolean; giro: Giro | null }) {
+export function Ruota({ spicchi, serie, libera, giro }: { spicchi: Spicchio[]; serie: Serie[]; libera: boolean; giro: Giro | null }) {
+  const ANGOLO = 360 / spicchi.length
   const gruppo = useRef<SVGGElement>(null)
   const angolo = useRef(0)
   useEffect(() => {
@@ -24,7 +28,7 @@ export function Ruota({ stato, libera, giro }: { stato: StatoRota; libera: boole
       angolo.current = gradi
       gruppo.current?.setAttribute('transform', `rotate(${gradi} ${R} ${R})`)
     }
-    const arrivo0 = -((giro.spicchio - 0.5 + scarto(giro.id)) * ANGOLO)
+    const arrivo0 = -((spicchi.findIndex((s) => s.id === giro.spicchio) + 0.5 + scarto(giro.id)) * ANGOLO)
     const durata = Date.parse(giro.fermo_il) - 400 - adesso()
     if (durata < 500) return metti(arrivo0)
     const partenza = angolo.current
@@ -46,14 +50,14 @@ export function Ruota({ stato, libera, giro }: { stato: StatoRota; libera: boole
   }, [giro?.id])
 
   return (
-    <svg className="rota-ruota" viewBox={`-10 -50 ${2 * R + 20} ${2 * R + 60}`} role="img" aria-label="Sacra Rota">
+    <svg className="rota-ruota" viewBox={`-10 -50 ${2 * R + 20} ${2 * R + 60}`} role="img" aria-label="Ruota del Bucio de culo">
       <g ref={gruppo}>
-        {SPICCHI.map((e, i) => (
-          <g key={i}>
+        {spicchi.map((s, i) => (
+          <g key={s.id}>
             <path d={`M${R},${R} L${punto(i * ANGOLO, R)} A${R},${R} 0 0 1 ${punto((i + 1) * ANGOLO, R)} Z`}
-              fill={e === 'gadget' && libera ? '#444' : COLORI[e]} stroke="#000" strokeWidth="6" />
-            <text transform={`rotate(${(i + 0.5) * ANGOLO - 90} ${R} ${R}) translate(${R * 1.93} ${R})`} textAnchor="end" dominantBaseline="central" fill="#fff" fontSize="58">
-              {etichettaSpicchio(e, stato, libera)}
+              fill={colore(s, serie, libera)} stroke="#000" strokeWidth="5" />
+            <text transform={`rotate(${(i + 0.5) * ANGOLO - 90} ${R} ${R}) translate(${R * 1.93} ${R})`} textAnchor="end" dominantBaseline="central" fill={scritta(colore(s, serie, libera))} fontSize="44">
+              {etichettaSpicchio(s, serie, libera)}
             </text>
           </g>
         ))}

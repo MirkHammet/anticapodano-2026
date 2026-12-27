@@ -1,5 +1,5 @@
 import { useClassifica } from '../../comune/serata'
-import { lire, nomeAnno, nomePosizione, senzaPunti, soluzione, titoloTipo, useClassificaAnno, useImmagine, useSquizz } from './motore'
+import { lire, nomeAnno, nomePosizione, senzaPunti, soluzione, titoloTipo, useClassificaAnno, useImmagine, useMigliori, useSquizz } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
 import { Tempo } from './Tempo'
 import './squizz.css'
@@ -10,6 +10,7 @@ export default function Tv() {
   const { stato, round, fase, secondi, resta } = useSquizz(0)
   const persone = useClassifica()
   const anno = useClassificaAnno(stato?.anno ?? null, fase === 'fine')
+  const migliori = useMigliori(stato?.anno ?? null, fase === 'fine')
   const immagine = useImmagine(round)
   useAnnunciaEstratti()
   const { manca } = useEstratto(round, fase)
@@ -24,6 +25,7 @@ export default function Tv() {
       <ol className="righe sq-anno">
         {finale?.map((r, i) => <li key={r.p}><span className="verde">{i + 1}</span><span>{nome(r.p)}</span><span className="giallo">{senzaPunti(stato.anno) ? `${r.giuste} giuste` : r.punti}</span></li>)}
       </ol>
+      {migliori.map((m) => <p key={m.categoria} className="sq-migliore"><span className="ciano">{m.categoria}:</span> {nome(m.p)} <span className="giallo">+{m.punti}</span></p>)}
     </section>
   )
   if (!round || fase === 'fermo') return <p className="sq-messaggio">SQUIZZ {nomeAnno(stato.anno)}<br />Telefoni in mano</p>

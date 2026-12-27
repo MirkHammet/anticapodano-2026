@@ -1,4 +1,4 @@
-// Sacra Rota, asta, missioni e regia in locale: TV, tablet e quattro telefoni.
+// Ruota, asta, missioni e regia in locale: TV, tablet e quattro telefoni.
 import { apri, esito, fine, foto, leggi, rpc, scheda, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
@@ -9,14 +9,14 @@ const largo = (p) => p.evaluate(() => document.documentElement.scrollWidth <= in
 await foto(regia, 'regia-serata')
 
 // ---------- Rota
-await scheda(regia, 'Sacra Rota')
+await scheda(regia, 'Bucio de culo')
 await regia.locator('main').getByRole('button', { name: 'P1' }).click()
-await tel[0].getByText('Tocca a te.').waitFor({ timeout: 10000 })
+await tel[0].getByText('Tocca a te').waitFor({ timeout: 10000 })
 await tv.getByText('Tocca a P1').waitFor({ timeout: 10000 })
 esito('gli altri non hanno la leva', !(await tasto(tel[1], 'Oppure tocca qui').isVisible()))
 await foto(tel[0], 'rota-leva')
 let vinto = false
-for (let giro = 1; giro <= 3 && !vinto; giro++) {
+for (let giro = 1; giro <= 2 && !vinto; giro++) {
   if (giro === 1) {
     // La prima volta la leva si trascina davvero.
     const b = await tel[0].locator('.rota-pomello').boundingBox()
@@ -27,14 +27,17 @@ for (let giro = 1; giro <= 3 && !vinto; giro++) {
   await tv.getByText('Gira P1').waitFor({ state: 'detached', timeout: 15000 })
   const [g] = await leggi('rota_giri?order=id.desc&limit=1')
   esito(`giro ${giro}`, g.numero === giro, g.esito)
-  if (g.esito === 'ruba' || g.esito === 'scarica') {
-    await tasto(tel[0], 'P2').click({ timeout: 8000 })
-    await tv.getByText(g.esito === 'ruba' ? 'a P2' : 'Penitenza per P2').waitFor({ timeout: 8000 })
-  }
   vinto = g.esito === 'gadget'
 }
 await foto(tv, 'rota-esito'); await foto(tel[0], 'rota-esito-telefono'); await foto(regia, 'regia-rota')
-esito('entro tre giri il gadget arriva', vinto && await tv.getByText('P1 vince!').isVisible())
+if (vinto) await tv.getByText('P1 vince!').waitFor({ timeout: 8000 })
+else {
+  await tasto(tel[0], 'Mi fermo qui').click({ timeout: 8000 }); await tv.getByText('P1 si ritira').waitFor({ timeout: 8000 })
+  await rpc('gacha_regia', { azione: 'dai', valori: { chi: ['00000000-0000-0000-0000-000000000001'], richiesta: 'prova' } })
+}
+await regia.locator('main').getByRole('button', { name: 'P3' }).click()
+await tasto(tel[2], 'Passo, non gioco').click({ timeout: 10000 }); await tv.getByText('P3 si ritira').waitFor({ timeout: 8000 })
+esito('si vince o ci si ritira, anche senza girare', !(await leggi('rota_turni?order=id.desc&limit=1'))[0].aperto)
 
 // ---------- Palline
 await tasto(tel[0], 'Hai una pallina da aprire').click({ timeout: 15000 })
@@ -151,7 +154,7 @@ await foto(mini, 'mini-regia')
 await tv.locator('.classifica-tv tbody tr').nth(5).waitFor({ timeout: 10000 })
 esito('mini regia: musica e modulo', (await leggi('musica_stato'))[0].modo === 'ferma' && (await leggi('serata'))[0].modulo === 'classifica')
 esito('niente scorrimento laterale', (await Promise.all([regia, mini, ...tel].map(largo))).every(Boolean))
-for (const [n, titolo] of ['MISSIONI SEGRETE', 'SACRA ROTA E LIRE', 'GADGET', 'PRIMATI', 'CLASSIFICA'].entries()) {
+for (const [n, titolo] of ['MISSIONI SEGRETE', 'BUCIO DE CULO E LIRE', 'GADGET', 'PRIMATI', 'CLASSIFICA'].entries()) {
   await tv.locator('.classifica-tv h2', { hasText: titolo }).waitFor({ timeout: 45000 }); await foto(tv, `classifica-${n}`)
 }
 esito('classifica in TV a pagine', !(await tv.getByText('HOUSTON').count()))
