@@ -7,6 +7,7 @@ import sipario from '../../comune/ps1/scene/sipario.webp'
 import { bip } from '../../tv/audio'
 import { MACCHINA_MS, Macchina } from './Macchina'
 import { Palla } from './Palla'
+import { useModello } from './modelli'
 import { Pezzo } from './Pezzo'
 import { FOIL_MS, chiaveImmagine, useGadget, useImmagini, type Pallina } from './motore'
 import './gadget.css'
@@ -36,6 +37,8 @@ export function GachaUscito({ ferma }: { ferma: boolean }) {
   const id = prossima?.id
   const foil = !!prossima?.oro
   const immagini = useImmagini()
+  // Il modello 3D si scarica mentre la macchina gira.
+  useModello(prossima?.gadget_id)
   useEffect(() => {
     if (!id) return
     const tempi = [

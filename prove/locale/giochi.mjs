@@ -8,6 +8,17 @@ const tel = await Promise.all([1, 2, 3, 4].map((n) => apri('', n, { width: 375, 
 const largo = (p) => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)
 await foto(regia, 'regia-serata')
 
+// Modelli 3D finti: un tetraedro e una basetta, nel formato di scena3d.js.
+const finto = () => {
+  const [v, t] = [[[-8, -8, 2], [8, -8, 2], [0, 8, 2], [0, 0, 30]], [[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]]]
+  const b = Buffer.alloc(16 + 8 * 6 + 8 * 6)
+  ;[4, 4, 4, 4].forEach((n, i) => b.writeUInt32LE(n, i * 4))
+  ;[...v, ...v.map(([x, y, z]) => [x * 1.4, y * 1.4, z / 15])].flat().forEach((n, i) => b.writeInt16LE(Math.round(n * 400), 16 + i * 2))
+  ;[...t, ...t].flat().forEach((n, i) => b.writeUInt16LE(n, 64 + i * 2))
+  return b.toString('base64')
+}
+await Promise.all((await leggi('gadget?select=id')).map((g) => rpc('gacha_modello', { gadget: g.id, colore: '#40a0ff', modello: finto() })))
+
 // ---------- Rota
 await scheda(regia, 'Ruota')
 await regia.locator('main').getByRole('button', { name: 'P1' }).click()
@@ -54,6 +65,8 @@ esito('la macchina parte a tutto schermo anche durante la Ruota', await tv.locat
 await foto(tv, 'macchina-tv')
 await tv.locator('.ga-striscia .giallo').waitFor({ timeout: 8000 })
 esito('il gacha si svela solo all\'apertura', suspenseTel && suspenseTv)
+await tv.locator('.ga-mostra canvas.ga-3d').waitFor({ timeout: 6000 })
+esito('il pezzo gira in 3D', true)
 await foto(tv, 'gadget-tv')
 await scheda(regia, 'Gacha')
 const premi = regia.locator('main')
@@ -113,6 +126,12 @@ await tv.getByText('AGGIUDICATO!').waitFor({ timeout: 4000 })
 await tel[2].getByText('Va a te').waitFor({ timeout: 8000 })
 const [comprato] = await leggi('palline?gioco=eq.asta')
 esito('e uno, e due, aggiudicato: il pezzo va in coda', !!comprato && !comprato.consegnata_il)
+await tv.getByText('si porta a casa').waitFor({ timeout: 8000 }); await foto(tv, 'asta-preso')
+await rpc('gacha_regia', { azione: 'consegna', valori: { ids: [comprato.id] } })
+await tv.locator('.ga-macchina').waitFor({ timeout: 12000 }); await tv.getByText('P3 ritira il suo acquisto:').waitFor({ timeout: 9000 })
+await tv.locator('.ga-mostra canvas.ga-3d').waitFor({ timeout: 6000 }); await foto(tv, 'asta-consegna')
+await tv.locator('.ga-macchina').waitFor({ state: 'detached', timeout: 20000 }); await tv.locator('.asta-pezzo canvas.ga-3d').waitFor({ timeout: 3000 })
+esito('alla consegna la macchina parte anche per l\'asta, poi torna il pezzo', true)
 
 // ---------- Missioni
 await scheda(regia, 'Missioni')
@@ -130,9 +149,9 @@ esito('la regia non vede testi segreti', !/Testo segreto|Titolo finto/.test(awai
 await tasto(tel[1], 'Sì, confermo').click()
 await tv.getByText('Missione svelata').waitFor({ timeout: 10000 })
 await foto(tv, 'missioni-svelata')
-// In coda ci sono il lotto venduto e la prima missione riuscita: la TV avvisa, la regia consegna dalla striscia.
+// In coda c'è la prima missione riuscita: la TV avvisa, la regia consegna dalla striscia.
 await tv.locator('.coda-gacha', { hasText: 'Gacha vinto da' }).waitFor({ timeout: 15000 })
-for (const chi of ['P3', 'P1']) {
+for (const chi of ['P1']) {
   const striscia = regia.locator('.regia-coda', { hasText: `Gacha da consegnare a ${chi}` })
   await striscia.waitFor({ timeout: 10000 }); await striscia.getByRole('button', { name: 'Consegna' }).click()
 }
