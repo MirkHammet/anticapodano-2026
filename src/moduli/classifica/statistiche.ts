@@ -118,11 +118,11 @@ export function useStatistiche(): Riga[] | null {
     const [p, pt, r, g, l, w, z] = await Promise.all([
       supabase.from('profili').select('id, nome'),
       supabase.from('punti').select('profilo_id, punti, gioco, motivo, creato_il'),
-      supabase.from('squizz_round').select('tipo, soluzione, esiti').eq('stato', 'chiuso').not('anno', 'in', '(1,1989)').order('id'),
+      supabase.from('squizz_round').select('tipo, soluzione, esiti').eq('stato', 'chiuso').not('anno', 'in', '(1,1989)').neq('tipo', 'videogioco').order('id'),
       supabase.from('rota_giri').select('profilo_id, esito, valore').eq('annullato', false).lt('fermo_il', new Date(adesso()).toISOString()),
       supabase.from('asta_lotti').select('offerte').neq('stato', 'annullato'),
       supabase.from('portafogli').select('profilo_id, lire'),
-      supabase.from('palline').select('profilo_id, gadget_id, oro').not('aperta_il', 'is', null).neq('gioco', 'antinatale'),
+      supabase.from('palline').select('profilo_id, gadget_id, oro').not('aperta_il', 'is', null).not('consegnata_il', 'is', null).neq('gioco', 'antinatale'),
     ])
     if (!p.data || !pt.data || !r.data || !g.data || !l.data || !w.data || !z.data) return null
     return calcola({

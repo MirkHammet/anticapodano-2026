@@ -45,7 +45,7 @@ export default function Ospite() {
   )
   return (
     <Finestra className="sq-telefono" avviso icona={iconaRound(round)}
-      titolo={<><span>{titoloRound(round)} - </span><span>{round.posizione > 30 && round.anno > 1 ? `extra ${round.posizione - 30}` : round.posizione}</span></>}
+      titolo={<><span>{titoloRound(round)} - </span><span>{round.posizione > 30 && round.anno > 1 ? `extra ${round.posizione - (round.posizione > 60 ? 60 : 30)}` : round.posizione}</span></>}
       stato={[chiusa ? 'Guarda la TV, poi si riparte' : <span key="p" className="sq-piede" role="status">{piede}</span>]}>
       {!chiusa && <div className={prezzoAperto ? 'sq-prezzo-aperto' : ''}><Cruscotto risposte={round.risposto.length} secondi={fase === 'pronti' ? stato.tempo_s : secondi} fase={fase} alto={40} /></div>}
       {!chiusa && <Blocchi className="sq-tempo" resta={fase === 'pronti' ? 1 : resta} quanti={20} poco={fase === 'rispondi' && secondi <= 5} />}
@@ -54,7 +54,7 @@ export default function Ospite() {
           <Icona nome={`faccina_${esito?.ok || (esito && esito.punti > 0) ? 'cool' : 'ko'}`} lato={78} />
           <div>
             <b>{esito ? (esito.ok ? 'Giusta!' : prezzo ? (esito.punti > 0 ? 'Ci sei andato vicino' : 'Lontanuccio.') : 'Sbagliata.') : mia?.esito === 'tardi' ? 'Arrivata tardi' : 'Nessuna risposta'}</b>
-            <p>{!senzaPunti(round.anno) && esito && esito.punti > 0 ? `+${esito.punti} punti nello Squizz` : senzaPunti(round.anno) ? 'Tanto qui si gioca senza punti' : 'Niente punti stavolta'}</p>
+            <p>{!senzaPunti(round.anno) && esito && esito.punti > 0 ? `+${esito.punti} punti nello Squizz` : senzaPunti(round.anno) || round.tipo === 'videogioco' ? 'Tanto qui si gioca senza punti' : 'Niente punti stavolta'}</p>
           </div>
         </div>
       )}

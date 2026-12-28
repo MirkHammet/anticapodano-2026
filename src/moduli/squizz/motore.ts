@@ -26,8 +26,9 @@ export type Round = {
   soluzione: string | null
   esiti: Esito[] | null
 }
+export type Categoria = 'cultura' | 'prezzi' | 'hit' | 'cartoni' | 'videogiochi'
 export type Stato = {
-  /** 0 = misto, domande a caso da tutti gli anni; 1 = colonne sonore dei videogiochi. */
+  /** 0 = fuori serie, domande avanzate da tutti gli anni; 1 = colonne sonore dei videogiochi. */
   anno: number | null
   attivo: boolean
   quante: number
@@ -35,8 +36,10 @@ export type Stato = {
   pausa_s: number
   prossimo_il: string | null
   brani_pronti: boolean
-  /** Domande fuori serie che restano (brani extra, misto o videogiochi); null = serie normale dell'anno. */
+  /** Domande fuori serie che restano; null = serie normale dell'anno. */
   extra: number | null
+  /** Fuori serie: le categorie scelte in regia; null = serie dell'anno. */
+  categorie: Categoria[] | null
 }
 
 /**
@@ -277,7 +280,7 @@ export function contanti(valore: number, anno: number): [taglio: number, quanti:
 }
 /** L'anno zero e i videogiochi si giocano senza punti. */
 export const senzaPunti = (anno: number | null) => anno === 1989 || anno === 1
-/** I brani di scorta di un anno stanno dalla posizione 31 in su. */
-export const nomePosizione = (n: number, anno?: number) => (n > 30 && !(anno !== undefined && anno < 1989) ? `Brano extra ${n - 30}` : `Domanda ${n}`)
-export const nomeAnno = (anno: number | null) => (anno === 0 ? 'MISTO' : anno === 1 ? 'VIDEOGIOCHI' : String(anno ?? ''))
+/** Dentro un anno: brani di scorta dalla posizione 31, domande fuori serie dalla 61. */
+export const nomePosizione = (n: number, anno?: number) => (n > 30 && !(anno !== undefined && anno < 1989) ? n > 60 ? `Domanda extra ${n - 60}` : `Brano extra ${n - 30}` : `Domanda ${n}`)
+export const nomeAnno = (anno: number | null) => (anno === 0 ? 'FUORI SERIE' : anno === 1 ? 'VIDEOGIOCHI' : String(anno ?? ''))
 export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?', videogioco: 'CHE VIDEOGIOCO È?' } as const

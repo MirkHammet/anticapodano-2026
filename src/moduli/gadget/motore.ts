@@ -12,6 +12,8 @@ export type Gadget = { id: number; nome: string; etichetta: string; copie: numbe
 export type Pallina = {
   id: number; profilo_id: string; gioco: string; motivo: string
   gadget_id: number | null; oro: boolean | null; vinta_il: string; aperta_il: string | null
+  /** Vuota = in coda: vinta, ma la regia non l'ha ancora consegnata. */
+  consegnata_il: string | null
 }
 export type Scambio = { id: number; da: string; a: string; da_pallina: number; a_pallina: number }
 export type Casella = { gadget: Gadget; normali: number; oro: number; antinatale: boolean }
@@ -20,7 +22,7 @@ export function useGadget() {
   const [dati, ricarica] = useDiretta(['gadget', 'palline', 'scambi'], async () => {
     const [g, p, s] = await Promise.all([
       supabase.from('gadget').select('id, nome, etichetta, copie, copie_oro').order('id'),
-      supabase.from('palline').select('id, profilo_id, gioco, motivo, gadget_id, oro, vinta_il, aperta_il').order('id'),
+      supabase.from('palline').select('id, profilo_id, gioco, motivo, gadget_id, oro, vinta_il, aperta_il, consegnata_il').order('id'),
       supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'proposto').order('id'),
     ])
     if (!g.data || !p.data || !s.data) return null
@@ -29,13 +31,14 @@ export function useGadget() {
   const ora = useAdesso(1_000)
   if (!dati) return null
   // Una pallina della Ruota esiste già mentre la ruota gira: si vede solo quando si ferma.
-  const palline = dati.palline.filter((p) => Date.parse(p.vinta_il) <= ora)
+  const vinte = dati.palline.filter((p) => Date.parse(p.vinta_il) <= ora)
+  const palline = vinte.filter((p) => p.consegnata_il)
   const pezzo = (id: number | null | undefined): string => {
     const p = palline.find((x) => x.id === id)
     const g = dati.gadget.find((x) => x.id === p?.gadget_id)
     return g ? `${g.etichetta}${p!.oro ? ' FOIL' : ''}` : 'Gacha chiuso'
   }
-  return { ...dati, palline, pezzo, ricarica }
+  return { ...dati, palline, /** Vinti e non ancora consegnati, dal più vecchio. */ coda: vinte.filter((p) => !p.consegnata_il), pezzo, ricarica }
 }
 export type Gacha = NonNullable<ReturnType<typeof useGadget>>
 
@@ -53,6 +56,7 @@ export function useMieiGadget() {
   const mie = g.palline.filter((p) => p.profilo_id === profilo.id)
   return {
     g, io: profilo.id, mie,
+    inCoda: g.coda.filter((p) => p.profilo_id === profilo.id).length,
     chiuse: mie.filter((p) => !p.aperta_il),
     aperte: mie.filter((p) => p.aperta_il),
     ricevute: g.scambi.filter((s) => s.a === profilo.id),
