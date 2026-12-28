@@ -33,7 +33,7 @@ async function apri(pagina, codice, nome, viewport, lenta) {
   return p
 }
 const tasto = (p, name, exact = false) => p.getByRole('button', { name, exact })
-const scheda = (nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
+const scheda = (nome) => regia.locator('.regia-schede, .regia-barra').getByRole('button', { name: nome }).first().click()
 const manda = async (modulo) => { await tasto(regia, /^In onda/).click(); await regia.getByRole('menuitem', { name: modulo }).click() }
 const numero = (p, n) => p.locator('.sq-telefono h2 span:last-child', { hasText: new RegExp(`^${n}$`) })
 

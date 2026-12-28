@@ -1,24 +1,22 @@
-import { useDiretta } from '../comune/diretta'
-import { adesso } from '../comune/orologio'
+import { creaFonte, useFonte } from '../comune/diretta'
+import { useAdesso } from '../comune/orologio'
 import { supabase } from '../comune/supabase'
+
+const giochi = creaFonte(['squizz_stato', 'asta_lotti', 'rota_giri'], async () => {
+  const [s, a, r] = await Promise.all([
+    supabase.from('squizz_stato').select('attivo').eq('id', 1).maybeSingle(),
+    supabase.from('asta_lotti').select('id').eq('stato', 'aperto').limit(1),
+    supabase.from('rota_giri').select('fermo_il').eq('annullato', false).order('id', { ascending: false }).limit(1),
+  ])
+  return s.data && a.data && r.data && { squizz: !!s.data.attivo, asta: a.data.length > 0, ferma_il: r.data[0] ? Date.parse(r.data[0].fermo_il) : 0 }
+}, { ogniMs: 2_000 })
 
 /** Vero mentre la TV mostra qualcosa che non si copre: una domanda, un lotto aperto, la ruota che gira, un voto, le pagine di un anno. */
 export function useOccupata(modulo: string): boolean {
-  const [stato] = useDiretta(['squizz_stato', 'asta_lotti', 'rota_giri'], async () => {
-    if (modulo === 'squizz') {
-      const { data } = await supabase.from('squizz_stato').select('attivo').eq('id', 1).maybeSingle()
-      return data && { modulo, si: !!data.attivo }
-    }
-    if (modulo === 'asta') {
-      const { data } = await supabase.from('asta_lotti').select('id').eq('stato', 'aperto').limit(1)
-      return data && { modulo, si: data.length > 0 }
-    }
-    if (modulo === 'rota') {
-      const { data } = await supabase.from('rota_giri').select('id').gt('fermo_il', new Date(adesso() - 4_000).toISOString()).limit(1)
-      return data && { modulo, si: data.length > 0 }
-    }
-    return { modulo, si: modulo === 'icone' || modulo === 'anni' }
-  }, 2_000)
+  const [g] = useFonte(giochi)
+  const ora = useAdesso(500)
+  if (modulo === 'icone' || modulo === 'anni') return true
+  if (!['squizz', 'asta', 'rota'].includes(modulo)) return false
   // Finché non si sa, meglio non coprire.
-  return stato?.modulo !== modulo || stato.si
+  return !g || (modulo === 'squizz' ? g.squizz : modulo === 'asta' ? g.asta : ora < g.ferma_il + 4_000)
 }

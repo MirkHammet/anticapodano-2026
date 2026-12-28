@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { useDiretta } from '../../comune/diretta'
+import { creaFonte, useFonte } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 import { useSessione } from '../../comune/sessione'
 
@@ -18,27 +18,30 @@ export type Pallina = {
 export type Scambio = { id: number; da: string; a: string; da_pallina: number; a_pallina: number }
 export type Casella = { gadget: Gadget; normali: number; oro: number; antinatale: boolean }
 
+/** I modelli in palio. */
+export const catalogo = creaFonte(['gadget'], async () =>
+  (await supabase.from('gadget').select('id, nome, etichetta, copie, copie_oro').order('id')).data as Gadget[] | null, { ogniMs: 20_000 })
+const vincite = creaFonte(['palline'], async () =>
+  (await supabase.from('palline').select('id, profilo_id, gioco, motivo, gadget_id, oro, vinta_il, aperta_il, consegnata_il').order('id')).data as Pallina[] | null, { ogniMs: 6_000 })
+const proposte = creaFonte(['scambi'], async () =>
+  (await supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'proposto').order('id')).data as Scambio[] | null, { ogniMs: 10_000 })
+const ricarica = () => { vincite.ricarica(); proposte.ricarica() }
+
 export function useGadget() {
-  const [dati, ricarica] = useDiretta(['gadget', 'palline', 'scambi'], async () => {
-    const [g, p, s] = await Promise.all([
-      supabase.from('gadget').select('id, nome, etichetta, copie, copie_oro').order('id'),
-      supabase.from('palline').select('id, profilo_id, gioco, motivo, gadget_id, oro, vinta_il, aperta_il, consegnata_il').order('id'),
-      supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'proposto').order('id'),
-    ])
-    if (!g.data || !p.data || !s.data) return null
-    return { gadget: g.data as Gadget[], palline: p.data as Pallina[], scambi: s.data as Scambio[] }
-  }, 8_000)
+  const [gadget] = useFonte(catalogo)
+  const [tutte] = useFonte(vincite)
+  const [scambi] = useFonte(proposte)
   const ora = useAdesso(1_000)
-  if (!dati) return null
+  if (!gadget || !tutte || !scambi) return null
   // Una pallina della Ruota esiste già mentre la ruota gira: si vede solo quando si ferma.
-  const vinte = dati.palline.filter((p) => Date.parse(p.vinta_il) <= ora)
+  const vinte = tutte.filter((p) => Date.parse(p.vinta_il) <= ora)
   const palline = vinte.filter((p) => p.consegnata_il)
   const pezzo = (id: number | null | undefined): string => {
     const p = palline.find((x) => x.id === id)
-    const g = dati.gadget.find((x) => x.id === p?.gadget_id)
+    const g = gadget.find((x) => x.id === p?.gadget_id)
     return g ? `${g.etichetta}${p!.oro ? ' FOIL' : ''}` : 'Gacha chiuso'
   }
-  return { ...dati, palline, /** Vinti e non ancora consegnati, dal più vecchio. */ coda: vinte.filter((p) => !p.consegnata_il), pezzo, ricarica }
+  return { gadget, scambi, palline, /** Vinti e non ancora consegnati, dal più vecchio. */ coda: vinte.filter((p) => !p.consegnata_il), pezzo, ricarica }
 }
 export type Gacha = NonNullable<ReturnType<typeof useGadget>>
 

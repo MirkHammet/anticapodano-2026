@@ -1,5 +1,5 @@
-import { supabase } from '../comune/supabase'
-import { useDiretta } from '../comune/diretta'
+import { useFonte } from '../comune/diretta'
+import { portafogli } from '../comune/portafogli'
 import { useClassifica } from '../comune/serata'
 import { migliaia } from '../moduli/squizz/motore'
 
@@ -7,11 +7,7 @@ import { migliaia } from '../moduli/squizz/motore'
 export function useConto(chi: string | undefined) {
   const classifica = useClassifica()
   const riga = classifica?.find((r) => r.profilo_id === chi)
-  const [lire] = useDiretta(['lire', 'punti'], async () => {
-    if (!chi) return null
-    const { data } = await supabase.from('portafogli').select('lire').eq('profilo_id', chi).maybeSingle()
-    return data ? (data.lire as number) : null
-  }, 10_000)
+  const lire = useFonte(portafogli)[0]?.find((p) => p.profilo_id === chi)?.lire ?? null
   return {
     quanti: classifica?.length,
     punti: riga ? riga.totale : null,

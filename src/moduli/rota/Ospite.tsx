@@ -16,13 +16,15 @@ export default function Ospite() {
   const { profilo } = useSessione()
   const leva = useLeva(r?.ricarica ?? (() => undefined))
   const [errore, setErrore] = useState<string | null>(null)
+  // Dopo un giro si legge l'esito; con "Giro ancora" torna la leva, e il giro parte solo tirandola.
+  const [riprovo, setRiprovo] = useState<number | null>(null)
   if (!r || !profilo) return <section className="ps1 ps1-telefono rota-telefono"><p>Attendere, prego...</p></section>
   const { fase, turno, giro, stato } = r
   const mioTurno = turno?.aperto && turno.profilo_id === profilo.id
   const mioGiro = giro?.profilo_id === profilo.id
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null
   const possoTirare = (mioTurno && r.puoGirare) || r.puoLibera
-  const ancora = mioTurno && giro
+  const ancora = mioTurno && giro && riprovo !== giro.id
   const male = (giro?.valore ?? 0) < 0 || giro?.esito === 'niente'
   const vinto = com && giro!.esito === 'gadget'
 
@@ -34,7 +36,7 @@ export default function Ospite() {
           : com ? <div className="rota-scena"><Tabellone key={giro!.id} righe={[esitoCorto(giro!)]} tinta={male ? '#c00820' : '#0a6a2a'} /></div>
             : <div className="rota-scena"><Ruota spicchi={r.spicchi} serie={r.serie} libera={giro ? turno!.libera : stato.libera} giro={giro} /></div>}
       {fase === 'gira' && <Riquadro><Cromo>{mioGiro ? 'Gira! Guarda la TV' : `Gira ${nome(giro!.profilo_id)}`}</Cromo></Riquadro>}
-      {com && !r.puoLibera && <Riquadro tinta={male ? 'rosso' : 'blu'}><Cromo>{vinto && mioGiro ? 'Hai vinto un gacha!' : com.titolo}</Cromo><p>{com.testo}</p></Riquadro>}
+      {com && !r.puoLibera && !(possoTirare && !ancora) && <Riquadro tinta={male ? 'rosso' : 'blu'}><Cromo>{vinto && mioGiro ? 'Hai vinto un gacha!' : com.titolo}</Cromo><p>{com.testo}</p></Riquadro>}
       {possoTirare && !ancora && (
         <Riquadro>
           <Cromo>{mioTurno ? 'Tocca a te!' : 'Ruota libera'}</Cromo>
@@ -45,7 +47,7 @@ export default function Ospite() {
       {fase === 'vuota' && !stato.libera && <Riquadro><p>{turno?.lasciato ? `${nome(turno.profilo_id)} si ritira` : 'Nessuno di turno. Per ora.'}</p></Riquadro>}
       {possoTirare && (
         <div className="rota-tasti">
-          <button className="rosso grande" disabled={leva.invio} onClick={() => leva.tira(0.5)}>{ancora ? 'Giro ancora' : 'Tira la leva'}</button>
+          <button className="rosso grande" disabled={leva.invio} onClick={() => (ancora ? setRiprovo(giro.id) : leva.tira(0.5))}>{ancora ? 'Giro ancora' : 'Tira la leva'}</button>
           {mioTurno && <button disabled={leva.invio} onClick={async () => { setErrore(await chiama('rota_lascia')); r.ricarica() }}>{giro ? 'Mi fermo qui' : 'Passo, non gioco'}</button>}
         </div>
       )}

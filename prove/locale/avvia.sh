@@ -1,8 +1,10 @@
 #!/bin/bash
 # Prova di tutti i giochi in locale, con materiale finto: motori SQL, poi TV, regia e telefoni veri nel browser.
-# Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi|prova]   (dopo npm run build)
+# Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi|prova|catena]   (dopo npm run build)
 # schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). prova = modalità test, anni in TV e icone (circa 90 s).
+# catena = un anno intero che va avanti da solo (circa 100 s).
 # avatar = dalla foto all'avatar fatto dalla TV: serve anche VOLTO=/percorso/foto.jpg.
+# DIRETTA=si imita anche Realtime: con e senza devono passare entrambe. In fondo a ogni prova ci sono le richieste al minuto.
 # Senza argomento, tutti insieme tranne avatar.
 # Non tocca il database vero. PostgREST: https://github.com/PostgREST/postgrest/releases
 set -euo pipefail
@@ -23,14 +25,16 @@ echo 'ok   motore dello Squizz'
 q "$DB" -f prove/locale/giochi.sql >/dev/null
 echo 'ok   motori di Ruota, asta e missioni'
 q "$DB" -f prove/locale/finto-materiale.sql
+if [ -n "${DIRETTA:-}" ]; then q "$DB" -f prove/locale/finta-diretta.sql; fi
 export SEGRETO="$(head -c 32 /dev/urandom | base64)"
 node_modules/.bin/vite preview --port 4173 --strictPort >/dev/null 2>&1 &
 FERMA="$!"
 trap 'kill $FERMA 2>/dev/null || true' EXIT
+for _ in $(seq 60); do curl -s -o /dev/null localhost:4173 && break; sleep 0.5; done
 # Le due prove vanno insieme, ognuna sulla sua copia del database.
 porta=3111
 declare -A prove
-for prova in ${1:-schermi giochi prova}; do
+for prova in ${1:-schermi giochi prova catena}; do
   q "$PG/postgres" -c "drop database if exists prova_$prova" -c "create database prova_$prova template prova_squizz"
   PGRST_DB_URI="$PG/prova_$prova" PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$SEGRETO" PGRST_SERVER_PORT=$porta "$POSTGREST" >/dev/null 2>&1 &
   FERMA="$FERMA $!"

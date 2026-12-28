@@ -21,6 +21,7 @@ export default function Regia() {
   const persone = useClassifica()
   const [scelto, setScelto] = useState<number | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
+  const [correggo, setCorreggo] = useState(false)
   // Solo numeri: di ogni domanda uscita si leggono anno, posizione e se è annullata.
   const [uscite, ricarica] = useDiretta(['squizz_round'], async () => {
     const [r, s] = await Promise.all([
@@ -28,7 +29,7 @@ export default function Regia() {
       supabase.rpc('squizz_scorte'),
     ])
     return r.data && s.data ? { fatte: r.data as { anno: number; posizione: number; stato: string }[], scorte: s.data as Scorta[] } : null
-  }, 5_000)
+  }, 5_000, { raccogliMs: 700 })
   // Si parte dall'anno in gioco o da quello della serata; poi comanda chi tocca.
   const proposto = stato?.attivo ? stato.anno : serata?.anno ?? stato?.anno ?? null
   const anno = scelto ?? proposto
@@ -54,10 +55,12 @@ export default function Regia() {
       <Scelta nome="Pausa" valori={[5, 7, 10, 15]} attuale={stato.pausa_s} fai={(v) => comanda('tempi', { pausa_s: v })} scrivi={(v) => `${v} s`} />
     </>
   )
+  // A gioco fermo le correzioni hanno una pagina loro: così tutto il resto sta in uno schermo.
+  const correzioni = correggo && !vivo && anno !== null
   return (
     <>
       <Errore testo={errore} />
-      {vivo ? (
+      {correzioni ? <button onClick={() => setCorreggo(false)}>Torna allo Squizz</button> : vivo ? (
         <>
           <Gruppo titolo={`${nomeAnno(stato.anno)}${stato.categorie ? ', fuori serie' : ''}: ${nomeRound || 'si parte'}`} className="sq-comandi" spiega="Lo Squizz va avanti da solo. Avanti chiude subito questa fase. Ferma dopo questa lascia finire la domanda, poi puoi fare altro e riprendere.">
             <div className="riga">
@@ -95,15 +98,16 @@ export default function Regia() {
             {!!anno && anno > 1 && (diSerie(anno) < totale(anno)
               ? <button className="w98-principale" onClick={() => comanda('avvia', { anno })}>{diSerie(anno) ? `Riprendi il ${anno}` : `Avvia il ${anno}`}</button>
               : <p>Il {anno} è già finito: per giocarci ancora scegli le categorie qui accanto.</p>)}
-            {!stato.brani_pronti && <p className="nota">Senza la cartella degli estratti sul Mac, al posto dei brani partono domande di riserva.</p>}
+            {anno !== null && fatte(anno).length > 0 && <button onClick={() => setCorreggo(true)}>Annulla domande o rigioca, {nomeAnno(anno).toLowerCase()}</button>}
+            {!stato.brani_pronti && <p className="male">La TV non ha i brani: escono solo domande scritte. Riaprila sul Mac con Prova Spotify.</p>}
           </Gruppo>
           <Fuori anno={anno} scorte={uscite.scorte} brani={stato.brani_pronti} avvia={(v) => comanda('scelte', v)} />
         </>
       )}
-      {vivo && <Gruppo titolo="Tempi" largo className="sq-tempi" spiega="Valgono dalla prossima domanda.">{tempi}</Gruppo>}
-      {anno !== null && fatte(anno).length > 0 && (
-        <Gruppo largo titolo={`Domanda sbagliata? Annullala, ${nomeAnno(anno).toLowerCase()}`} spiega="Tocca il numero: non vale più per nessuno e i punti tornano indietro. Quelle premute sono già annullate: toccale per rimetterle. E sono le domande fuori serie.">
-          <div className="scelte sq-errori">
+      {vivo && <Gruppo titolo="Tempi" spiega="Valgono dalla prossima domanda.">{tempi}</Gruppo>}
+      {anno !== null && (vivo ? fatte(anno).length > 0 : correzioni) && (
+        <Gruppo largo={!vivo} titolo={`Domanda sbagliata? Annullala, ${nomeAnno(anno).toLowerCase()}`} spiega="Tocca il numero e i punti tornano indietro. Toccala di nuovo per rimetterla. E = fuori serie.">
+          <div className={`scelte sq-errori ${vivo ? 'scorre' : ''}`}>
             {fatte(anno).map((u) => {
               const nome = nomePosizione(u.posizione, anno)
               return u.annullata

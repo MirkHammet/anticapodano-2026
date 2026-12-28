@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { chiama, useDiretta } from '../../comune/diretta'
+import { chiama, creaFonte, useFonte } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 
 // Logica della Ruota del Bucio de culo lato client. Decide tutto il server: qui si legge, si aspetta che si fermi e si manda la leva.
@@ -45,18 +45,28 @@ export function disponi(spicchi: Spicchio[]): Spicchio[] {
  */
 export type FaseRota = 'vuota' | 'tocca' | 'gira' | 'esito'
 
+const ruota = creaFonte(['rota_stato', 'rota_spicchi'], async () => {
+  const [s, p, z] = await Promise.all([
+    supabase.from('rota_stato').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('rota_spicchi').select('id, tipo, valore, serie').eq('attivo', true).order('id'),
+    supabase.from('gadget_serie').select('*').order('id'),
+  ])
+  if (!s.data || !p.data || !z.data) return null
+  return { stato: s.data as StatoRota, spicchi: disponi(p.data as Spicchio[]), serie: z.data as Serie[] }
+}, { ogniMs: 6_000 })
+const giocata = creaFonte(['rota_turni', 'rota_giri'], async () => {
+  const [t, g] = await Promise.all([
+    supabase.from('rota_turni').select('*').order('id', { ascending: false }).limit(1).maybeSingle(),
+    supabase.from('rota_giri').select('*').eq('annullato', false).order('id', { ascending: false }).limit(1).maybeSingle(),
+  ])
+  return t.error || g.error ? null : { turno: t.data as Turno | null, giro: g.data as Giro | null }
+}, { ogniMs: 3_000 })
+const ricarica = () => { ruota.ricarica(); giocata.ricarica() }
+
 export function useRota() {
-  const [dati, ricarica] = useDiretta(['rota_stato', 'rota_turni', 'rota_giri', 'rota_spicchi'], async () => {
-    const [s, t, g, p, z] = await Promise.all([
-      supabase.from('rota_stato').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('rota_turni').select('*').order('id', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('rota_giri').select('*').eq('annullato', false).order('id', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('rota_spicchi').select('id, tipo, valore, serie').eq('attivo', true).order('id'),
-      supabase.from('gadget_serie').select('*').order('id'),
-    ])
-    if (!s.data || t.error || g.error || !p.data || !z.data) return null
-    return { stato: s.data as StatoRota, turno: t.data as Turno | null, giro: g.data as Giro | null, spicchi: disponi(p.data as Spicchio[]), serie: z.data as Serie[] }
-  }, 3_000)
+  const [fissa] = useFonte(ruota)
+  const [mossa] = useFonte(giocata)
+  const dati = fissa && mossa ? { ...fissa, ...mossa } : null
   const ora = useAdesso(200)
   if (!dati) return null
   const { stato, turno, giro } = dati

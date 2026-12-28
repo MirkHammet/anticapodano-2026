@@ -4,7 +4,7 @@ import { usePersone } from '../../comune/persone'
 import { Conferma } from '../../regia/Conferma'
 import { Led, due } from '../../comune/win98/Win98'
 import { Attendi, Errore, Gruppo, Scelta } from '../../regia/Pezzi'
-import { lire } from '../squizz/motore'
+import { lire, migliaia } from '../squizz/motore'
 import { AVVISI, useAsta } from './motore'
 
 const STATI = { aperto: 'Lotto aperto', sospeso: 'In pausa', venduto: 'Venduto', invenduto: 'Nessuna offerta', annullato: 'Ritirato' }
@@ -43,11 +43,12 @@ export default function Regia() {
           Un solo lotto a testa
         </label>
       </Gruppo>
+      <div className="regia-colonna">
       <Gruppo titolo="Lire in tasca">
-        <ul className="regia-lista stretta">{a.portafogli.map((p) => <li key={p.profilo_id}><span className="cresce">{p.nome}</span><b>{lire(p.lire)}</b></li>)}</ul>
+        <ul className="regia-lire w98-incavo">{a.portafogli.map((p) => <li key={p.profilo_id}><span>{p.nome}</span><b>{migliaia(p.lire)}</b></li>)}</ul>
       </Gruppo>
-      <Gruppo largo titolo={`Venduti: ${venduti.length}`} spiega="Se annulli una vendita le lire tornano a chi ha comprato e il pezzo torna in vendita.">
-        <ul className="regia-lista">
+      <Gruppo className="riempie" titolo={`Venduti: ${venduti.length}`} spiega="Se annulli una vendita le lire tornano a chi ha comprato e il pezzo torna in vendita.">
+        <ul className="regia-lista scorre">
           {venduti.map((l) => (
             <li key={l.id}><span className="cresce">{a.gadget.find((g) => g.id === l.gadget_id)?.etichetta}: {nome(l.migliore)}, {lire(l.offerta!)}</span>
               <Conferma testo="Annulla" domanda="Restituisco le lire?" fai={() => comanda('annulla_vendita', { lotto: l.id })} /></li>
@@ -55,6 +56,7 @@ export default function Regia() {
           {!venduti.length && <li>Ancora niente.</li>}
         </ul>
       </Gruppo>
+      </div>
     </>
   )
 }

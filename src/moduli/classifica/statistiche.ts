@@ -130,6 +130,6 @@ export function useStatistiche(): Riga[] | null {
       lire: Object.fromEntries(w.data.map((x) => [x.profilo_id, x.lire])),
       pezzi: z.data,
     }, adesso())
-  }, 10_000)
+  }, 10_000, { raccogliMs: 800 })
   return righe
 }

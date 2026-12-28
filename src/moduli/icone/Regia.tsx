@@ -25,7 +25,7 @@ export default function Regia() {
         {c ? <div className="ic-regia-ring">{lato('a')}<strong>VS</strong>{lato('b')}</div> : <p>Ancora nessuno scontro.</p>}
         <div className="riga">
           <Led testo={inCorso ? String(secondi).padStart(3, '0') : '---'} alto={66} nome="Secondi" />
-          <p className="cresce"><b>{inCorso ? 'Si vota' : stato.attivo ? 'Tra poco il prossimo' : 'Fermo'}</b>{inCorso && c && <span>hanno votato in {c.votato.length} su {persone.length}</span>}</p>
+          <p className="cresce"><b>{inCorso ? 'Si vota' : fase === 'pari' ? 'Pareggio, tra poco si rivota' : stato.attivo ? 'Tra poco il prossimo' : 'Fermo'}</b>{inCorso && c && <span>hanno votato in {c.votato.length} su {persone.length}</span>}</p>
         </div>
         {inCorso ? <div className="regia-due">
           <button onClick={() => comanda('tempo')}>+10 secondi</button>

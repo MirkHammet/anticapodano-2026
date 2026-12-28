@@ -6,6 +6,9 @@ import type { Giro, Serie, Spicchio } from './motore'
 
 /** Non sempre al centro dello spicchio, ma uguale su ogni schermo per lo stesso giro. */
 const scarto = (id: number) => { const x = Math.sin(id * 12.9898) * 43758.5453; return (x - Math.floor(x)) * 0.7 - 0.35 }
+/** Finale lento: gli ultimi 240 gradi (16 spicchi su 24) in 8 secondi, sempre più piano. L'ultimo spicchio dura circa due secondi. */
+const CODA_GRADI = 240
+const CODA_MS = 8_000
 const LAMPADINE = Array.from({ length: 36 }, (_, i) => (i * Math.PI) / 18)
 
 /**
@@ -36,25 +39,31 @@ export function Ruota({ spicchi, serie, libera, giro, grande }: { spicchi: Spicc
       if (disco.current) disco.current.style.transform = `rotate(${gradi}deg)`
     }
     const arrivo0 = 90 - (spicchi.findIndex((s) => s.id === giro.spicchio) + 0.5 + scarto(giro.id)) * ANGOLO
-    const durata = Date.parse(giro.fermo_il) - 400 - adesso()
+    const durata = Date.parse(giro.fermo_il) - 700 - adesso()
     if (durata < 500) return metti(arrivo0)
     const partenza = angolo.current
-    const giri = 4 + Math.round(giro.forza * 4)
+    const giri = 3 + Math.round(giro.forza * 2)
     const arrivo = arrivo0 + 360 * (Math.ceil((partenza - arrivo0) / 360) + giri)
+    // Due tratti senza strappi: la scrollata cala fino alla velocità da cui parte il finale, poi si frena in modo costante.
+    const tutto = arrivo - partenza
+    const coda = Math.min(CODA_MS, durata * 0.62), lancio = durata - coda
+    const strada = tutto - CODA_GRADI
+    const v1 = (2 * CODA_GRADI) / coda, v0 = (2 * strada) / lancio - v1
+    const posto = (ms: number) => ms < lancio ? v0 * ms + ((v1 - v0) * ms * ms) / (2 * lancio) : tutto - CODA_GRADI * ((durata - ms) / coda) ** 2
     const inizio = performance.now()
     let spicchio = Math.floor(partenza / ANGOLO)
     let fotogramma = 0
     const passo = (ora: number) => {
-      const t = Math.min(1, (ora - inizio) / durata)
-      metti(partenza + (arrivo - partenza) * (1 - (1 - t) ** 4))
+      const ms = Math.min(durata, Math.max(0, ora - inizio))
+      metti(partenza + posto(ms))
       const s = Math.floor(angolo.current / ANGOLO)
       if (s !== spicchio) {
         spicchio = s
         if (grande) bip(1400, 0.03)
         freccia.current?.animate([{ transform: 'rotate(16deg)' }, { transform: 'none' }], 130)
       }
-      if (t > 0.45) setVicina(true)
-      if (t < 1) fotogramma = requestAnimationFrame(passo)
+      if (ms > lancio) setVicina(true)
+      if (ms < durata) fotogramma = requestAnimationFrame(passo)
     }
     fotogramma = requestAnimationFrame(passo)
     const via = window.setTimeout(() => setVicina(false), durata + 2_600)

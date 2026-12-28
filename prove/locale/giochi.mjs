@@ -32,10 +32,14 @@ for (let giro = 1; giro <= 2 && !vinto; giro++) {
     // La prima volta la leva si trascina davvero.
     const b = await tel[0].locator('.rota-pomello').boundingBox()
     await tel[0].mouse.move(b.x + 30, b.y + 30); await tel[0].mouse.down(); await tel[0].mouse.move(b.x + 30, b.y + 260, { steps: 6 }); await tel[0].mouse.up()
-  } else await tasto(tel[0], /^(Tira la leva|Giro ancora)$/).click({ timeout: 15000 })
+  } else {
+    await tasto(tel[0], 'Giro ancora').click({ timeout: 15000 })
+    await tel[0].locator('.rota-pomello').waitFor(); esito('la leva ricompare e il giro non parte da solo', (await leggi('rota_giri')).length === 1)
+    await tasto(tel[0], 'Tira la leva').click()
+  }
   await tv.getByText('Gira P1').waitFor({ timeout: 8000 })
   if (giro === 1) await foto(tv, 'rota-gira')
-  await tv.getByText('Gira P1').waitFor({ state: 'detached', timeout: 15000 })
+  await tv.getByText('Gira P1').waitFor({ state: 'detached', timeout: 20000 })
   const [g] = await leggi('rota_giri?order=id.desc&limit=1')
   esito(`giro ${giro}`, g.numero === giro, g.esito)
   vinto = g.esito === 'gadget'
@@ -111,6 +115,8 @@ await scheda(regia, 'Gacha')
 await foto(regia, 'regia-gadget')
 
 // ---------- Asta
+// Un'apertura interrotta dall'asta ricomincerebbe dopo: prima si lascia finire.
+await tv.locator('.ga-striscia').waitFor({ state: 'detached', timeout: 40000 })
 await scheda(regia, 'Asta')
 await tasto(regia, 'Apri il primo lotto').click()
 await tasto(tel[1], '10.000').first().click({ timeout: 10000 })
@@ -120,6 +126,8 @@ await tasto(tel[2], 'Offri').click({ timeout: 5000 })
 await tel[1].getByText('ti hanno superato').waitFor({ timeout: 8000 })
 esito('cifra libera e sorpasso', await tel[2].getByText('Sei in testa').isVisible() && (await tasto(tel[2], '38.500').count()) === 0)
 await foto(tv, 'asta-tv'); await foto(tel[1], 'asta-telefono'); await foto(regia, 'regia-asta')
+// La TV deve avere già l'ultima offerta, se no conta ancora su quella prima.
+await tv.locator('.asta-puntate li', { hasText: '33.500' }).waitFor({ timeout: 8000 })
 await tv.getByText('E UNO...').waitFor({ timeout: 12000 })
 await tv.getByText('E DUE...').waitFor({ timeout: 4000 })
 await tv.getByText('AGGIUDICATO!').waitFor({ timeout: 4000 })
@@ -149,16 +157,14 @@ esito('la regia non vede testi segreti', !/Testo segreto|Titolo finto/.test(awai
 await tasto(tel[1], 'Sì, confermo').click()
 await tv.getByText('Missione svelata').waitFor({ timeout: 10000 })
 await foto(tv, 'missioni-svelata')
-// In coda c'è la prima missione riuscita: la TV avvisa, la regia consegna dalla striscia.
-await tv.locator('.coda-gacha', { hasText: 'Gacha vinto da' }).waitFor({ timeout: 15000 })
+// In coda c'è la prima missione riuscita: la regia consegna dalla striscia, la TV resta libera.
 for (const chi of ['P1']) {
   const striscia = regia.locator('.regia-coda', { hasText: `Gacha da consegnare a ${chi}` })
   await striscia.waitFor({ timeout: 10000 }); await striscia.getByRole('button', { name: 'Consegna' }).click()
 }
-await tv.locator('.coda-gacha', { hasText: 'Tocca a' }).filter({ hasText: 'P1' }).waitFor({ timeout: 10000 })
 await tv.getByText('Missione svelata').waitFor({ state: 'detached', timeout: 40000 }); await foto(tv, 'tv-coda')
 await regia.locator('.regia-coda').waitFor({ state: 'detached', timeout: 10000 })
-esito('i premi in coda si consegnano dalla regia, con avviso in TV', (await leggi('palline?consegnata_il=is.null')).length === 0)
+esito('i premi in coda si consegnano dalla regia', (await leggi('palline?consegnata_il=is.null')).length === 0)
 esito('conferma immediata e svelata in TV', (await leggi('punti?gioco=eq.missioni')).reduce((s, x) => s + x.punti, 0) === 3)
 // P4 contesta, la regia manda al voto, vota solo P3 (e la regia, che gioca).
 await tasto(tel[0], 'Capito').click()
@@ -167,13 +173,15 @@ await tel[3].locator('.mi-svelata summary').first().click({ timeout: 8000 })
 await tasto(tel[3], 'Contesta').click()
 await tel[3].getByLabel('Perché la contesti').fill('Era una domanda diretta')
 await tasto(tel[3], 'Manda').click()
-await tasto(regia, 'Al voto').click({ timeout: 10000 })
+await tasto(regia, 'Fai votare gli altri').click({ timeout: 10000 })
 await foto(regia, 'regia-missioni')
 await tasto(tel[2], 'Non vale').click({ timeout: 10000 })
 await tel[2].getByRole('button', { name: /^Svelate/ }).click()
 await tel[2].getByText('contestata, non vale').waitFor({ timeout: 1000 }).then(() => esito('il voto aspetta tutti', false), () => esito('il voto aspetta tutti', true))
+await tasto(regia, 'Storico e prezzi').click()
 await regia.locator('.regia-lista li', { hasText: 'al voto' }).getByRole('button', { name: 'Annulla' }).click()
-await tasto(regia, 'Vale').first().click({ timeout: 8000 })
+await tasto(regia, 'Torna alle missioni').click()
+await tasto(regia, 'Vale, tiene i punti').first().click({ timeout: 8000 })
 esito('annullo e giudizio della regia', true)
 // Accusa infondata.
 await tasto(tel[2], 'Torna indietro').click()

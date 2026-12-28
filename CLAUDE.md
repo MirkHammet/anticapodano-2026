@@ -25,6 +25,10 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - I profili veri sono in `public.profili`: Fotten e gli altri usano `profili.id`, senza anagrafi parallele.
 - `public.punti`: unico registro dei punti, col nome del modulo in `gioco`. Usa `riferimento` per non assegnare due volte.
 - Classifica in TV (`src/moduli/classifica/`): pagine a rotazione. `statistiche.ts` ricava tutto dai dati dei giochi; un gioco nuovo aggiunge una voce a `PAGINE`.
+- Letture: un solo canale Realtime per pagina (`src/comune/collegamento.ts`). I dati si dichiarano con `creaFonte()` fuori dai componenti e si usano con `useFonte()`:
+  una lettura per pagina, ogni 30 s con la diretta viva, fitta solo se cade. Mai `setInterval` o canali propri: il 28/12 troppe letture bloccavano il database a tutti.
+- Catena dell'anno: tabella `scaletta`, `src/comune/scaletta.ts`, `src/regia/Scaletta.tsx`. `private.scaletta_finito()` dice quando un'attività è finita, la TV spinge
+  `scaletta_avanza()`. Se la regia manda in onda altro si ferma e si riprende. Un gioco che finisce da solo va aggiunto lì.
 - `public.tv_stato`: la TV conferma cosa mostra, la regia lo vede.
 - L'ora è sempre quella del server: `adesso()` e `useAdesso()`, mai `Date.now()`.
 - Promemoria della mezzanotte (`src/tv/promemoria.ts`): mai sopra una domanda. Con lo Squizz in onda la TV chiede il posto a `squizz_promemoria()`, che fa slittare la domanda dopo.
@@ -55,7 +59,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 - Anni: dal 1989 (anno zero) al 2000, pagine in `bozze.anni_schede` (`ordine` 0 = apertura, poi quante se ne vuole), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna Televideo, enciclopedia Windows 98 e videogioco: solo stili già usati altrove.
   Il 1989 fa eccezione: avventura grafica anni '90 (`avventura/`, omaggio senza personaggi né loghi veri), scene 320x124 senza perdita ingrandite 4 volte, le prime 34 righe libere per il testo.
-- Icone: due sfidanti dell'anno, poi chi vince contro la campionessa. Nessun punto. Voti in `private.icone_voti`, conteggi solo a voto chiuso.
+- Icone: due sfidanti dell'anno, poi chi vince contro la campionessa. Nessun punto. A parità si rivota (stato `pari`), mai a caso. Voti in `private.icone_voti`, conteggi solo a voto chiuso.
   Disegni in `bozze.icone`: strisce 256x256, 4 per riga (`fermo` 16, `colpo` 8, `sconfitta` 8) e `ritratto`. Senza, si vede l'iniziale.
 
 ## Squizz (`src/moduli/squizz/`)
@@ -74,12 +78,13 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
 - Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.
-- Gli estratti restano sul Mac: si sceglie la cartella prima di "Accendi la TV".
+- Gli estratti restano sul Mac: con `npm run preview` la TV li trova da sola in `../squizz-mp3/estratti` (`vite.config.ts`), online si sceglie la cartella.
 
 ## Ruota del Bucio de culo, asta, missioni (`src/moduli/rota|asta|missioni/`)
 
 - In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto. `useDiretta()` tiene aggiornati i dati.
 - Ruota: decide tutto `private.rota_lancia()`, spicchi in `rota_spicchi`, tutti con la stessa probabilità. Gli schermi svelano l'esito solo dopo `fermo_il`.
+  Un giro dura 14 secondi, gli ultimi 8 in frenata lenta (`CODA_MS` in `Ruota.tsx`; se cambia, cambia anche il valore predefinito di `rota_giri.fermo_il`). Ogni giro parte solo tirando la leva.
   Si gira finché esce un gadget o si lascia (`rota_lascia()`), massimo `rota_stato.max_premi` premi a testa. Quando una serie di gadget finisce,
   `private.rota_aggiorna()` toglie il suo spicchio e un `gruppo` degli altri, così la distribuzione resta uguale. Un gadget dà una pallina della sua `serie`.
 - Penitenze in archivio (`rota_penitenze`): per rimetterle basta aggiungere spicchi di tipo `penitenza`.
@@ -94,7 +99,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 ## Gadget (`src/moduli/gadget/`)
 
 - Ogni vincita (Squizz, prezzi, missioni, Ruota, asta, podio) entra in coda: `palline.consegnata_il` vuota finché la regia non fa `gacha_regia('consegna', {ids})`.
-  Regola di Mirko: conferma sempre lui, e regia e TV lo avvisano. Nascono consegnati solo i regali a mano. `useGadget()` separa `coda` e `palline`.
+  Regola di Mirko: conferma sempre lui, e lo avvisa solo la regia: in TV niente avvisi fissi. Nascono consegnati solo i regali a mano. `useGadget()` separa `coda` e `palline`.
 - Come un distributore a palline: `gadget` ha le copie per modello (`copie`, `copie_oro`), `palline` una riga per ogni vincita. Regola di Mirko:
   l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
 - Il pezzo si pesca all'apertura (`pallina_apri()`) da `private.urna`, una riga per copia rimasta. Ogni pallina chiusa prenota un pezzo.
@@ -127,8 +132,10 @@ Stile Windows 98 (scelto da Mirko; quello da RPG PS1 si riproverà come alternat
 Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Gruppo` (`Pezzi.tsx`), barra in basso con musica, menu "In onda" e ora.
 - Ogni `Gruppo` ha `spiega`, la riga che dice a cosa serve: si accende e spegne col "?" nel titolo. Mirko le vuole ovunque.
 - Tasto premuto = `aria-pressed`, principale = `w98-principale`, rosso = `pericolo`. Ciò che toglie o azzera passa da `Conferma`.
-- `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia. In TV `src/tv/GachaInCoda.tsx`, mai sopra una domanda, un lotto o un voto.
-- Missioni: un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi.
+- `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia.
+- Tutto deve stare in 1280x720 senza scorrere, anche con striscia, spiegazioni e modalità test: comandi fermi, scorrono solo gli elenchi (`scorre` dentro `Gruppo` con `riempie`; `regia-colonna` impila più gruppi).
+- `Salute` si apre dal tasto accanto all'ora. La scheda `fotten` è un segnaposto finché il modulo non entra in `PANNELLI_REGIA`.
+- Missioni: comandi e contestazioni da decidere a sinistra, a destra chi fa cosa. Un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi; storico e prezzi hanno la loro pagina.
 - `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
 ## Aggiungere un modulo
@@ -144,7 +151,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `giochi` = il resto; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `catena` = un anno di fila, `giochi` = il resto; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici

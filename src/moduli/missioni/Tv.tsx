@@ -1,11 +1,10 @@
-import { supabase } from '../../comune/supabase'
-import { useDiretta } from '../../comune/diretta'
+import { useFonte } from '../../comune/diretta'
 import { useEffect, useState } from 'react'
 import { Palco } from '../../comune/Palco'
 import { usePersone } from '../../comune/persone'
 import { Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
 import { useSerata } from '../../comune/serata'
-import { TABELLE, comeAndata, useMissioni, type Missione } from './motore'
+import { comeAndata, elenco, useMissioni, type Missione } from './motore'
 import './missioni.css'
 
 const PER_PAGINA = 3
@@ -16,7 +15,7 @@ export default function Tv() {
   const { serata } = useSerata()
   const { persone, nome } = usePersone()
   // Solo chi e a che punto: i testi delle missioni in corso non arrivano nemmeno qui.
-  const [segrete] = useDiretta(TABELLE, async () => (await supabase.rpc('missioni_elenco')).data as { profilo_id: string; stato: string }[] | null, 5_000)
+  const [segrete] = useFonte(elenco)
   const [pagina, setPagina] = useState(0)
   useEffect(() => {
     const t = window.setInterval(() => setPagina((p) => p + 1), 12_000)

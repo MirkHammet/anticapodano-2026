@@ -5,13 +5,13 @@ import { mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Annuncio } from './Annuncio'
 import { Finale } from './Finale'
+import { Prossima } from './Prossima'
 import { Promemoria } from './Promemoria'
 import { inFinale } from '../comune/finale'
 import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { GachaUscito } from '../moduli/gadget/Uscita'
-import { GachaInCoda } from './GachaInCoda'
 import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
@@ -89,10 +89,10 @@ function Schermo() {
   return (
     <div className="tv">
       <Contenuto />
-      <GachaInCoda key={modulo.id} occupata={occupata} />
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
       <GachaUscito ferma={occupata} />
       {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
+      <Prossima nascosta={promemoria !== null || !!annuncio} />
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
     </div>

@@ -21,7 +21,7 @@ export function DaConsegnare({ coda, apri }: { coda: Pallina[]; apri?: () => voi
   return (
     <aside className="regia-coda" role="status">
       <Icona nome="regalo" />
-      <p><b>Gacha da consegnare a {nome(primo.profilo_id)}</b><span>{errore ?? primo.motivo}{coda.length > 1 && `. In coda ${coda.length}`}</span></p>
+      <p><b>Gacha da consegnare a {nome(primo.profilo_id)}</b><span>{errore ?? `${coda.length > 1 ? `In coda ${coda.length}. ` : ''}${primo.motivo}`}</span></p>
       <button className="w98-principale" disabled={occupato} onClick={async () => {
         setOccupato(true)
         const e = await consegna([primo.id])

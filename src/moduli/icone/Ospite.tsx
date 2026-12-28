@@ -25,7 +25,7 @@ export default function Ospite() {
   }
   return (
     <section className="ps1 ps1-telefono icone-telefono">
-      <header><Cromo k="s" come="h2">{fase === 'conti' ? 'Si conta...' : voto?.stato === 'ok' ? 'Hai votato' : 'Chi passa?'}</Cromo>{fase === 'vota' && <Cromo k="r">{secondi}</Cromo>}</header>
+      <header><Cromo k="s" come="h2">{fase === 'pari' ? 'Pareggio!' : fase === 'conti' ? 'Si conta...' : voto?.stato === 'ok' ? 'Hai votato' : 'Chi passa?'}</Cromo>{fase === 'vota' && <Cromo k="r">{secondi}</Cromo>}</header>
       {([1, 2] as const).map((n) => {
         const quale = n === 1 ? 'a' : 'b'
         const x = c[quale]
@@ -39,7 +39,7 @@ export default function Ospite() {
         )
       })}
       <Cromo className="icone-vs">VS</Cromo>
-      <p className={errore ? 'errore' : 'icone-piano'} role={errore ? 'alert' : undefined}>{errore ?? (voto ? 'Puoi cambiare idea finché c’è tempo' : 'Un tocco e parte un fulmine in TV')}</p>
+      <p className={errore ? 'errore' : 'icone-piano'} role={errore ? 'alert' : undefined}>{errore ?? (fase === 'pari' ? `${c.voti_a} a ${c.voti_b}: tra poco si rivota` : voto ? 'Puoi cambiare idea finché c’è tempo' : 'Un tocco e parte un fulmine in TV')}</p>
     </section>
   )
 }

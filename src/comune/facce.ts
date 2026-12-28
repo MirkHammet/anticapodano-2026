@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { chiama, useDiretta } from './diretta'
+import { chiama, creaFonte, useFonte } from './diretta'
 import { supabase } from './supabase'
 
 export type Faccia = { faccia: string; avatar: string | null }
@@ -7,12 +7,14 @@ export type Faccia = { faccia: string; avatar: string | null }
 // Le immagini si scaricano una volta sola: la chiave cambia quando cambia la foto o l'avatar.
 const scaricate = new Map<string, Faccia>()
 
+const chiLHa = creaFonte(['profili'], async () => {
+  const { data } = await supabase.from('profili').select('id, faccia_il').not('faccia_il', 'is', null)
+  return data as { id: string; faccia_il: string }[] | null
+}, { ogniMs: 20_000 })
+
 /** Facce e avatar di tutti, o solo di chi serve. Null finché non si sa chi ce l'ha. */
 export function useFacce(chi?: string): Record<string, Faccia> | null {
-  const [date] = useDiretta(['profili'], async () => {
-    const { data } = await supabase.from('profili').select('id, faccia_il').not('faccia_il', 'is', null)
-    return data as { id: string; faccia_il: string }[] | null
-  }, 15_000)
+  const [date] = useFonte(chiLHa)
   const [, ridisegna] = useState(0)
   const voluti = date?.filter((d) => !chi || d.id === chi)
   const mancano = (voluti ?? []).filter((d) => !scaricate.has(d.id + d.faccia_il)).map((d) => d.id).join()

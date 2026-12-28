@@ -1,5 +1,7 @@
 /* Regia in stile Windows 98. Riferimento: Galaxy Tab S10 FE in orizzontale, circa 1280x720 utili. */
 .regia-tavolo { height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto auto / 186px minmax(0, 1fr); }
+/* I tasti a sinistra restano alti uguali anche quando compare la striscia dei gacha. */
+.regia-tavolo > .regia-schede { grid-row: 1 / 3; }
 .regia-schede { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 2px; padding: 4px 2px 4px 4px; }
 .w98 .regia-schede button { min-height: 0; justify-content: flex-start; gap: 8px; padding: 0 10px; white-space: nowrap; }
 .w98 .regia-schede button[aria-current] { background: #fff; box-shadow: var(--incavo); font-weight: 700; }
@@ -11,10 +13,16 @@
 .w98 .regia-aiuto { position: absolute; top: 14px; right: 122px; width: 36px; height: 28px; min-height: 0; padding: 0; font-weight: 700; }
 .w98 .regia-aiuto::before { content: ''; position: absolute; inset: -12px -8px; }
 
-.regia-scheda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: stretch; padding-top: 10px; }
+.regia-scheda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: stretch; padding-top: 10px; flex: 1 0 auto; }
+/* I comandi restano fermi: scorrono solo gli elenchi lunghi. */
+.regia .scorre { position: relative; flex: 1 1 0; min-height: 104px; overflow: hidden auto; }
+.regia-colonna { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.regia-colonna > .riempie { flex: 1; }
 .regia-scheda > .largo { grid-column: 1 / -1; }
 .regia-scheda > .regia-errore + * { margin-top: 0; }
-.scheda-serata { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); flex: 1; }
+.scheda-serata { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.scheda-facce { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.scheda-salute { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
 .scheda-icone, .scheda-rota { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 
 .gruppo { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px 12px 12px; box-shadow: inset 0 0 0 1px #808080, inset 2px 2px 0 -1px #fff, 1px 1px 0 #fff; }
@@ -27,13 +35,15 @@
 .regia .nota { color: #404040; }
 .regia .male { color: #b00000; font-weight: 700; }
 .regia-errore { padding: 8px 12px; background: #fff; box-shadow: var(--incavo); color: #b00000; font-weight: 700; }
-.regia .in-prova { display: flex; margin-bottom: 10px; justify-content: center; gap: 12px; font-size: 22px; padding: 2px 8px; }
+/* Nel titolo della finestra, così non toglie altezza ai comandi. */
+.regia .in-prova { position: absolute; top: 14px; right: 176px; height: 28px; line-height: 26px; padding: 0 12px; font-size: 22px; font-weight: 700; }
 .cresce { flex: 1; min-width: 0; }
 
 .regia button[aria-pressed='true'] { background: #fff; box-shadow: var(--incavo); font-weight: 700; }
 .regia button.w98-principale { font-size: 22px; min-height: 52px; }
 .regia button.pericolo { color: #b00000; font-weight: 700; }
 .regia .riga { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.w98.regia-tavolo input:not([type='checkbox'], [type='range']) { min-height: 48px; }
 .regia .riga > input { flex: 1; min-width: 0; }
 .regia .riga > button { white-space: nowrap; }
 .regia .scelte { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -60,6 +70,10 @@
 .regia-lista, .regia-chi { background: #fff; box-shadow: var(--incavo); padding: 4px; }
 .regia-lista li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 3px 4px 3px 10px; }
 .regia-lista li + li, .regia-chi li + li { border-top: 1px solid #c0c0c0; }
+.regia-lista small { display: block; font-size: 16.5px; }
+.regia-lire { columns: 2; column-gap: 24px; }
+.regia-lire li { display: flex; justify-content: space-between; gap: 8px; min-height: 34px; align-items: center; break-inside: avoid; }
+.regia-lire span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .regia-lista.stretta li { min-height: 40px; }
 .regia-lista li > b:first-child { min-width: 7em; }
 .w98 .regia-lista :is(button, .w98-tasto) { min-height: 42px; }
@@ -67,7 +81,7 @@
 .regia-chi b { flex: 0 0 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .regia-chi span { flex: 1; min-width: 0; font-size: 16.5px; }
 .regia-persone { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.w98 .regia-persone button { justify-content: space-between; padding: 6px 10px; }
+.w98 .regia-persone button { min-height: 42px; justify-content: space-between; padding: 6px 10px; }
 .regia-persone span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .regia-persone button > :only-child { margin: auto; }
 .regia-anni, .regia-pronti, .regia-tempi, .regia-promemoria, .regia-rapidi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -85,10 +99,22 @@
 
 /* Serata */
 .regia-moduli { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; }
-.w98 .regia-moduli button { flex-direction: column; min-height: 120px; padding: 10px 4px; }
+.w98 .regia-moduli button { flex-direction: column; min-height: 90px; padding: 10px 4px; }
 .scheda-serata .regia-anni { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; }
 
 /* Giochi */
+.scheda-gacha .regia-lista select { width: 8.5em; }
+.scheda-missioni { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
+.scheda-missioni:has(> .largo) { grid-template-rows: auto; }
+.mi-comandi { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 8px; }
+.w98 .mi-comandi button { padding: 6px 8px; white-space: nowrap; }
+.mi-decidi { display: grid; gap: 10px; align-content: start; }
+.mi-regole { display: grid; gap: 8px; }
+.w98.regia .mi-regole { list-style: decimal; padding-left: 28px; }
+.regia-lista .mi-finita { display: grid; gap: 6px; padding: 6px 8px 8px; }
+.mi-finita > p { display: flex; align-items: center; gap: 10px; }
+.scheda-missioni .regia-chi button { min-height: 38px; padding: 1px 8px; }
+.regia-chi small { flex: none; font-size: 16.5px; color: #404040; }
 .sq-anni button { flex-direction: column; gap: 0; line-height: 1; }
 .sq-anni small { font-size: 16.5px; min-height: 1em; font-weight: 400; }
 .sq-categorie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -97,9 +123,9 @@
 .w98 .sq-categorie button { justify-content: flex-start; text-align: left; padding: 6px 8px; min-height: 60px; gap: 6px; }
 .sq-categorie small { display: block; font-size: 16.5px; font-weight: 400; }
 .sq-categorie button:disabled .w98-icona { opacity: 0.4; filter: grayscale(1); }
-.sq-tempi { flex-direction: row; flex-wrap: wrap; }
-.sq-tempi > .spiega { flex: 1 0 100%; }
-.sq-tempi > .scelta { flex: 1; }
+.scheda-squizz { grid-template-rows: auto 1fr; }
+.w98 .sq-errori.scorre button { min-width: 44px; min-height: 44px; }
+.sq-errori.scorre { gap: 5px; align-content: start; }
 .regia-luci { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; flex: 1; align-items: center; }
 .regia-luci li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .regia-luci span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -111,13 +137,18 @@
 .ic-regia-ring .vince { background: #000080; color: #fff; }
 
 .gruppo-chiuso { background: var(--grigio); }
+.gruppo-chiuso > :is(label, .nota, ul) { margin: 0 12px; }
 .gruppo-chiuso summary { display: list-item; list-style-position: inside; min-height: 48px; padding: 10px 14px; box-shadow: var(--rilievo); cursor: pointer; }
 .regia .facce { display: flex; align-items: center; gap: 8px; }
 .regia .ovale { border: 0; padding: 10px; box-shadow: var(--solco); }
 
-/* Gacha da consegnare: sopra la barra, in ogni scheda. */
-.regia-coda { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 0 4px 4px; padding: 6px 8px 6px 12px; background: #ffffe1; box-shadow: 0 0 0 2px #000; }
+/* Gacha da consegnare: sopra la barra, in ogni scheda, su una riga. */
+.regia-coda { grid-column: 2; display: flex; align-items: center; gap: 10px; margin: 0 4px 4px 2px; padding: 3px 8px 3px 12px; background: #ffffe1; box-shadow: 0 0 0 2px #000; }
 .regia-coda p { flex: 1; min-width: 0; }
+@media (min-width: 901px) {
+  .regia-coda p { display: flex; gap: 10px; white-space: nowrap; }
+  .w98 .regia-coda button { min-height: 42px; }
+}
 .regia-coda p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .regia-coda .w98-icona { animation: regia-salta 1s steps(2) infinite; }
 @keyframes regia-salta { to { transform: translateY(-6px); } }
@@ -126,6 +157,8 @@
 .w98 .regia-barra > button { height: 48px; }
 .regia-barra .w98-vassoio { height: 44px; }
 .regia-onda { min-width: 0; white-space: nowrap; }
+.regia-spazio { margin-left: auto; }
+.regia-barra .w98-vassoio { margin-left: 0; }
 .w98-barra > .regia-menu { height: auto; position: absolute; bottom: 58px; left: 260px; z-index: 5; width: 340px; }
 .w98 .regia-menu button { justify-content: flex-start; min-height: 52px; }
 .w98 .regia-menu button[aria-current='true'] { background: var(--blu); color: #fff; }
@@ -142,7 +175,15 @@
 
 @media (max-width: 900px) {
   .regia-tavolo { height: auto; min-height: 100dvh; grid-template: auto 1fr auto auto / minmax(0, 1fr); }
+  .regia-tavolo > .regia-schede { grid-row: auto; }
+  .regia-coda { grid-column: 1 / -1; }
+  .regia .scorre { position: relative; flex: none; max-height: 60vh; }
   .regia-schede { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
   .w98 .regia-schede button { min-height: 52px; }
   .regia-scheda { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Catena dell'anno */
+.regia-passi { display: flex; align-items: center; gap: 6px; }
+.w98 .regia-passi button { flex: 1 1 auto; padding: 6px 4px; gap: 6px; white-space: nowrap; }
+.regia .regia-passi button[aria-current] { background: #000080; color: #fff; }

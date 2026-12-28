@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { chiama, useDiretta } from '../../comune/diretta'
+import { chiama, creaFonte, useFonte } from '../../comune/diretta'
+import { portafogli } from '../../comune/portafogli'
 import { useSessione } from '../../comune/sessione'
 import { useAdesso } from '../../comune/orologio'
 
@@ -29,27 +30,43 @@ export type StatoMissioni = {
   /** Prezzo del primo cambio a pagamento e della prima missione extra: poi raddoppiano. */
   cambio_lire: number; missione_lire: number
 }
+/** Una missione vista senza sapere cosa chiede. */
+export type Segreta = { id: number; profilo_id: string; stato: string; creata_il: string; testimone_id: string | null; accuse_in_attesa: { id: number; da: string }[] }
 export type Spesa = { id: number; profilo_id: string; lire: number; motivo: string; riferimento: string }
-export const TABELLE = ['missioni_stato', 'missioni', 'missioni_accuse', 'missioni_contestazioni', 'lire', 'asta_lotti']
+const base = creaFonte(['missioni_stato', 'missioni', 'missioni_accuse', 'missioni_contestazioni'], async () => {
+  const [s, m, a, c] = await Promise.all([
+    supabase.from('missioni_stato').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('missioni').select('*').order('id'),
+    supabase.from('missioni_accuse').select('*').order('id'),
+    supabase.from('missioni_contestazioni').select('*').order('id'),
+  ])
+  if (!s.data || !m.data || !a.data || !c.data) return null
+  return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[] }
+}, { ogniMs: 7_000 })
+const speseFatte = creaFonte(['lire'], async () =>
+  (await supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id')).data as Spesa[] | null, { ogniMs: 12_000 })
+/** L'offerta in testa all'asta, se ce n'è una aperta. */
+const inTesta = creaFonte(['asta_lotti'], async () => {
+  const { data, error } = await supabase.from('asta_lotti').select('migliore, offerta').in('stato', ['aperto', 'sospeso']).maybeSingle()
+  return error ? null : (data ?? { migliore: null, offerta: 0 }) as { migliore: string | null; offerta: number }
+}, { ogniMs: 10_000 })
+const ricarica = () => { base.ricarica(); speseFatte.ricarica(); portafogli.ricarica() }
+
+/**
+ * Chi e a che punto, senza testi, anche per le missioni segrete degli altri. A ritmo fisso:
+ * di quelle il database non avvisa nessuno, nemmeno la regia.
+ */
+export const elenco = creaFonte(['missioni', 'missioni_accuse'], async () => (await supabase.rpc('missioni_elenco')).data as Segreta[] | null, { ogniMs: 5_000, fisso: true })
 
 export function useMissioni() {
-  const [dati, ricarica] = useDiretta(TABELLE, async () => {
-    const [s, m, a, c, l, p, o] = await Promise.all([
-      supabase.from('missioni_stato').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('missioni').select('*').order('id'),
-      supabase.from('missioni_accuse').select('*').order('id'),
-      supabase.from('missioni_contestazioni').select('*').order('id'),
-      supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id'),
-      supabase.from('portafogli').select('profilo_id, lire'),
-      supabase.from('asta_lotti').select('migliore, offerta').in('stato', ['aperto', 'sospeso']).maybeSingle(),
-    ])
-    if (!s.data || !m.data || !a.data || !c.data || !l.data || !p.data || o.error) return null
-    return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[],
-      spese: l.data as Spesa[],
-      /** Lire che ognuno può spendere: quelle nell'offerta in testa all'asta sono impegnate. */
-      lire: Object.fromEntries(p.data.map((x) => [x.profilo_id, x.lire - (o.data?.migliore === x.profilo_id ? o.data!.offerta : 0)])) as Record<string, number> }
-  }, 5_000)
-  return dati && { ...dati, ricarica }
+  const [dati] = useFonte(base)
+  const [spese] = useFonte(speseFatte)
+  const [tasche] = useFonte(portafogli)
+  const [testa] = useFonte(inTesta)
+  if (!dati || !spese || !tasche || !testa) return null
+  return { ...dati, spese, ricarica,
+    /** Lire che ognuno può spendere: quelle nell'offerta in testa all'asta sono impegnate. */
+    lire: Object.fromEntries(tasche.map((x) => [x.profilo_id, x.lire - (testa.migliore === x.profilo_id ? testa.offerta : 0)])) as Record<string, number> }
 }
 export type Missioni = NonNullable<ReturnType<typeof useMissioni>>
 
