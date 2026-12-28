@@ -6,9 +6,9 @@ import type { Giro, Serie, Spicchio } from './motore'
 
 /** Non sempre al centro dello spicchio, ma uguale su ogni schermo per lo stesso giro. */
 const scarto = (id: number) => { const x = Math.sin(id * 12.9898) * 43758.5453; return (x - Math.floor(x)) * 0.7 - 0.35 }
-/** Finale lento: gli ultimi 240 gradi (16 spicchi su 24) in 8 secondi, sempre più piano. L'ultimo spicchio dura circa due secondi. */
+/** Finale lento: gli ultimi 240 gradi (16 spicchi su 24) in 5,7 secondi, sempre più piano. L'ultimo spicchio dura circa un secondo e mezzo. */
 const CODA_GRADI = 240
-const CODA_MS = 8_000
+const CODA_MS = 5_700
 const LAMPADINE = Array.from({ length: 36 }, (_, i) => (i * Math.PI) / 18)
 
 /**
@@ -39,10 +39,10 @@ export function Ruota({ spicchi, serie, libera, giro, grande }: { spicchi: Spicc
       if (disco.current) disco.current.style.transform = `rotate(${gradi}deg)`
     }
     const arrivo0 = 90 - (spicchi.findIndex((s) => s.id === giro.spicchio) + 0.5 + scarto(giro.id)) * ANGOLO
-    const durata = Date.parse(giro.fermo_il) - 700 - adesso()
+    const durata = Date.parse(giro.fermo_il) - 500 - adesso()
     if (durata < 500) return metti(arrivo0)
     const partenza = angolo.current
-    const giri = 3 + Math.round(giro.forza * 2)
+    const giri = 2 + Math.round(giro.forza * 1.5)
     const arrivo = arrivo0 + 360 * (Math.ceil((partenza - arrivo0) / 360) + giri)
     // Due tratti senza strappi: la scrollata cala fino alla velocità da cui parte il finale, poi si frena in modo costante.
     const tutto = arrivo - partenza

@@ -4,8 +4,13 @@ const SPICCHI = 9
 const FASCE = 6
 type P = [number, number, number]
 
-/** Gacha chiuso che gira e trema: poligonale, sempre uguale, così non tradisce cosa c'è dentro. */
-export function Palla({ trema }: { trema?: boolean }) {
+const tinta = (esa?: string): P => {
+  const n = /^#?([0-9a-f]{6})$/i.exec(esa ?? '')?.[1]
+  return n ? [0, 2, 4].map((i) => parseInt(n.slice(i, i + 2), 16)) as P : [226, 30, 60]
+}
+
+/** Gacha chiuso che gira e trema, sotto del colore della serie come nella macchina. Un foil è identico agli altri. */
+export function Palla({ trema, colore }: { trema?: boolean; colore?: string }) {
   const tela = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const x = tela.current!.getContext('2d')!
@@ -34,7 +39,7 @@ export function Palla({ trema }: { trema?: boolean }) {
       }
       x.clearRect(0, 0, 320, 320)
       x.lineWidth = 1.2
-      for (let f = 0; f < FASCE; f++) for (let s = 0; s < SPICCHI; s++) faccia([punto(f, s), punto(f, s + 1), punto(f + 1, s + 1), punto(f + 1, s)], f < FASCE / 2 ? [250, 246, 255] : [226, 30, 60])
+      for (let f = 0; f < FASCE; f++) for (let s = 0; s < SPICCHI; s++) faccia([punto(f, s), punto(f, s + 1), punto(f + 1, s + 1), punto(f + 1, s)], f < FASCE / 2 ? [250, 246, 255] : tinta(colore))
       // Il bordo tra le due metà.
       for (let s = 0; s < SPICCHI * 2; s++) {
         const [a, b] = [punto(FASCE / 2, s / 2, 1.07), punto(FASCE / 2, (s + 1) / 2, 1.07)]
@@ -45,6 +50,6 @@ export function Palla({ trema }: { trema?: boolean }) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
     const t = window.setInterval(disegna, 50)
     return () => clearInterval(t)
-  }, [trema])
+  }, [trema, colore])
   return <canvas ref={tela} className="ga-palla" width={320} height={320} aria-hidden />
 }

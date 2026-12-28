@@ -40,7 +40,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `src/comune/win98/`: kit Windows 98 (`Finestra`, `Icona`, `Blocchi`, `Led`, `Avviso`, classi `w98-*`) dentro un contenitore `w98`. Misure in pixel dell'epoca, 1 = 2px; caratteri a multipli di 11.
   Icone e skin sono disegnate da noi. Mai loghi o personaggi veri, mai immagini dei gacha o facce nel repository.
 - `src/comune/televideo/Teletext.tsx`: pagine a griglia (`T` testo, `Fondo`, `Quadretti`, `Cifre`), 40x25 in TV con `PaginaTv`. I nomi si tagliano con `entro()`.
-- `src/comune/radio/Radio.tsx`: radio militare delle missioni (`Radio`, `Contatto`, `Ritratto`, `Frequenza`). Il ritratto è l'avatar tinto di verde.
+- `src/comune/radio/Radio.tsx`: radio militare delle missioni (`Radio`, `Contatto`, `Ritratto`, `Frequenza`). Il ritratto è l'avatar tinto di verde. Sul telefono i ritratti sono due, come nei codec: chi parla a sinistra, chi legge di fronte a destra.
 - `src/comune/ps1/`: videogiochi PS1 (`Cromo`, `Riquadro`, `Tacche`, `SchermoPs1` per la TV, `ps1-telefono`). `scene/` = scene rese da noi, senza scritte né persone vere.
 - Annunci (`src/tv/Annuncio.tsx`): a tutto schermo, solo una riga in basso durante i giochi.
 - Mezzanotte: `src/tv/Finale.tsx` e `src/ospiti/Finale.tsx`. I bicchieri pieni passano solo dalla diretta (`bicchieri.ts`), senza tabelle.
@@ -89,7 +89,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 - In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto. `useDiretta()` tiene aggiornati i dati.
 - Ruota: decide tutto `private.rota_lancia()`, spicchi in `rota_spicchi`, tutti con la stessa probabilità. Gli schermi svelano l'esito solo dopo `fermo_il`.
-  Un giro dura 14 secondi, gli ultimi 8 in frenata lenta (`CODA_MS` in `Ruota.tsx`; se cambia, cambia anche il valore predefinito di `rota_giri.fermo_il`). Ogni giro parte solo tirando la leva.
+  Un giro dura 10 secondi (scelto da Mirko), gli ultimi 5,7 in frenata lenta (`CODA_MS` in `Ruota.tsx`; se cambia, cambia anche il valore predefinito di `rota_giri.fermo_il`). Ogni giro parte solo tirando la leva.
   Si gira finché esce un gadget o si lascia (`rota_lascia()`), massimo `rota_stato.max_premi` premi a testa. Quando una serie di gadget finisce,
   `private.rota_aggiorna()` toglie il suo spicchio e un `gruppo` degli altri, così la distribuzione resta uguale. Un gadget dà una pallina della sua `serie`.
 - Penitenze in archivio (`rota_penitenze`): per rimetterle basta aggiungere spicchi di tipo `penitenza`.
@@ -119,7 +119,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
 - Il pezzo si pesca all'apertura (`pallina_apri()`) da `private.urna`, una riga per copia rimasta. Ogni pallina chiusa prenota un pezzo.
 - Un gioco nuovo premia con `private.pallina_dai(chi, gioco, motivo, riferimento)`: lo stesso riferimento vale una volta sola.
-- A schermo si dice sempre "gacha", mai pallina o gadget; la versione oro si chiama "foil", mai "foil oro". Nome, immagine e foil si vedono solo ad apertura finita, in TV e sul telefono. Un foil esce prima come pezzo normale e si rivela dopo `FOIL_MS` (scelto da Mirko). Le copie sono fisse, la regia non le cambia.
+- A schermo si dice sempre "gacha", mai pallina o gadget; la versione oro si chiama "foil", mai "foil oro". Nome, immagine e foil si vedono solo ad apertura finita, in TV e sul telefono. Il gacha chiuso ha sotto il colore della serie (`gadget_serie.colore`), foil compresi; un foil esce subito oro (scelto da Mirko). Le copie sono fisse, la regia non le cambia.
 - Pezzi vinti all'Antinatale: `antinatale_gacha` (chi, cosa), che diventano righe di `palline` con gioco `antinatale` quando la persona si iscrive o la regia la collega.
   Stanno negli album e si scambiano, ma non contano nell'urna né nelle statistiche. Immagini dei modelli in `gadget_immagini`, mai nel repository.
 - In TV l'apertura (`Uscita.tsx`) prende sempre tutto lo schermo: macchina, gacha chiuso, pezzo. Per l'asta parte alla consegna. Se `useOccupata()` (domanda, lotto, ruota che gira, voto, pagine di un anno) aspetta fino a 15 minuti.

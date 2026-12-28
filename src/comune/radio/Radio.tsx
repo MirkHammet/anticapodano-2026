@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useFacce } from '../facce'
+import { useSessione } from '../sessione'
 import { ACCESI, SEGMENTI } from '../win98/Win98'
 import comando from './comando.webp'
 import './radio.css'
@@ -43,8 +44,9 @@ function Agente({ chi, nome }: { chi: string; nome: string }) {
   return avatar ? <img className="radio-agente" src={avatar} alt="" /> : <b aria-hidden>{nome[0]}</b>
 }
 
-/** Testata del telefono: ritratto, frequenza e la battuta di chi parla. */
+/** Testata del telefono, come nei codec: chi parla a sinistra, chi ascolta di fronte, in mezzo frequenza e battuta. */
 export function Contatto({ chi, nome = 'Comando', detto, frequenza }: { chi?: string; nome?: string; detto: string; frequenza: string }) {
+  const { profilo } = useSessione()
   return (
     <header className="radio-contatto">
       <Ritratto chi={chi} nome={nome} />
@@ -52,6 +54,7 @@ export function Contatto({ chi, nome = 'Comando', detto, frequenza }: { chi?: st
         <Frequenza testo={frequenza} />
         <div className="radio-riquadro"><b>{nome}</b><p>{detto}</p></div>
       </div>
+      {profilo && <div className="radio-ritratto radio-mio"><Agente chi={profilo.id} nome={profilo.nome} /></div>}
     </header>
   )
 }

@@ -6,7 +6,7 @@ import { Cromo } from '../../comune/ps1/Ps1'
 import { Figurina } from './Figurina'
 import { MACCHINA_MS, Macchina } from './Macchina'
 import { Palla } from './Palla'
-import { FOIL_MS, album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
+import { album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
 import './gadget.css'
 
 const ATTESA_MS = MACCHINA_MS + 2_000
@@ -22,7 +22,6 @@ export default function Ospite() {
   const [aperta, setAperta] = useState<number | null>(null)
   const [esce, setEsce] = useState(false)
   const [svelata, setSvelata] = useState(false)
-  const [foil, setFoil] = useState(false)
   const [vista, setVista] = useState<Vista>('album')
   const [rimandati, setRimandati] = useState<number[]>([])
   // Modello e versione voluti, chi ce l'ha, e la mia pallina da dare.
@@ -32,7 +31,8 @@ export default function Ospite() {
   if (!m) return <section className="ps1 ps1-telefono ga-apre"><p>Attendere, prego...</p></section>
   // Finché il gacha si sta aprendo, niente in pagina deve tradire cosa c'è dentro: né il nome, né l'album, né che è foil.
   if (aperta !== null && !svelata) {
-    return <section className="ps1 ps1-telefono ga-apre" role="status"><Cromo k="s" come="h2">La macchina dei gacha</Cromo>{esce ? <Palla trema /> : <div className="ga-posto"><Macchina /></div>}<Cromo>Si apre...</Cromo></section>
+    const colore = m.g.colore(m.g.palline.find((p) => p.id === aperta)?.gadget_id)
+    return <section className="ps1 ps1-telefono ga-apre" role="status"><Cromo k="s" come="h2">La macchina dei gacha</Cromo>{esce ? <Palla trema colore={colore} /> : <div className="ga-posto"><Macchina colore={colore} /></div>}<Cromo>Si apre...</Cromo></section>
   }
   const { g, chiuse, aperte, io, inCoda } = m
   const manda = async (funzione: string, valori: Record<string, unknown>) => {
@@ -47,12 +47,10 @@ export default function Ospite() {
   const apri = async () => {
     setEsce(false)
     setSvelata(false)
-    setFoil(false)
     setAperta(chiuse[0].id)
     if (await manda('pallina_apri', { pallina: chiuse[0].id })) {
       window.setTimeout(() => setEsce(true), MACCHINA_MS)
       window.setTimeout(() => { setSvelata(true); setVista('uscita') }, ATTESA_MS)
-      window.setTimeout(() => setFoil(true), ATTESA_MS + FOIL_MS)
     } else setAperta(null)
   }
   const modello = (p?: Pallina) => g.gadget.find((x) => x.id === p?.gadget_id)
@@ -63,13 +61,11 @@ export default function Ospite() {
 
   const uscita = vista === 'uscita' ? aperte.find((p) => p.id === aperta) : undefined
   if (uscita) {
-    const oro = !!uscita.oro && foil
-    const normale = immagini[chiaveImmagine(uscita.gadget_id, false)]
-    const immagine = oro || !normale ? immagini[chiave(uscita)] : normale
-    // Finché è in dubbio si dice quello che si direbbe di un pezzo normale.
+    const oro = !!uscita.oro
+    const immagine = immagini[chiave(uscita)]
     const doppione = aperte.some((p) => p.id !== uscita.id && p.gadget_id === uscita.gadget_id && !p.oro)
     return (
-      <section className={`ps1 ps1-telefono ga-uscita ${oro ? 'ga-oro' : uscita.oro ? 'ga-trema' : ''}`} key={`${uscita.id}${oro}`} role="status">
+      <section className={`ps1 ps1-telefono ga-uscita ${oro ? 'ga-oro' : ''}`} key={uscita.id} role="status">
         <p>È uscito</p>
         <div className="ga-quadro"><i />{immagine && <img src={immagine} alt="" />}</div>
         <Cromo come="h2">{modello(uscita)?.nome}</Cromo>

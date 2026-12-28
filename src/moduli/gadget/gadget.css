@@ -21,12 +21,6 @@
 .ga-due { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ga-due .rosso { grid-column: 1 / -1; }
 
-/* Foil a sorpresa: il pezzo esce normale, poi trema tutto e si trasforma. */
-/* L'entrata resta la stessa dei pezzi normali, se no si capirebbe subito. */
-.ga-trema { animation: ga-scossa 0.12s steps(2) 2.1s 12; }
-.ps1-telefono.ga-uscita.ga-trema { animation: ga-lampo 0.35s steps(3), ga-scossa 0.12s steps(2) 2.1s 12; }
-@keyframes ga-scossa { 0% { transform: translate(-7px, 4px); } 50% { transform: translate(7px, -4px); } 100% { transform: translate(-4px, -6px); } }
-
 /* Telefono: album di figurine */
 .ga-libro { --inchiostro: #28180c; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #f7ecd0; color: var(--inchiostro); font: 700 24px/1.12 Saira, Arial, sans-serif; -webkit-font-smoothing: auto; }
 .ga-libro :where(h2, h3, p) { margin: 0; font: inherit; color: inherit; }
@@ -79,7 +73,7 @@
 .ga-macchina img + img { position: absolute; inset: 0; }
 .ga-macchina .vetrina { clip-path: inset(33% 27.5% 45% 27.5%); animation: ga-mescola 0.22s steps(3) 0.3s 8 alternate; }
 .ga-macchina .manopola { clip-path: ellipse(8.4% 5.8% at 38.8% 67.5%); transform-origin: 38.8% 67.5%; animation: ga-manopola 2s steps(20) 0.2s both; }
-.ga-macchina .uscito { position: absolute; left: 62%; top: 74.5%; width: 13%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #1c1428; box-sizing: border-box; background: linear-gradient(#faf6ff 46%, #463f5c 46% 54%, #e21e3c 54%); animation: ga-rotola 0.9s steps(12) 2.1s both; }
+.ga-macchina .uscito { position: absolute; left: 62%; top: 74.5%; width: 13%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #1c1428; box-sizing: border-box; background: linear-gradient(#faf6ff 46%, #463f5c 46% 54%, var(--serie, #e21e3c) 54%); animation: ga-rotola 0.9s steps(12) 2.1s both; }
 @keyframes ga-balla { from { transform: translate(-3px, 1px); } to { transform: translate(3px, -1px); } }
 @keyframes ga-mescola { from { transform: translateY(1%); } to { transform: translateY(-2.5%); } }
 @keyframes ga-manopola { to { transform: rotate(720deg); } }
