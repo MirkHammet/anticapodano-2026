@@ -16,6 +16,9 @@ export function scegliEstratti(lista: FileList | null) {
   ascolta.forEach((a) => a())
 }
 
+/** La TV è aperta dalla copia sul Mac, non dal sito. */
+export const dalMac = ['127.0.0.1', 'localhost'].includes(location.hostname)
+
 /** Chiede al Mac gli estratti che ha accanto all'app. Online non risponde nessuno, e si sceglie la cartella. */
 export async function trovaEstratti() {
   const base = `${import.meta.env.BASE_URL}estratti/`
