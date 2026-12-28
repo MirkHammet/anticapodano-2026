@@ -5,8 +5,12 @@
 export type Ovale = { x: number; y: number; w: number; h: number; r?: number }
 
 export type Opzioni = {
-  /** Serve solo se il volto non si riconosce, per esempio con una maschera o un teschio. */
+  /** Dove guardare: serve se il volto non si riconosce o se nella foto ce n'è più di uno. */
   ovale?: Ovale
+  /** Forza la testa a teschio. Senza, si decide dai colori quando il volto non si riconosce. */
+  teschio?: boolean
+  /** Colore della montatura, oppure `null` per togliere gli occhiali. Senza, si decide dalla foto. */
+  occhiali?: [number, number, number] | null
   /** Colore dello sfondo del ritratto. */
   sfondo?: string
 }
@@ -29,10 +33,12 @@ function inFila<T>(lavoro: () => Promise<T>): Promise<T> {
   return esito
 }
 
-async function prepara(foto: HTMLImageElement, ovale?: Ovale) {
+type Aspetto = Omit<Opzioni, 'sfondo'>
+
+async function prepara(foto: HTMLImageElement, aspetto: Aspetto) {
   const persona = await import('./persona.js')
   persona.daCartella(new URL(`${import.meta.env.BASE_URL}avatar/`, location.href).href)
-  const scheda = await persona.scheda(foto, { ovale })
+  const scheda = await persona.scheda(foto, aspetto)
   if (!scheda) throw new VoltoNonTrovato()
   return { persona, scheda }
 }
@@ -48,9 +54,9 @@ function salva(tela: HTMLCanvasElement, massimo: number) {
 }
 
 /** Mezzo busto 256x256, come data URI sotto i 200.000 caratteri. */
-export function generaAvatar(foto: HTMLImageElement, { ovale, sfondo = '#7a5ad0' }: Opzioni = {}): Promise<string> {
+export function generaAvatar(foto: HTMLImageElement, { sfondo = '#7a5ad0', ...aspetto }: Opzioni = {}): Promise<string> {
   return inFila(async () => {
-    const { persona, scheda } = await prepara(foto, ovale)
+    const { persona, scheda } = await prepara(foto, aspetto)
     return salva(persona.ritratto(scheda, sfondo, '#1c1430'), MASSIMO)
   })
 }
@@ -59,9 +65,14 @@ export function generaAvatar(foto: HTMLImageElement, { ovale, sfondo = '#7a5ad0'
  * Figura intera in guardia per "Prossimo incontro": striscia trasparente di 16 fotogrammi 256x256 su 4 colonne, in ciclo.
  * Guarda verso destra; per l'altro lato si specchia. `maglia` è il colore del lato, da 0 a 255 per canale.
  */
-export function generaGuardia(foto: HTMLImageElement, maglia: [number, number, number], ovale?: Ovale): Promise<string> {
+export function generaGuardia(
+  foto: HTMLImageElement,
+  maglia: [number, number, number],
+  ovale?: Ovale,
+  altro: Omit<Aspetto, 'ovale'> = {},
+): Promise<string> {
   return inFila(async () => {
-    const { persona, scheda } = await prepara(foto, ovale)
+    const { persona, scheda } = await prepara(foto, { ...altro, ovale })
     return salva(persona.guardia(scheda, maglia), 600_000)
   })
 }

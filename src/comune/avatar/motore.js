@@ -158,6 +158,43 @@ export function grp(...o) {
 }
 // ---- motore
 export const Q = { k3: 2, k: 3 }
+// ---- facce piane con un filo di sfumatura, come i modelli dell'epoca. Si applica una volta per geometria
+export function spigola(g, morb = 0.28) {
+  if (g.userData.sp || g.type == 'PlaneGeometry' || g.type == 'CircleGeometry') return g
+  const n0 = g.attributes.normal && g.attributes.normal.clone()
+  if (n0) {
+    g.setAttribute('_n', n0)
+  }
+  const h = g.index ? g.toNonIndexed() : g
+  const p = h.attributes.position,
+    m = h.attributes._n || h.attributes.normal,
+    N = new Float32Array(p.count * 3),
+    a = new THREE.Vector3(),
+    b = new THREE.Vector3(),
+    c = new THREE.Vector3(),
+    q = new THREE.Vector3()
+  for (let i = 0; i < p.count; i += 3) {
+    a.fromBufferAttribute(p, i)
+    b.fromBufferAttribute(p, i + 1)
+    c.fromBufferAttribute(p, i + 2)
+    b.sub(a)
+    c.sub(a)
+    b.cross(c)
+    const ok = b.lengthSq() > 1e-14
+    b.normalize()
+    for (let k = 0; k < 3; k++) {
+      q.fromBufferAttribute(m, i + k)
+      const s = ok && q.dot(b) < 0 ? -1 : 1
+      q.lerp(ok ? c.copy(b).multiplyScalar(s) : q, 1 - morb).normalize()
+      N.set([q.x, q.y, q.z], (i + k) * 3)
+    }
+  }
+  h.setAttribute('normal', new THREE.BufferAttribute(N, 3))
+  h.deleteAttribute && h.attributes._n && h.deleteAttribute('_n')
+  h.userData.sp = 1
+  for (const r of g.groups) if (h != g) h.addGroup(r.start, r.count, r.materialIndex)
+  return h
+}
 export class Stage {
   constructor(W, H, fov = 40, k, alfa = false) {
     this.W = W
@@ -192,6 +229,9 @@ export class Stage {
   }
   // la retinatura a 15 bit si fa sull'immagine 3D, non sulle scritte
   render() {
+    this.s.traverse((o) => {
+      if (o.isMesh && !o.geometry.userData.sp) o.geometry = spigola(o.geometry)
+    })
     this.r.render(this.s, this.cam)
     const w = this.d3.width,
       h = this.d3.height,

@@ -16,6 +16,7 @@ const carica = () =>
       minFaceDetectionConfidence: 0.2,
       minFacePresenceConfidence: 0.2,
       outputFacialTransformationMatrixes: true,
+      outputFaceBlendshapes: true,
     })
     const sg = await ImageSegmenter.createFromOptions(f, {
       baseOptions: { modelAssetPath: base + 'selfie.tflite', delegate: 'CPU' },
@@ -28,7 +29,25 @@ const carica = () =>
     P = undefined
     throw e
   }))
-export async function analizza(img, S = 512) {
+/** Altezza diviso larghezza della foto. */
+export const rapporto = (im) => (im.naturalHeight || im.height) / (im.naturalWidth || im.width)
+/** Quadrato raddrizzato attorno all'ovale, con un po' di margine. */
+export function ritaglio(im, o, S) {
+  const w = im.naturalWidth || im.width,
+    h = im.naturalHeight || im.height,
+    c = document.createElement('canvas'),
+    x = c.getContext('2d', { willReadFrequently: true }),
+    k = S / (o.h * h * 2.1)
+  c.width = c.height = S
+  x.translate(S / 2, S * 0.55)
+  x.rotate((-(o.r || 0) * Math.PI) / 180)
+  x.scale(k, k)
+  x.imageSmoothingQuality = 'high'
+  x.drawImage(im, -o.x * w, -o.y * h)
+  return c
+}
+export async function analizza(img, ovale, S = 512) {
+  if (ovale) img = ritaglio(img, ovale, 640)
   const { lm, sg } = await carica()
   const c = document.createElement('canvas')
   c.width = c.height = S
@@ -61,5 +80,7 @@ export async function analizza(img, S = 512) {
   const m = sg.segment(c).categoryMask
   const mask = { w: m.width, h: m.height, d: m.getAsUint8Array().slice() }
   m.close()
-  return { foto: c, S, pt: r.faceLandmarks[0].slice(0, 468).map((q) => [q.x, q.y, q.z]), mat: r.facialTransformationMatrixes[0].data, mask }
+  const bs = {}
+  for (const k of r.faceBlendshapes?.[0]?.categories || []) bs[k.categoryName] = k.score
+  return { foto: c, S, bs, pt: r.faceLandmarks[0].map((q) => [q.x, q.y, q.z]), mat: r.facialTransformationMatrixes[0].data, mask }
 }
