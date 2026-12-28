@@ -99,7 +99,7 @@ export default function Regia() {
               ? <button className="w98-principale" onClick={() => comanda('avvia', { anno })}>{diSerie(anno) ? `Riprendi il ${anno}` : `Avvia il ${anno}`}</button>
               : <p>Il {anno} è già finito: per giocarci ancora scegli le categorie qui accanto.</p>)}
             {anno !== null && fatte(anno).length > 0 && <button onClick={() => setCorreggo(true)}>Annulla domande o rigioca, {nomeAnno(anno).toLowerCase()}</button>}
-            {!stato.brani_pronti && <p className="nota">Senza la cartella degli estratti sul Mac, al posto dei brani partono domande di riserva.</p>}
+            {!stato.brani_pronti && <p className="male">La TV non ha i brani: escono solo domande scritte. Riaprila sul Mac con Prova Spotify.</p>}
           </Gruppo>
           <Fuori anno={anno} scorte={uscite.scorte} brani={stato.brani_pronti} avvia={(v) => comanda('scelte', v)} />
         </>

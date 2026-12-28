@@ -13,7 +13,7 @@ export type Scontro = {
   fase: 'sfidanti' | 'campione'
   a: Icona
   b: Icona
-  stato: 'aperto' | 'chiuso' | 'annullato'
+  stato: 'aperto' | 'chiuso' | 'pari' | 'annullato'
   inizia_il: string
   scade_il: string
   votato: string[]
@@ -26,18 +26,20 @@ export type Scontro = {
   di_fila: number | null
 }
 export type StatoIcone = { anno: number | null; attivo: boolean; voto_s: number; prossimo_il: string | null }
-/** fermo: niente sul ring · vota · conti: tempo scaduto, arriva l'esito · esito (dopo può esserci la campionessa) */
-export type Fase = 'fermo' | 'vota' | 'conti' | 'esito'
+/** fermo: niente sul ring · vota · conti: tempo scaduto, arriva l'esito · pari: si rivota tra poco, con le stesse due · esito (dopo può esserci la campionessa) */
+export type Fase = 'fermo' | 'vota' | 'conti' | 'pari' | 'esito'
 export type Disegni = { id: number; fermo: string | null; colpo: string | null; sconfitta: string | null; ritratto: string | null }
 
 export const comandaIcone = (azione: string, valori: Record<string, unknown> = {}) => chiama('icone_regia', { azione, valori })
 
 const ring = creaFonte(['icone_stato', 'icone_scontri'], async () => {
-  const [s, c] = await Promise.all([
+  const [s, c, v] = await Promise.all([
     supabase.from('icone_stato').select('*').eq('id', 1).maybeSingle(),
-    supabase.from('icone_scontri').select('*').neq('stato', 'annullato').order('id', { ascending: false }).limit(2),
+    supabase.from('icone_scontri').select('*').neq('stato', 'annullato').order('id', { ascending: false }).limit(1),
+    // Chiusi e non pareggiati: da qui la serie della campionessa.
+    supabase.from('icone_scontri').select('id, di_fila').eq('stato', 'chiuso').order('id', { ascending: false }).limit(2),
   ])
-  return s.data && c.data ? { stato: s.data as StatoIcone, scontri: c.data as Scontro[] } : null
+  return s.data && c.data && v.data ? { stato: s.data as StatoIcone, scontro: (c.data[0] ?? null) as Scontro | null, chiusi: v.data as { id: number; di_fila: number | null }[] } : null
 }, { ogniMs: 3_000 })
 
 /** @param ritardoSpinta come nello Squizz: dopo quanti ms dalla scadenza questo schermo chiede al server di andare avanti. null = mai. */
@@ -45,11 +47,11 @@ export function useIcone(ritardoSpinta: number | null) {
   const ora = useAdesso(200)
   const [dati, ricarica] = useFonte(ring)
   const stato = dati?.stato ?? null
-  const scontro = dati?.scontri[0] ?? null
+  const scontro = dati?.scontro ?? null
   const scade = scontro ? Date.parse(scontro.scade_il) : 0
-  const fase: Fase = !scontro ? 'fermo' : scontro.stato === 'chiuso' ? 'esito' : ora < scade ? 'vota' : 'conti'
+  const fase: Fase = !scontro ? 'fermo' : scontro.stato === 'pari' ? 'pari' : scontro.stato === 'chiuso' ? 'esito' : ora < scade ? 'vota' : 'conti'
   // Serie della campionessa in carica prima di questo scontro.
-  const serie = dati?.scontri.find((c) => c.stato === 'chiuso' && c.id !== scontro?.id)?.di_fila ?? 0
+  const serie = dati?.chiusi.find((c) => c.id !== scontro?.id)?.di_fila ?? 0
 
   const termine = scontro?.stato === 'aperto' ? scade + 1_050 : stato?.attivo && stato.prossimo_il ? Date.parse(stato.prossimo_il) : null
   const tocca = ritardoSpinta !== null && termine !== null && ora >= termine + ritardoSpinta

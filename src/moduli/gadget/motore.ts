@@ -20,11 +20,11 @@ export type Casella = { gadget: Gadget; normali: number; oro: number; antinatale
 
 /** I modelli in palio. */
 export const catalogo = creaFonte(['gadget'], async () =>
-  (await supabase.from('gadget').select('id, nome, etichetta, copie, copie_oro').order('id')).data as Gadget[] | null, { ogniMs: 10_000 })
+  (await supabase.from('gadget').select('id, nome, etichetta, copie, copie_oro').order('id')).data as Gadget[] | null, { ogniMs: 20_000 })
 const vincite = creaFonte(['palline'], async () =>
   (await supabase.from('palline').select('id, profilo_id, gioco, motivo, gadget_id, oro, vinta_il, aperta_il, consegnata_il').order('id')).data as Pallina[] | null, { ogniMs: 6_000 })
 const proposte = creaFonte(['scambi'], async () =>
-  (await supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'proposto').order('id')).data as Scambio[] | null, { ogniMs: 8_000 })
+  (await supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'proposto').order('id')).data as Scambio[] | null, { ogniMs: 10_000 })
 const ricarica = () => { vincite.ricarica(); proposte.ricarica() }
 
 export function useGadget() {

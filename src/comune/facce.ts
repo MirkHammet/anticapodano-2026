@@ -10,7 +10,7 @@ const scaricate = new Map<string, Faccia>()
 const chiLHa = creaFonte(['profili'], async () => {
   const { data } = await supabase.from('profili').select('id, faccia_il').not('faccia_il', 'is', null)
   return data as { id: string; faccia_il: string }[] | null
-}, { ogniMs: 15_000 })
+}, { ogniMs: 20_000 })
 
 /** Facce e avatar di tutti, o solo di chi serve. Null finché non si sa chi ce l'ha. */
 export function useFacce(chi?: string): Record<string, Faccia> | null {

@@ -42,14 +42,14 @@ const base = creaFonte(['missioni_stato', 'missioni', 'missioni_accuse', 'missio
   ])
   if (!s.data || !m.data || !a.data || !c.data) return null
   return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[] }
-}, { ogniMs: 5_000 })
+}, { ogniMs: 7_000 })
 const speseFatte = creaFonte(['lire'], async () =>
-  (await supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id')).data as Spesa[] | null, { ogniMs: 6_000 })
+  (await supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id')).data as Spesa[] | null, { ogniMs: 12_000 })
 /** L'offerta in testa all'asta, se ce n'è una aperta. */
 const inTesta = creaFonte(['asta_lotti'], async () => {
   const { data, error } = await supabase.from('asta_lotti').select('migliore, offerta').in('stato', ['aperto', 'sospeso']).maybeSingle()
   return error ? null : (data ?? { migliore: null, offerta: 0 }) as { migliore: string | null; offerta: number }
-}, { ogniMs: 6_000 })
+}, { ogniMs: 10_000 })
 const ricarica = () => { base.ricarica(); speseFatte.ricarica(); portafogli.ricarica() }
 
 /**

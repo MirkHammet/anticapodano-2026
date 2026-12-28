@@ -37,7 +37,7 @@ export function useSalute() {
     { nome: 'Database', ok: ora - dati.letto < 25_000, dice: `risponde in ${dati.rete_ms} ms` },
     { nome: 'TV', ok: tvOk, dice: tvOk ? `mostra ${dati.tv.modulo === 'finale' ? 'l\'ultimo minuto' : trovaModulo(dati.tv.modulo).nome}` : 'non collegata: apri la pagina TV sul Mac' },
     { nome: 'Spotify', ok: da(dati.musica.visto_il) !== null && da(dati.musica.visto_il)! < 25 && !dati.musica.problema, dice: dati.musica.problema ?? 'collegato alla TV' },
-    { nome: 'Brani dello Squizz', ok: dati.brani, dice: dati.brani ? 'cartella pronta sul Mac' : 'cartella non scelta: partono domande di riserva' },
+    { nome: 'Brani dello Squizz', ok: dati.brani, dice: dati.brani ? 'pronti sulla TV' : 'la TV non li ha: escono solo domande scritte' },
   ]
   return { voci, telefoni, problemi: voci.slice(0, 2).filter((v) => !v.ok).length }
 }

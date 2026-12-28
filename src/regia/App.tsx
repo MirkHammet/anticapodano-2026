@@ -1,16 +1,18 @@
-import { useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { mancano, oraItaliana, useAdesso } from '../comune/orologio'
+import { comandaScaletta, useScaletta, type Catena } from '../comune/scaletta'
 import { useMusica } from '../comune/musica'
 import { Finestra, Icona } from '../comune/win98/Win98'
 import { MODULI, trovaModulo } from '../moduli/elenco'
 import { useMissioni } from '../moduli/missioni/motore'
 import type { Serata } from '../comune/tipi'
 import { PANNELLI_REGIA } from './registro'
-import { useComando, type Comando } from './comando'
+import { useComando } from './comando'
 import { Aiuto, Errore, Gruppo } from './Pezzi'
 import { Musica, useComandoMusica } from './Musica'
+import { Scaletta } from './Scaletta'
 import { Anno, Annuncio, ICONE_MODULI, InOnda, Mezzanotte } from './Serata'
 import { Punti } from './Punti'
 import { Gacha } from './Gacha'
@@ -59,6 +61,16 @@ function Regia() {
   // Al cambio di modalità test la pagina riparte da zero: la scheda aperta resta quella.
   const [scheda, setAperta] = useState<Scheda>(() => SCHEDE.find(([id]) => id === sessionStorage.getItem('regia-scheda'))?.[0] ?? 'serata')
   const setScheda = (id: Scheda) => { sessionStorage.setItem('regia-scheda', id); setAperta(id) }
+  /** La scheda coi comandi di un modulo. Conto alla rovescia e classifica non ce l'hanno. */
+  const comandiDi = (id: string) => SCHEDE.find(([x]) => x === id && PANNELLI_REGIA[x])?.[0]
+  // Se si guardano i comandi del gioco in onda, si resta su ciò che va in onda anche quando cambia (catena, altro tablet).
+  const prima = useRef(serata?.modulo)
+  useEffect(() => {
+    const vecchio = prima.current
+    prima.current = serata?.modulo
+    if (vecchio && serata && vecchio !== serata.modulo && scheda === vecchio) setScheda(comandiDi(serata.modulo) ?? 'serata')
+  })
+  const catena = useScaletta(6_000)
   const [aiuto, setAiuto] = useState(() => localStorage.getItem('regia-aiuto') !== 'no')
   if (!serata) return <Attesa />
   const [, , icona, titolo] = SCHEDE.find(([id]) => id === scheda)!
@@ -83,7 +95,7 @@ function Regia() {
             {!collegato && <Errore testo="Rete assente. Ci riprovo da solo..." />}
             <Errore testo={errore} />
             <div className={`regia-scheda scheda-${scheda}`} key={scheda}>
-              {scheda === 'serata' && <><StrisciaInstalla className="largo" /><InOnda serata={serata} comanda={comanda} grandi apri={PANNELLI_REGIA[serata.modulo] && (() => setScheda(serata.modulo as Scheda))} /><Anno serata={serata} comanda={comanda} /></>}
+              {scheda === 'serata' && <><StrisciaInstalla className="largo" /><InOnda serata={serata} comanda={comanda} grandi apri={PANNELLI_REGIA[serata.modulo] && (() => setScheda(serata.modulo as Scheda))} /><Anno serata={serata} comanda={comanda} /><Scaletta serata={serata} catena={catena} /></>}
               {Gioco ? <Gioco /> : scheda === 'fotten' && <Fotten />}
               {scheda === 'gacha' && <Gacha />}
               {scheda === 'punti' && <Punti />}
@@ -97,7 +109,7 @@ function Regia() {
           <button className="regia-aiuto" aria-pressed={aiuto} aria-label="Spiegazioni" onClick={() => { localStorage.setItem('regia-aiuto', aiuto ? 'no' : 'si'); setAiuto(!aiuto) }}>?</button>
         </main>
         {scheda !== 'gacha' && <DaConsegnare coda={coda} apri={() => setScheda('gacha')} />}
-        <Barra serata={serata} comanda={comanda} salute={<button aria-current={scheda === 'salute' ? 'page' : undefined} aria-pressed={scheda === 'salute'} onClick={() => setScheda('salute')}><Icona nome="cuore" />Salute{!!avvisi.salute && <b className="regia-conta" aria-label={`${avvisi.salute} da vedere`}>{avvisi.salute}</b>}</button>} />
+        <Barra serata={serata} catena={catena} manda={(id) => { comanda({ modulo: id }); setScheda(comandiDi(id) ?? scheda) }} salute={<button aria-current={scheda === 'salute' ? 'page' : undefined} aria-pressed={scheda === 'salute'} onClick={() => setScheda('salute')}><Icona nome="cuore" />Salute{!!avvisi.salute && <b className="regia-conta" aria-label={`${avvisi.salute} da vedere`}>{avvisi.salute}</b>}</button>} />
       </div>
     </Aiuto.Provider>
   )
@@ -109,7 +121,7 @@ function Fotten() {
 }
 
 /** Sempre a portata di dito: musica, cosa va in onda, ora e quanto manca. */
-function Barra({ serata, comanda, salute }: { serata: Serata; comanda: Comando; salute: ReactNode }) {
+function Barra({ serata, catena, manda, salute }: { serata: Serata; catena: Catena | null; manda: (id: string) => void; salute: ReactNode }) {
   const [aperto, setAperto] = useState(false)
   const musica = useMusica()
   const { comanda: comandaMusica } = useComandoMusica()
@@ -125,9 +137,10 @@ function Barra({ serata, comanda, salute }: { serata: Serata; comanda: Comando; 
       <button className="regia-onda" aria-expanded={aperto} onClick={() => setAperto(!aperto)}><Icona nome={ICONE_MODULI[modulo.id]} />In onda:<b>{modulo.nome}</b></button>
       {aperto && (
         <div className="regia-menu w98-finestra" role="menu" aria-label="Manda in onda">
-          {MODULI.map((x) => <button key={x.id} role="menuitem" className="w98-piatto" aria-current={x.id === modulo.id} onClick={() => { setAperto(false); comanda({ modulo: x.id }) }}><Icona nome={ICONE_MODULI[x.id]} />{x.nome}</button>)}
+          {MODULI.map((x) => <button key={x.id} role="menuitem" className="w98-piatto" aria-current={x.id === modulo.id} onClick={() => { setAperto(false); manda(x.id) }}><Icona nome={ICONE_MODULI[x.id]} />{x.nome}</button>)}
         </div>
       )}
+      {catena?.viva && catena.prossimo && <button onClick={() => comandaScaletta('avanti')}>Avanti: {catena.prossimo.nome}{catena.tra ? ` (${catena.tra})` : ''}</button>}
       <span className="regia-spazio" />
       {salute}
       <span className="w98-vassoio"><b>{oraItaliana(ora)}</b>{m.totale_s > 0 && <span>mancano {m.giorni ? `${m.giorni}g ` : ''}{m.ore}:{String(m.minuti).padStart(2, '0')}</span>}</span>

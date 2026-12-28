@@ -5,6 +5,7 @@ import { mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Annuncio } from './Annuncio'
 import { Finale } from './Finale'
+import { Prossima } from './Prossima'
 import { Promemoria } from './Promemoria'
 import { inFinale } from '../comune/finale'
 import { supabase } from '../comune/supabase'
@@ -91,6 +92,7 @@ function Schermo() {
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
       <GachaUscito ferma={occupata} />
       {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
+      <Prossima nascosta={promemoria !== null || !!annuncio} />
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
     </div>

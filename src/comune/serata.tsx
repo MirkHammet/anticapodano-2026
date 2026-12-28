@@ -9,6 +9,10 @@ type Contesto = { serata: Serata | null; collegato: boolean }
 const ContestoSerata = createContext<Contesto>({ serata: null, collegato: true })
 export const useSerata = () => useContext(ContestoSerata)
 
+/** Chi cambia la serata da questo schermo vede subito l'effetto, senza aspettare che il cambio torni indietro. */
+let ricevi: ((s: Serata) => void) | null = null
+export const serataCambiata = (s: Serata) => ricevi?.(s)
+
 const OGNI_MS = 6_000
 const SCADUTO_MS = 20_000
 /** Con la diretta viva la lettura di controllo basta ogni tanto. */
@@ -30,6 +34,8 @@ export function ProviderSerata({ children }: { children: ReactNode }) {
     // Un messaggio vecchio arrivato in ritardo non deve riportare indietro lo stato.
     const accetta = (nuova: Serata) =>
       setSerata((v) => (v && Date.parse(v.aggiornato_il) > Date.parse(nuova.aggiornato_il) ? v : nuova))
+
+    ricevi = accetta
 
     const carica = async () => {
       if (inCorso) return
@@ -66,6 +72,7 @@ export function ProviderSerata({ children }: { children: ReactNode }) {
     window.addEventListener('online', torna)
     return () => {
       vivo = false
+      ricevi = null
       clearInterval(t)
       clearInterval(tOra)
       document.removeEventListener('visibilitychange', torna)
