@@ -120,6 +120,30 @@ begin
   end loop;
   assert (select array_agg(usata order by id) = '{1,2}' and bool_and(categoria = 'cartoni' and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo = 'cartone'), 'due sigle con i punti';
   assert not exists (select 1 from public.squizz_scorte() where anno = 1994 and categoria = 'cartoni') and (select restano from public.squizz_scorte() where anno = 0 and categoria = 'cartoni') = 1, 'sigla già sentita, 1989 pescabile';
+  -- Film: colonne sonore dalla cartella degli estratti, citazioni anche senza. Dalla più famosa, con i punti; estratti e battute già usciti non tornano.
+  insert into bozze.squizz_colonne (anno, posizione, film, alternative, file) values
+    (1991, 1, 'Film finto 1', '{fa,fb,fc}', '00000401.mp3'), (1991, 2, 'Film finto 2', '{fd,fe,ff}', '00000402.mp3'),
+    (1994, 1, 'Film finto 1', '{fa,fb,fc}', '00000401.mp3'), (1989, 1, 'Film finto 3', '{fg,fh,fi}', '00000403.mp3');
+  insert into bozze.squizz_citazioni (anno, posizione, battuta, film, alternative) values
+    (1991, 1, 'Battuta finta 1', 'Citato 1', '{ca,cb,cc}'), (1991, 2, 'Battuta finta 2', 'Citato 2', '{cd,ce,cf}'), (1996, 1, 'Battuta finta 1', 'Citato 1', '{ca,cb,cc}');
+  perform public.squizz_regia('brani', '{"pronti":false}');
+  assert pg_temp.rifiuta('select public.squizz_regia(''scelte'', ''{"anno":1991,"quanti":5,"categorie":["colonne"]}'')'), 'colonne senza estratti';
+  perform public.squizz_regia('scelte', '{"anno":1991,"quanti":2,"categorie":["citazioni"]}');
+  for i in 1..5 loop
+    -- A metà la TV trova la cartella e si passa alle colonne sonore.
+    if i = 3 then perform public.squizz_regia('brani', '{"pronti":true}'); perform public.squizz_regia('scelte', '{"anno":1991,"quanti":2,"categorie":["colonne"]}'); end if;
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    select * into r from public.squizz_round order by id desc limit 1;
+    if r.stato = 'aperto' then
+      if r.tipo = 'citazione' then assert r.testo = 'Battuta finta ' || r.usata and r.file is null and r.opzioni @> array['Citato ' || r.usata], 'citazione';
+      else assert r.testo = 'Di che film è questa musica?' and r.file = '0000040' || r.usata || '.mp3' and r.opzioni @> array['Film finto ' || r.usata], 'colonna'; end if;
+      perform public.squizz_rispondi(r.id, (select giusta from private.squizz_soluzioni where round_id = r.id));
+    end if;
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select array_agg(tipo || usata order by id) = '{citazione1,citazione2,colonna1,colonna2}' and bool_and(categoria = 'schermo' and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo in ('colonna', 'citazione')), 'film con i punti';
+  assert not exists (select 1 from public.squizz_scorte() where anno = 1994 and categoria = 'colonne') and not exists (select 1 from public.squizz_scorte() where anno = 1996 and categoria = 'citazioni')
+    and (select restano from public.squizz_scorte() where anno = 0 and categoria = 'colonne') = 1, 'film già usciti';
   -- Da tutti gli anni: mai domande di serie di un anno ancora da giocare.
   assert (select restano from public.squizz_scorte() where anno = 0 and categoria = 'cultura') < (select sum(restano) from public.squizz_scorte() where anno > 1 and categoria = 'cultura'), 'anni da giocare protetti';
   perform public.squizz_regia('scelte', '{"quanti":3,"categorie":["cultura"]}');

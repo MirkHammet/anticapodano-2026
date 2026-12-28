@@ -10,7 +10,7 @@ import { Ordine, Testa, inOrdine } from './Ordine'
 import { Contanti } from './Contanti'
 import { nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
-import { Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, testoRound, titoloRound } from './Pezzi'
+import { CITAZIONE, Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
 
 const MENU = ['Gioco', 'Visualizza', '?']
@@ -51,7 +51,7 @@ export default function Tv() {
     : manca ? 'Estratto non trovato: la regia può annullare la domanda'
       : fase === 'pronti' ? 'Leggete bene, si risponde tra un attimo'
         : fase === 'conti' ? (mancano.length ? 'Tempo scaduto' : 'Hanno risposto tutti') : mancano.length ? `Mancano: ${mancano.join(', ')}` : 'Hanno risposto tutti'
-  const brano = ['brano', 'cartone', 'videogioco'].includes(round.tipo)
+  const brano = ['brano', 'cartone', 'videogioco', 'colonna'].includes(round.tipo)
   const cruscotto = <Cruscotto risposte={esito ? bravi.length : round.risposto.length} secondi={esito ? prossima : fase === 'pronti' ? stato.tempo_s : secondi} fase={fase} bene={bravi.length > 0} alto={66}
     didascalie={esito ? ['l\'hanno presa', prossima === null ? '' : 'prossima domanda'] : ['hanno risposto', 'secondi rimasti']} />
   const tempo = <Blocchi className="sq-tempo" resta={fase === 'pronti' ? 1 : resta} quanti={26} poco={fase === 'rispondi' && secondi <= 5} />
@@ -84,10 +84,15 @@ export default function Tv() {
               </div>
             )}
           </div>
-        ) : (!brano || esito) && <p className="sq-domanda">{testoRound(round)}</p>}
+        ) : (!brano || esito) && (
+          <>
+            {round.tipo === 'citazione' && !esito && <p className="sq-blu sq-cerca">{CITAZIONE}</p>}
+            <p className={`sq-domanda ${round.testo.length > 105 ? 'lunga' : ''}`}>{testoRound(round)}</p>
+          </>
+        )}
         {!esito && tempo}
         {round.opzioni && (
-          <ol className="sq-opzioni">
+          <ol className={`sq-opzioni ${round.opzioni.some((o) => o.length > 32) ? 'fitte' : ''}`}>
             {round.opzioni.map((testo, i) => {
               const giusta = esito && round.giusta === i + 1
               return (

@@ -87,7 +87,7 @@ export function calcola(d: Dati, ora: number): Riga[] {
       sbagliate: scelte.filter((e) => !e.ok).length,
       velocita: veloci.length >= 5 ? media(veloci) : null,
       secondo: altre.filter((r) => r.veloci[1]?.p === id).length,
-      brani: altre.filter((r) => (r.tipo === 'brano' || r.tipo === 'cartone') && r.veloci.some((e) => e.p === id)).length,
+      brani: altre.filter((r) => ['brano', 'cartone', 'colonna'].includes(r.tipo) && r.veloci.some((e) => e.p === id)).length,
       rilanci: mieOfferte.flat().length,
     }
   })
