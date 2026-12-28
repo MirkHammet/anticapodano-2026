@@ -21,6 +21,13 @@
 .ga-due { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ga-due .rosso { grid-column: 1 / -1; }
 
+/* Foil a sorpresa: il pezzo esce normale, poi trema tutto e si trasforma. */
+/* L'entrata resta la stessa dei pezzi normali, se no si capirebbe subito. */
+.ga-trema { animation: ga-scossa 0.12s steps(2) 2.1s 12; }
+.ps1-telefono.ga-uscita.ga-trema { animation: ga-lampo 0.35s steps(3), ga-scossa 0.12s steps(2) 2.1s 12; }
+.ga-tv.piccolo .ga-striscia.ga-trema { animation: entra 0.4s steps(6), ga-scossa 0.12s steps(2) 2.1s 12; }
+@keyframes ga-scossa { 0% { transform: translate(-7px, 4px); } 50% { transform: translate(7px, -4px); } 100% { transform: translate(-4px, -6px); } }
+
 /* Telefono: album di figurine */
 .ga-libro { --inchiostro: #28180c; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #f7ecd0; color: var(--inchiostro); font: 700 24px/1.12 Saira, Arial, sans-serif; -webkit-font-smoothing: auto; }
 .ga-libro :where(h2, h3, p) { margin: 0; font: inherit; color: inherit; }
