@@ -76,7 +76,10 @@ begin
   assert (select domanda = 'PROVA bis' from bozze_test.squizz_domande where anno = 1992), 'sostituisce';
   begin perform public.bozze_carica(false, 'squizz_domande', '[]'); assert false, 'scrive nel quiz vero'; exception when raise_exception then null; end;
   perform public.bozze_carica(false, 'anni_schede', '[{"anno":1990,"ordine":1,"titolo":"Finta"}]');
-  assert (select count(*) from public.prova_materiale()) = 7, 'conteggi';
+  assert public.bozze_carica(false, 'squizz_cartoni', '[{"anno":1990,"posizione":1,"cartone":"Finto","alternative":["a","b","c"],"file":"0000abcd.mp3","fonte":"x","verificato":false}]') = 1, 'sigle vere';
+  assert (select count(*) from bozze.squizz_cartoni) = 1, 'sigle vere scritte';
+  delete from bozze.squizz_cartoni;
+  assert (select count(*) from public.prova_materiale()) = 8, 'conteggi';
 end $$;
 set role authenticated;
 do $$ begin

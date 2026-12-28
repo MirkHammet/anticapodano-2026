@@ -7,7 +7,7 @@ const HOUSTON = 'Ogay, il prezzo è Houston'
 
 export const nomeSquizz = (anno: number | null) => `Squizz ${anno === 0 ? 'fuori serie' : anno === 1 ? 'videogiochi' : anno ?? ''}`.trim()
 export const titoloRound = (r: Round) => (r.tipo === 'prezzo' ? HOUSTON : nomeSquizz(r.anno))
-export const iconaRound = (r: Round) => ({ domanda: 'punto', prezzo: 'monete', brano: 'nota', videogioco: 'pad' })[r.tipo]
+export const iconaRound = (r: Round) => ({ domanda: 'punto', prezzo: 'monete', brano: 'nota', cartone: 'tv', videogioco: 'pad' })[r.tipo]
 export const testoRound = (r: Round) => (r.tipo === 'prezzo' ? `Quanto costava? ${r.testo}` : r.testo)
 /** Quante domande ha la serie, se è una serie normale. L'anno zero ne ha dieci. */
 export const inSerie = (r: Round, s: Stato) => (r.anno > 1 && r.posizione <= 30 && s.extra === null ? (r.anno === 1989 ? 10 : s.quante) : null)

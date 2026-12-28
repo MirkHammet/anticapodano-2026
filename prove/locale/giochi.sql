@@ -104,6 +104,22 @@ begin
   end loop;
   assert (select bool_and(tipo in ('prezzo', 'videogioco')) and count(*) filter (where tipo = 'videogioco') = 1 and array_agg(usata) filter (where tipo = 'prezzo') @> '{21,22}' from public.squizz_round where anno = 1991 and posizione > 62), 'prezzi e videogiochi';
   assert (select (esiti -> 0 ->> 'punti')::int = 0 and (esiti -> 0 ->> 'ok')::boolean from public.squizz_round where anno = 1991 and tipo = 'videogioco'), 'videogioco senza punti';
+  -- Sigle dei cartoni: dalla più famosa, con i punti dell'anno; una sigla già sentita non torna in un altro anno.
+  insert into bozze.squizz_cartoni (anno, posizione, cartone, alternative, file) values
+    (1991, 1, 'Cartone finto 1', '{x,y,z}', '00000301.mp3'), (1991, 2, 'Cartone finto 2', '{x,y,z}', '00000302.mp3'),
+    (1994, 1, 'Cartone finto 1', '{x,y,z}', '00000301.mp3'), (1989, 1, 'Cartone finto 3', '{x,y,z}', '00000303.mp3');
+  perform public.squizz_regia('scelte', '{"anno":1991,"quanti":2,"categorie":["cartoni"]}');
+  for i in 1..3 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    select * into r from public.squizz_round order by id desc limit 1;
+    if r.stato = 'aperto' then
+      assert r.opzioni @> array['Cartone finto ' || r.usata, 'x', 'y', 'z'] and r.file = '0000030' || r.usata || '.mp3' and r.testo = 'Di che cartone è questa musica?', 'sigla';
+      perform public.squizz_rispondi(r.id, (select giusta from private.squizz_soluzioni where round_id = r.id));
+    end if;
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select array_agg(usata order by id) = '{1,2}' and bool_and(categoria = 'cartoni' and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo = 'cartone'), 'due sigle con i punti';
+  assert not exists (select 1 from public.squizz_scorte() where anno = 1994 and categoria = 'cartoni') and (select restano from public.squizz_scorte() where anno = 0 and categoria = 'cartoni') = 1, 'sigla già sentita, 1989 pescabile';
   -- Da tutti gli anni: mai domande di serie di un anno ancora da giocare.
   assert (select restano from public.squizz_scorte() where anno = 0 and categoria = 'cultura') < (select sum(restano) from public.squizz_scorte() where anno > 1 and categoria = 'cultura'), 'anni da giocare protetti';
   perform public.squizz_regia('scelte', '{"quanti":3,"categorie":["cultura"]}');

@@ -58,7 +58,7 @@ export default function Ospite() {
           </div>
         </div>
       )}
-      {round.tipo === 'brano' && !chiusa && <Lettore round={round} />}
+      {(round.tipo === 'brano' || round.tipo === 'cartone') && !chiusa && <Lettore round={round} />}
       {prezzo ? (chiusa ? <EsitoPrezzo round={round} mio={profilo?.id} oggetto={oggetto} />
         : mia ? <>{oggetto}{mia.valore !== undefined && <p className="w98-incavo sq-detto">{lire(mia.valore)}</p>}<p>Vediamo quanto ci sei andato vicino.</p></>
           : <Prezzo key={round.id} round={round} aperta={aperta} secondi={secondi} oggetto={oggetto} manda={(valore) => rispondi({ valore })} />)
