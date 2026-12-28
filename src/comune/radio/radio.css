@@ -27,10 +27,11 @@
 .radio-ritratto:has(.radio-agente)::after { content: ''; position: absolute; inset: 0; background: #48d890; mix-blend-mode: multiply; }
 .radio-ritratto > b { font-size: 84px; line-height: 1; color: var(--r4); }
 
-.radio-contatto { display: flex; gap: 10px; flex: none; }
-.radio-contatto .radio-ritratto { width: 128px; height: 138px; }
-.radio-contatto > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.radio-contatto > div:last-child > .radio-riquadro:last-child { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 7px 10px; }
+.radio-contatto { display: flex; gap: 6px; flex: none; }
+.radio-contatto .radio-ritratto { width: 94px; height: 136px; }
+.radio-mio img { transform: scaleX(-1); }
+.radio-contatto > div:not(.radio-ritratto) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.radio-contatto > div > .radio-riquadro:last-child { flex: 1; display: flex; flex-direction: column; justify-content: space-between; padding: 7px 8px; }
 .radio-contatto p { color: var(--r3); line-height: 1.15; }
 
 /* Tasti: verde quello che si preme di solito, rosso il contrario, spento il resto. */
@@ -53,9 +54,10 @@
 /* Telefoni bassi: prima si restringe chi parla. */
 @media (max-height: 640px) {
   .radio:not(.radio-tv) { gap: 7px; padding: 8px; }
-  .radio-contatto .radio-ritratto { width: 94px; height: 104px; }
+  .radio-contatto .radio-ritratto { width: 84px; height: 108px; }
+  .radio-contatto p { font-size: 17px; }
   .radio-contatto .radio-cifre { height: 24px !important; }
-  .radio-contatto > div:last-child > .radio-riquadro:last-child { padding: 3px 10px 5px; }
+  .radio-contatto > div > .radio-riquadro:last-child { padding: 3px 8px 5px; }
   .radio button { min-height: 44px; }
   .radio button.grande { min-height: 52px; font-size: 25px; }
 }
