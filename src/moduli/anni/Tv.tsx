@@ -1,5 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { adesso } from '../../comune/orologio'
+import type { ReactNode } from 'react'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import { T, Fondo, entro } from '../../comune/televideo/Teletext'
@@ -7,17 +6,17 @@ import { Finestra, Icona } from '../../comune/win98/Win98'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { Schermo98 } from '../../tv/Schermo98'
 import giungla from '../../comune/ps1/scene/giungla.webp'
-import { APERTURA_S, stileAnno, useAnni, type Pagina, type StatoAnni } from './motore'
+import { AperturaAvventura, PaginaAvventura } from './avventura/Avventura'
+import { stileAnno, useAnni, useConta, type StatoAnni, type Vista } from './motore'
 import './anni.css'
-
-type Vista = { anno: number; pagina: Pagina; quante: number; righe: Pagina[]; stato: StatoAnni }
 
 export default function Tv() {
   const { stato, pagina, quante, righe } = useAnni(true)
   if (!stato?.anno || !pagina) return <PaginaTv pagina={301}><T r={12} centro tinta="ciano">Attendere, prego...</T></PaginaTv>
   const vista = { anno: stato.anno, pagina, quante, righe, stato }
-  if (pagina.ordine === 0) return <Apertura {...vista} />
-  const Pagina = { televideo: PaginaTelevideo, enciclopedia: Enciclopedia, videogioco: Videogioco }[stileAnno(stato.anno)]
+  const stile = stileAnno(stato.anno)
+  if (pagina.ordine === 0) return stile === 'avventura' ? <AperturaAvventura {...vista} /> : <Apertura {...vista} />
+  const Pagina = { avventura: PaginaAvventura, televideo: PaginaTelevideo, enciclopedia: Enciclopedia, videogioco: Videogioco }[stile]
   return <Pagina key={pagina.ordine} {...vista} />
 }
 
@@ -28,9 +27,7 @@ const ANNI = Array.from({ length: 12 }, (_, i) => 1989 + i)
 function Apertura({ anno, pagina, stato }: Vista) {
   return (
     <SchermoPs1 fondale={giungla} className="anni-apertura">
-      <p className="giungla anni-quale">{anno > 1989 ? `ANNO ${anno - 1989} DI 11` : 'ANNO ZERO'}</p>
-      {/* Le icone si sfidano dal 1990: nell'anno zero la loro cassa è chiusa. */}
-      {anno === 1989 && <p className="giungla anni-chiusa">DAL ’90!</p>}
+      <p className="giungla anni-quale">ANNO {anno - 1989} DI 11</p>
       <div className="anni-cifre" role="img" aria-label={String(anno)}>
         {[...String(anno)].map((c, i) => <i key={i} style={{ backgroundImage: `url(${CIFRE[`../../comune/ps1/scene/cifre/${c}.webp`]})`, animationDelay: `${0.1 + i * 0.17}s, ${1 + i * 0.13}s` }} />)}
       </div>
@@ -42,12 +39,7 @@ function Apertura({ anno, pagina, stato }: Vista) {
 }
 /** Secondi che mancano alla prima pagina, sulla cassa rossa. */
 function Conta({ stato }: { stato: StatoAnni }) {
-  const quanti = () => Math.max(0, Math.ceil((Date.parse(stato.inizia_il) + APERTURA_S * 1000 - adesso()) / 1000))
-  const [s, setS] = useState(quanti)
-  useEffect(() => {
-    const t = window.setInterval(() => setS(quanti()), 100)
-    return () => clearInterval(t)
-  })
+  const s = useConta(stato)
   return <p className="giungla anni-conta" key={s}>{stato.pausa ? '' : s || '!'}</p>
 }
 

@@ -10,7 +10,6 @@
 .anni-cifre i:nth-child(even) { rotate: -5deg; translate: 0 18px; }
 @keyframes anni-cade { 0% { transform: translateY(-420px); } 56% { transform: translateY(0) scale(1.18, 0.78); } 76% { transform: translateY(-46px); } 100% { transform: none; } }
 @keyframes anni-gira { from { background-position-x: 0; } to { background-position-x: 120%; } }
-.ps1 .anni-chiusa { position: absolute; left: 612px; width: 190px; top: 586px; text-align: center; font-size: 44px; rotate: -12deg; background-image: linear-gradient(#ff9a70 33%, #f03818 33% 66%, #b01008 66%); }
 .anni-insegna { position: absolute; left: 60px; right: 60px; top: 326px; text-align: center; }
 .ps1 .anni-insegna h2 { font-size: 58px; }
 .anni-insegna p { font-size: 34px; margin-top: 12px; text-shadow: 3px 0 0 #2a0c04, -3px 0 0 #2a0c04, 0 3px 0 #2a0c04, 0 -3px 0 #2a0c04, 2px 2px 0 #2a0c04, -2px 2px 0 #2a0c04, 2px -2px 0 #2a0c04, -2px -2px 0 #2a0c04, 3px 5px 0 #2a0c04; }

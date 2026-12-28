@@ -1,0 +1,55 @@
+/* Jersey 10, licenza OFL: 1400 unità per 75 di pixel, quindi 74.67px = pixel da 4, 56px = pixel da 3. */
+@font-face { font-family: Jersey10; src: url('../../../comune/caratteri/jersey10.woff2') format('woff2'); font-display: block; }
+
+.avventura { position: absolute; inset: 0; overflow: hidden; background: #000; color: #e8a0f0; font: 400 56px/1 Jersey10, monospace; -webkit-font-smoothing: none; }
+.avventura img { image-rendering: pixelated; display: block; }
+.avventura p, .avventura h2, .avventura ul, .avventura ol { margin: 0; padding: 0; font: inherit; list-style: none; letter-spacing: 0; text-transform: none; }
+.avventura > .in-prova { position: absolute; z-index: 5; right: 24px; bottom: 16px; font-size: 56px; color: #ffe040; background: none; }
+
+/* Contorno nero di un pixel della scena, come le battute parlate. */
+.avventura-titolo, .avventura-parlato { --o: #000; text-shadow: 4px 0 0 var(--o), -4px 0 0 var(--o), 0 4px 0 var(--o), 0 -4px 0 var(--o), 4px 4px 0 var(--o), -4px 4px 0 var(--o), 4px -4px 0 var(--o), -4px -4px 0 var(--o); }
+
+.avventura-titolo span, .avventura-parlato span { display: inline-block; margin: 0 0.12em; }
+
+/* Apertura */
+.avventura-apertura .avventura-scena { width: 1280px; height: 720px; }
+.avventura-apertura .avventura-anno { position: absolute; left: 180px; top: 8px; width: 592px; height: 248px; animation: avventura-sale 1.4s steps(20) backwards; }
+@keyframes avventura-sale { from { transform: translateY(-264px); } }
+.avventura-titolo { position: absolute; left: 130px; width: 810px; top: 478px; text-align: center; color: #fff; text-wrap: balance; }
+.avventura .avventura-titolo h2 { font-size: 74.67px; color: #f8d048; margin-bottom: 6px; }
+.avventura-titolo p { line-height: 48px !important; }
+.avventura-dischi { position: absolute; left: 0; right: 0; bottom: 0; height: 68px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; background: #000; }
+.avventura-dischi ol { display: flex; gap: 8px; }
+.avventura-dischi li { width: 52px; height: 52px; box-sizing: border-box; padding-top: 16px; text-align: center; font-size: 37.33px; line-height: 32px; color: #8080c0; background: linear-gradient(#585890 0 0) 14px 0 / 24px 12px no-repeat, #20205c; }
+.avventura-dischi .qui { color: #181040; background: linear-gradient(#fff8c8 0 0) 14px 0 / 24px 12px no-repeat, #f8b830; animation: avventura-lampo 0.8s steps(1) infinite; }
+@keyframes avventura-lampo { 50% { background-color: #e87818; } }
+.avventura-dischi b { display: inline-block; min-width: 100px; font-weight: 400; color: #f8d048; }
+
+/* In basso ci sono i dischetti: la scritta della prova sale nell'angolo libero. */
+.avventura-apertura > .in-prova { bottom: auto; top: 12px; }
+
+/* Pagine: 320x124 di scena, 320x56 di comandi */
+.avventura-pagina { background: #000; }
+.avventura-pagina .avventura-scena { width: 1280px; height: 496px; object-fit: cover; animation: avventura-buio 0.5s steps(5); }
+@keyframes avventura-buio { from { filter: brightness(0); } }
+.avventura .avventura-parlato { position: absolute; left: 40px; right: 40px; top: 6px; font-size: 74.67px; line-height: 64px; text-align: center; text-wrap: balance; color: #fff; animation: avventura-parla 0.01s 0.6s backwards; }
+@keyframes avventura-parla { from { opacity: 0; } }
+.avventura-frase { position: absolute; left: 0; right: 0; top: 496px; height: 72px; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #14143c; color: #b088e0; font-size: 56px; white-space: nowrap; }
+.avventura .avventura-frase p:first-child { font-size: 74.67px; }
+.avventura .avventura-frase h2 { font-size: 74.67px; color: #fff; flex: 1; }
+.avventura-frase .anni-numero { color: #f8d048; }
+.avventura-verbi { position: absolute; left: 24px; top: 572px; display: grid; grid-template-columns: repeat(3, 190px); grid-auto-rows: 48px; }
+.avventura-verbi li { color: #a848c0; line-height: 48px; }
+.avventura-verbi .acceso { color: #ffb0ff; }
+.avventura-oggetti { position: absolute; right: 20px; top: 576px; display: grid; grid-template-columns: repeat(7, 84px); gap: 0 4px; }
+.avventura-oggetti li { height: 68px; display: grid; place-items: center; background: #20104c; margin-bottom: 4px; }
+.avventura-oggetti i { width: 64px; height: 64px; background: url('./oggetti.webp') 0 0 / auto 64px; image-rendering: pixelated; }
+.avventura-oggetti .nuovo i { animation: avventura-prende 0.6s 0.9s steps(6) backwards; }
+@keyframes avventura-prende { from { transform: translateY(-160px); opacity: 0; } }
+
+/* Telefono */
+.avventura-telefono { flex: 1; min-height: 0; position: relative; inset: auto; box-sizing: border-box; padding: 24px 16px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; text-align: center; color: #fff; background: #060614 84% 100% / auto 100% no-repeat; image-rendering: pixelated; }
+.avventura-telefono .avventura-anno { width: 296px; height: 124px; }
+.avventura-telefono > .avventura-titolo { position: static; width: auto; --o: #000; }
+.avventura-telefono .avventura-titolo h2 { font-size: 56px; line-height: 44px; }
+.avventura-telefono .avventura-titolo p { font-size: 37.33px; line-height: 36px !important; }
