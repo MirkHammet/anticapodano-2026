@@ -5,7 +5,6 @@ import type { Categoria } from './motore'
 
 export type Scorta = { anno: number; categoria: Categoria; restano: number }
 
-/** I Cartoni si vedono già, spenti finché il server non ne ha. */
 const CATEGORIE: { id: Categoria; nome: string; icona: string; musica: boolean }[] = [
   { id: 'cultura', nome: 'Cultura', icona: 'punto', musica: false },
   { id: 'prezzi', nome: 'Ogay', icona: 'monete', musica: false },
@@ -19,8 +18,7 @@ export function Fuori({ anno, scorte, brani, avvia }: { anno: number | null; sco
   const [prese, setPrese] = useState<Categoria[]>([])
   const [quanti, setQuanti] = useState(10)
   const [tutti, setTutti] = useState(false)
-  // Il 1989 è l'anno di prova: non ha domande di scorta.
-  const conAnno = !!anno && anno > 1989
+  const conAnno = !!anno && anno >= 1989
   const da = conAnno && !tutti ? anno : 0
   const restano = (c: (typeof CATEGORIE)[number]) => (c.musica && !brani ? 0 : scorte.find((s) => s.categoria === c.id && s.anno === (c.id === 'videogiochi' ? 1 : da))?.restano ?? 0)
   const scelte = CATEGORIE.filter((c) => prese.includes(c.id) && restano(c) > 0)
@@ -29,7 +27,7 @@ export function Fuori({ anno, scorte, brani, avvia }: { anno: number | null; sco
     const n = restano(c)
     return (
       <button key={c.id} disabled={!n} aria-pressed={n > 0 && prese.includes(c.id)} onClick={() => setPrese(prese.includes(c.id) ? prese.filter((x) => x !== c.id) : [...prese, c.id])}>
-        <Icona nome={c.icona} /><span>{c.nome}<small>{n ? `restano ${n}` : c.id === 'cartoni' ? 'in arrivo' : c.musica && !brani ? 'manca la cartella' : 'finite'}</small></span>
+        <Icona nome={c.icona} /><span>{c.nome}<small>{n ? `restano ${n}` : c.musica && !brani ? 'manca la cartella' : 'finite'}</small></span>
       </button>
     )
   }

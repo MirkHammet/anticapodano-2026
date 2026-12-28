@@ -70,8 +70,9 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
 - Punti dentro l'anno: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. In `punti` entra solo il piazzamento
   dell'anno (10, 8, 6, 5, 4, 3, 2, poi 1) più 2 al migliore di ogni `categoria`, rifatto da `private.squizz_punti_anno()` a ogni chiusura o annullo. 1989 senza punti.
-- Fuori serie: `squizz_regia('scelte', {anno, quanti, categorie})`, categorie tra `cultura`, `prezzi`, `hit`, `cartoni` (ancora senza materiale), `videogiochi`. Con un anno
+- Fuori serie: `squizz_regia('scelte', {anno, quanti, categorie})`, categorie tra `cultura`, `prezzi`, `hit`, `cartoni`, `videogiochi`. Con un anno
   pesca da quello, prima le riserve, posizioni dalla 61, e vale per la sua classifica; anno 0 pesca da tutti (`anno_vero`) senza toccare gli anni da giocare.
+  Cartoni: `bozze.squizz_cartoni`, tipo di domanda `cartone` (musica più quattro titoli). Per anno in ordine di fama, 1989 compreso; lo stesso `file` non esce due volte.
   Cosa resta lo dice `private.squizz_magazzino`; `squizz_scorte()` ne dà solo i numeri. I videogiochi non danno mai punti.
 - Immagini dei prezzi: `bozze.houston_prezzi.immagine` (PNG in base64, meno di 6000 caratteri) finisce in `squizz_immagini`, letta una volta sola.
 - Esito dei prezzi in TV: `Contanti` paga la cifra esatta con banconote e monete (`lire/`, pixel disegnati da noi, 1 = 2px). Le 500.000 solo dal 1997.
