@@ -176,10 +176,10 @@ await tasto(mini, 'Start').click(); await mini.getByRole('menuitem', { name: 'Re
 await mini.getByRole('button', { name: 'Silenzio' }).click({ timeout: 8000 })
 await mini.getByRole('button', { name: 'Classifica' }).first().click()
 await foto(mini, 'mini-regia')
-await tv.locator('.classifica-tv tbody tr').nth(5).waitFor({ timeout: 10000 })
+await tv.locator('.classifica-riga').nth(5).waitFor({ timeout: 10000 })
 esito('mini regia: musica e modulo', (await leggi('musica_stato'))[0].modo === 'ferma' && (await leggi('serata'))[0].modulo === 'classifica')
 esito('niente scorrimento laterale', (await Promise.all([regia, mini, ...tel].map(largo))).every(Boolean))
-for (const [n, titolo] of ['MISSIONI SEGRETE', 'BUCIO DE CULO E LIRE', 'GACHA', 'PRIMATI', 'CLASSIFICA'].entries()) {
+for (const [n, titolo] of ['MISSIONI SEGRETE', 'RUOTA DEL BUCIO DE CULO', 'GACHA', 'PRIMATI', 'CLASSIFICA'].entries()) {
   await tv.locator('.classifica-tv h2', { hasText: titolo }).waitFor({ timeout: 45000 }); await foto(tv, `classifica-${n}`)
 }
 esito('classifica in TV a pagine', !(await tv.getByText('HOUSTON').count()))

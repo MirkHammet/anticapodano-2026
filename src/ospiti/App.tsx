@@ -3,7 +3,7 @@ import { Cancello, Attesa, useSessione } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { useAdesso } from '../comune/orologio'
 import { Icona } from '../comune/win98/Win98'
-import { Finale, inFinale } from '../comune/Finale'
+import { inFinale } from '../comune/finale'
 import { trovaModulo } from '../moduli/elenco'
 import Classifica from '../moduli/classifica/Classifica'
 import Missioni from '../moduli/missioni/Ospite'
@@ -16,6 +16,7 @@ import { Barra, useVoci, type Pagina } from './Barra'
 import { Casa } from './Casa'
 import { useConto } from './Conto'
 import Faccia from './Faccia'
+import { Finale } from './Finale'
 
 // Si scarica solo sul telefono di chi ha il ruolo di regia.
 const MiniRegia = lazy(() => import('../regia/Mini'))
@@ -57,7 +58,7 @@ function Telefono() {
   const adesso = Schermo ? { nome: modulo.nome, icona: ICONE[modulo.id] ?? 'punto' } : null
   const mostra: Pagina = pagina === 'ora' && !Schermo ? 'casa' : pagina
   const vai = (p: Pagina) => { setPagina(p); setStart(false) }
-  const fatto = mostra === 'casa' || mostra === 'faccia' || (mostra === 'ora' && SCHERMI_FATTI.has(modulo.id))
+  const fatto = mostra === 'casa' || mostra === 'classifica' || mostra === 'faccia' || (mostra === 'ora' && SCHERMI_FATTI.has(modulo.id))
   return (
     <div className="telefono w98 w98-scrivania">
       {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}

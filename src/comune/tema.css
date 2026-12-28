@@ -41,14 +41,6 @@ button:disabled { opacity: 0.5; }
 .errore { margin: 0; background: var(--rosso); color: #fff; padding: 8px 12px; }
 .avviso { margin: 0; background: var(--giallo); color: #000; padding: 6px 16px; text-align: center; font-size: 1.3rem; }
 
-.finale { position: fixed; inset: 0; background: #000; display: grid; align-content: center; justify-items: center; gap: 5vh; padding: 5vw; text-align: center; font-size: clamp(1.8rem, 7vmin, 5rem); }
-.finale p { margin: 0; }
-.finale .cifroni { width: 80vw; max-height: 55vh; }
-.finale-ultimi .cifroni { max-height: 80vh; animation: botta 0.35s steps(5); }
-@keyframes botta { from { transform: scale(1.12); } }
-.finale-duemila { animation: colori 2s steps(1) infinite; }
-@keyframes colori { 0% { background: #000; } 33% { background: #0000e0; } 66% { background: #7a0017; } }
-@media (prefers-reduced-motion: reduce) { .finale .cifroni, .finale-duemila, .tv-promemoria { animation: none; } }
 .tasto-foto { display: grid; place-items: center; min-height: 52px; padding: 8px 16px; font-size: 1.5rem; cursor: pointer; background: #444; }
 .tasto-foto.tasto-verde { background: var(--verde); }
 .tasto-foto.piccolo { min-height: 44px; padding: 4px 12px; font-size: 1.2rem; }

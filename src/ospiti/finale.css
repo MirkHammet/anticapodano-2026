@@ -1,0 +1,7 @@
+.finale .w98-mezzo .w98-corpo { gap: 14px; padding: 14px; }
+.fi-testa { display: flex; align-items: center; gap: 16px; }
+.fi-testa b { font-size: 33px; line-height: 1.1; }
+.fi-anno { display: flex; align-items: center; gap: 18px; padding: 12px 16px; }
+.fi-anno > div { flex: 1; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.fi-flute { flex: none; width: 90px; height: min(250px, 34dvh); }
+@media (max-height: 600px) { .fi-testo { display: none; } }

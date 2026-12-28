@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { mancano, useAdesso } from '../comune/orologio'
+import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Televideo } from './Televideo'
+import { Finale } from './Finale'
 import { Promemoria } from './Promemoria'
-import { Finale, inFinale } from '../comune/Finale'
+import { inFinale } from '../comune/finale'
 import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
@@ -26,16 +28,25 @@ export default function App() {
       {accesa ? (
         <ProviderSerata><Schermo /></ProviderSerata>
       ) : (
-        <div className="centro"><div>
-          {/* Il browser concede audio e schermo intero solo dopo un tocco. */}
-          <button className="tasto-verde accendi" onClick={() => {
-            accendiAudio()
-            document.documentElement.requestFullscreen?.().catch(() => undefined)
-            setAccesa(true)
-          }}>Accendi la TV</button>
-          {spotifyPronto && <Spotify />}
-          {PREPARATIVI_TV.map((Prepara, i) => <Prepara key={i} />)}
-        </div></div>
+        <div className="accensione w98 w98-scrivania">
+          <Finestra titolo="Accensione della TV" icona="tv" avviso>
+            <div className="accensione-corpo">
+              <div className="accensione-fianco" aria-hidden><Icona nome="tv" lato={128} /><b>Anticapo&shy;dano<strong>98</strong></b></div>
+              <div>
+                <p><b>Premi una volta sola, qui sul Mac.</b></p>
+                <p>Serve a far suonare la TV e a passare a schermo intero.</p>
+                {spotifyPronto && <Spotify />}
+                {PREPARATIVI_TV.map((Prepara, i) => <Prepara key={i} />)}
+                {/* Il browser concede audio e schermo intero solo dopo un tocco. */}
+                <button className="w98-principale" onClick={() => {
+                  accendiAudio()
+                  document.documentElement.requestFullscreen?.().catch(() => undefined)
+                  setAccesa(true)
+                }}>Accendi la TV</button>
+              </div>
+            </div>
+          </Finestra>
+        </div>
       )}
     </Cancello>
   )
@@ -47,8 +58,8 @@ function Spotify() {
   if (!stato) return null
   return (
     <>
-      {stato.errore && <p className="errore" role="alert">{stato.errore}</p>}
-      {stato.collegato ? <p className="verde">Spotify collegato</p> : <button onClick={collegaSpotify}>Collega Spotify</button>}
+      {stato.errore && <p className="accesso-errore" role="alert"><Icona nome="errore" />{stato.errore}</p>}
+      {stato.collegato ? <Spunta si>Spotify collegato</Spunta> : <button onClick={collegaSpotify}><Icona nome="nota" />Collega Spotify</button>}
     </>
   )
 }

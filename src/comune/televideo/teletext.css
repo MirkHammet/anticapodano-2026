@@ -1,0 +1,14 @@
+@font-face { font-family: Bedstead; src: url('./bedstead.woff2') format('woff2'); font-display: block; }
+.tt { position: relative; flex: none; background: #000; color: #fff; font-family: Bedstead, VT323, monospace; line-height: 1; overflow: hidden; }
+.tt-t { position: absolute; margin: 0; font-size: 1em; font-weight: 400; line-height: 1; white-space: pre; transform-origin: 0 0; }
+.tt-t.in-prova { padding: 0; background: #ff0; color: #000 !important; }
+.tt-fondo { position: absolute; }
+.tt-quadretti { position: absolute; display: block; }
+.tt-elastico { flex: 1; min-height: 0; background: #000; display: grid; align-content: start; overflow: hidden; }
+.tt-tv { height: 720px; background: #000; display: grid; place-content: center; }
+.tt-tasto { position: absolute; }
+/* Lampeggio alternato di due schermate, come i fuochi del Televideo. */
+.tt-a { animation: tt-spento 2s step-end infinite; }
+.tt-b { animation: tt-spento 2s step-end -1s infinite; }
+@keyframes tt-spento { 0% { visibility: visible; } 50% { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .tt-a, .tt-b { animation: none; } .tt-b { visibility: hidden; } }

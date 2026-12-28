@@ -50,9 +50,6 @@
 .sq-esito > div:first-child { flex: 1; }
 .sq-esito b { font-size: 33px; line-height: 1.1; }
 .sq-esito .destra { text-align: right; white-space: nowrap; }
-.sq-fine { display: grid; gap: 1vh; }
-.sq-fine .righe { font-size: 5vh; gap: 0.4vh; }
-.sq-migliore { margin: 0.6em 1vw 0; }
 
 .sq-tv:has(.sq-musica) .sq-opzioni > * { height: 68px; }
 .sq-tv:has(.sq-musica) .sq-opzioni > * img { width: 48px; height: 48px; }
@@ -123,11 +120,10 @@
   .sq-telefono .sq-numeri { display: none; }
 }
 
-/* Regia e accensione, ancora nell'aspetto provvisorio. */
+/* Regia, ancora nell'aspetto provvisorio. */
 .sq-piede { min-height: 0; }
 .sq-tempi { align-items: center; }
 .sq-tempi > span { flex: 0 0 7.5em; }
 .sq-anni button { display: grid; justify-items: center; line-height: 1; min-width: 84px; }
 .sq-anni small { font-size: 0.9rem; min-height: 1em; }
 .sq-avvia { font-size: 1.8rem; padding: 8px 32px; }
-.sq-cartella { margin-top: 32px; max-width: 460px; font-size: 1.2rem; }

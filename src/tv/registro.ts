@@ -22,7 +22,7 @@ export const SCHERMI_TV: Record<string, ComponentType> = {
 }
 
 // Chi disegna da sé tutto lo schermo. Gli altri stanno dentro la pagina di Televideo.
-export const SCHERMI_PROPRI = new Set(['squizz'])
+export const SCHERMI_PROPRI = new Set(['attesa', 'classifica', 'squizz'])
 
 // Cose da preparare sul Mac prima di premere "Accendi la TV".
 export const PREPARATIVI_TV: ComponentType[] = [PreparaSquizz]

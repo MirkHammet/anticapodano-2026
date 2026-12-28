@@ -3,7 +3,8 @@ import { useClassifica } from '../../comune/serata'
 import { adesso } from '../../comune/orologio'
 import { Avviso, Blocchi, Finestra, Icona, Spunta } from '../../comune/win98/Win98'
 import { Schermo98 } from '../../tv/Schermo98'
-import { Televideo } from '../../tv/Televideo'
+import { PaginaTv } from '../../tv/PaginaTv'
+import { Fondo, T, entro } from '../../comune/televideo/Teletext'
 import { lire, nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz, type Round } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
 import { Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, secondiPrecisi, testoRound, titoloRound } from './Pezzi'
@@ -126,17 +127,32 @@ function Fine({ anno, persone, nome }: { anno: number; persone: { profilo_id: st
   useEffect(() => { const t = window.setInterval(() => setGiro((g) => g + 1), PAGINA_MS); return () => clearInterval(t) }, [])
   // Tutti e dieci, anche chi non ha risposto a niente.
   const tutti = righe && [...righe, ...persone.filter((p) => !righe.some((r) => r.p === p.profilo_id)).map((p) => ({ p: p.profilo_id, punti: 0, giuste: 0 }))]
-  const pagine = migliori.length ? 2 : 1, n = giro % pagine
+  const senza = senzaPunti(anno), pagine = migliori.length ? 2 : 1, n = giro % pagine
   return (
-    <Televideo pagina={319}>
-      <section className="sq-fine">
-        <h2 className="fascia"><span>SQUIZZ {nomeAnno(anno)}</span><span>{senzaPunti(anno) ? 'SENZA PUNTI' : `${n ? 'I MIGLIORI' : 'FINALE'} ${pagine > 1 ? `${n + 1}/${pagine}` : ''}`}</span></h2>
-        {n === 0 ? (
-          <ol className="righe sq-anno">
-            {tutti?.map((r, i) => <li key={r.p}><span className="verde">{i + 1}</span><span>{nome(r.p)}</span><span><span className="ciano">{r.giuste} giuste</span>{!senzaPunti(anno) && <span className="giallo"> {r.punti}</span>}</span></li>)}
-          </ol>
-        ) : migliori.map((m) => <p key={m.categoria} className="sq-migliore"><span className="ciano">{m.categoria}</span><br />{nome(m.p)} <span className="giallo">+{m.punti}</span></p>)}
-      </section>
-    </Televideo>
+    <PaginaTv pagina={319} className="sq-fine">
+      <Fondo r={1} righe={2} tinta="blu" />
+      <T r={1} c={1} tinta="giallo" doppia come="h2">{`SQUIZZ ${nomeAnno(anno)}`}</T>
+      <T r={1} fine={39} doppia>{senza ? 'SENZA PUNTI' : `${n ? 'I MIGLIORI' : 'FINALE'}${pagine > 1 ? ` ${n + 1}/${pagine}` : ''}`}</T>
+      {n === 0 ? (
+        <>
+          <T r={3} c={4} tinta="ciano">Giocatore</T><T r={3} fine={30} tinta="ciano">Giuste</T>{!senza && <T r={3} fine={39} tinta="ciano">Punti</T>}
+          {tutti?.slice(0, 10).map((r, i) => (
+            <span key={r.p}>
+              {i % 2 === 0 && <Fondo r={4 + i * 2} righe={2} tinta="notte" />}
+              <T r={4 + i * 2} fine={2} tinta="verde" doppia>{i + 1}</T>
+              <T r={4 + i * 2} c={4} tinta={i ? 'bianco' : 'giallo'} doppia>{entro(nome(r.p), 19)}</T>
+              <T r={4 + i * 2} fine={30} tinta="ciano" doppia>{r.giuste}</T>
+              {!senza && <T r={4 + i * 2} fine={39} tinta="giallo" doppia>{r.punti}</T>}
+            </span>
+          ))}
+        </>
+      ) : migliori.slice(0, 4).map((m, i) => (
+        <span key={m.categoria}>
+          <Fondo r={4 + i * 5} tinta="notte" /><T r={4 + i * 5} c={1} tinta="ciano">{m.categoria.replace('Migliore in ', '').toUpperCase()}</T>
+          <T r={5.4 + i * 5} c={1} doppia>{entro(nome(m.p), 28)}</T><T r={5.4 + i * 5} fine={39} tinta="giallo" doppia>{`+${m.punti}`}</T>
+        </span>
+      ))}
+      <T r={24} tinta="magenta">{senza ? 'Giocato per la gloria' : 'Punti dentro l\'anno, poi in classifica'}</T>
+    </PaginaTv>
   )
 }

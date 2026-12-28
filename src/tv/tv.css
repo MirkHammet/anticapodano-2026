@@ -1,4 +1,14 @@
-.accendi { font-size: 3rem; padding: 32px 48px; }
+.accensione { min-height: 100dvh; display: grid; place-content: center; grid-template-columns: min(1000px, 100%); padding: 16px; }
+.accensione .w98-corpo { padding: 22px; }
+.accensione-corpo { display: flex; gap: 26px; min-height: 420px; }
+.accensione-fianco { display: flex; flex-direction: column; justify-content: flex-end; gap: 24px; width: 300px; padding: 24px; background: linear-gradient(#000080, #1084d0); color: #fff; box-shadow: var(--incavo); }
+.accensione-fianco b { font-size: 44px; line-height: 1.1; }
+.accensione-fianco strong { display: block; font-size: 88px; }
+.accensione-corpo > div:last-child { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
+.accensione-corpo p:first-child { font-size: 33px; line-height: 1.15; }
+.accensione .w98-principale { margin-top: auto; align-self: flex-end; min-width: 330px; }
+.accensione .sq-cartella .w98-spunta > span { white-space: normal; }
+@media (max-width: 760px) { .accensione-fianco { display: none; } }
 .tv { height: 100dvh; display: flex; flex-direction: column; font-size: 5.6vh; line-height: 1.1; overflow: hidden; cursor: none; }
 .tv .testata { font-size: 5vh; padding: 1.5vh 4vw; }
 .tv main { flex: 1; min-height: 0; padding: 2vh 10vw; display: grid; align-content: safe center; overflow: hidden; }

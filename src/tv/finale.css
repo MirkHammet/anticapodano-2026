@@ -1,0 +1,9 @@
+.finale { position: fixed; inset: 0; background: #000; display: flex; }
+.finale .botta { animation: botta 0.35s steps(5); transform-origin: center; }
+@keyframes botta { from { transform: scale(1.12); } }
+/* Il 2000 sta fermo e ogni tanto si tradisce. */
+.finale .duemila { animation: resta 9s step-end infinite; }
+.finale .ventisette { opacity: 0; animation: tradisce 9s step-end infinite; }
+@keyframes resta { 0% { opacity: 1; } 86% { opacity: 0; } 87.5% { opacity: 1; } 90% { opacity: 0; } 94% { opacity: 1; } }
+@keyframes tradisce { 0% { opacity: 0; } 86% { opacity: 1; } 87.5% { opacity: 0; } 90% { opacity: 1; } 94% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .finale :is(.botta, .duemila, .ventisette) { animation: none; } }

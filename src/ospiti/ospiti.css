@@ -60,3 +60,5 @@
 .w98 .provvisorio .tasto-giallo { background: var(--giallo); color: #000; }
 .w98 .provvisorio .tasto-blu { background: #0000e0; }
 .w98 .provvisorio :is(input, select, textarea) { background: #111; color: #fff; box-shadow: none; border: 2px solid #fff; }
+
+.classifica { flex: 1; min-height: 0; display: flex; padding: 0 8px 8px; background: #000; }
