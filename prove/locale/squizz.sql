@@ -137,6 +137,16 @@ begin
   r := pg_temp.ultimo(); perform public.squizz_rispondi(r.id, pg_temp.giusta()); perform pg_temp.scade();
   assert r.anno = 1989 and (select count(*) from public.punti) = n, 'il 1989 dà punti';
 
+  -- Hanno risposto tutti: la domanda si chiude senza aspettare il tempo.
+  perform pg_temp.prossima(); r := pg_temp.ultimo(); assert r.stato = 'aperto', 'domanda da chiudere';
+  update public.squizz_round set inizia_il = clock_timestamp() - interval '3 seconds', scade_il = clock_timestamp() + interval '12 seconds' where id = r.id;
+  for i in 0..4 loop perform pg_temp.sono(i); perform public.squizz_rispondi(r.id, 1::smallint); end loop;
+  perform public.squizz_avanza();
+  assert (pg_temp.ultimo()).stato = 'aperto' and (pg_temp.ultimo()).scade_il > clock_timestamp(), 'chiusa mentre ne manca uno';
+  perform pg_temp.sono(5); perform public.squizz_rispondi(r.id, 1::smallint); perform public.squizz_avanza();
+  assert (pg_temp.ultimo()).stato = 'chiuso' and jsonb_array_length((pg_temp.ultimo()).esiti) = 6, 'non si chiude quando hanno risposto tutti';
+  perform pg_temp.sono(0);
+
   perform public.squizz_regia('azzera', '{"anno":1994}');
   assert (select count(*) from public.squizz_round where anno = 1994) = 0 and (select count(*) from public.punti where gioco = 'squizz') = 0, 'azzera';
 end $$;
