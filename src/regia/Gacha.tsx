@@ -56,11 +56,12 @@ export function Gacha() {
   return (
     <>
       <Errore testo={errore} />
-      <Gruppo largo titolo={`Da consegnare: ${coda.length}`} spiega="Qui arrivano tutti i gacha vinti nei giochi. Restano in coda, e la TV lo ricorda, finché non premi Consegna: solo allora arrivano sul telefono di chi li ha vinti.">
+      <div className="regia-colonna">
+      <Gruppo className={coda.length ? 'riempie' : ''} titolo={`Da consegnare: ${coda.length}`} spiega="Arrivano sul telefono solo quando premi Consegna.">
         {coda.length === 0 ? <p>Nessun gacha in coda.</p> : (
-          <ul className="regia-lista">
+          <ul className="regia-lista scorre">
             {coda.map((p) => (
-              <li key={p.id}><b>{nome(p.profilo_id)}</b><span className="cresce">{p.motivo}, alle {oraItaliana(Date.parse(p.vinta_il))}</span>
+              <li key={p.id}><span className="cresce"><b>{nome(p.profilo_id)}</b><small>{p.motivo}, alle {oraItaliana(Date.parse(p.vinta_il))}</small></span>
                 <button className="w98-principale" onClick={() => comanda('consegna', { ids: [p.id] })}>Consegna</button>
                 <Conferma testo="Scarta" domanda="Non lo riceve più?" fai={() => comanda('togli', { pallina: p.id })} /></li>
             ))}
@@ -69,7 +70,7 @@ export function Gacha() {
         {coda.length > 1 && <Conferma testo={`Consegna tutti e ${coda.length}`} domanda="Partono tutti insieme?" fai={() => comanda('consegna', { ids: coda.map((p) => p.id) })} />}
       </Gruppo>
 
-      <Gruppo titolo="Regala un gacha" spiega="Scegli una o più persone. Il numero è quanti ne hanno vinti stasera. I regali arrivano subito, senza passare dalla coda.">
+      <Gruppo titolo="Regala un gacha" spiega="Il numero è quanti ne ha già. Arrivano subito, senza coda.">
         <div className="regia-persone">
           {persone.map((p) => {
             const preso = chi.includes(p.id)
@@ -83,24 +84,19 @@ export function Gacha() {
           }}>Dai il gacha</button>
         </div>
       </Gruppo>
+      </div>
 
-      <Gruppo titolo="Premi dell'anno e del podio" spiega="Mettono in coda un gacha per chi ha vinto l'anno e per i primi tre della classifica generale, se hanno più di zero punti. Se un premio c'è già, non raddoppia.">
+      <div className="regia-colonna">
+      <Gruppo titolo="Premi dell'anno e del podio" spiega="Un gacha in coda a chi ha vinto l'anno o ai primi tre in classifica. Non raddoppiano.">
         <div className="scelte">
           {!!serata?.anno && serata.anno > 1989 && <button onClick={() => premia('anno')}>Premia i vincitori del {serata.anno}</button>}
           <Conferma testo="Premia il podio" domanda="Un gacha ai primi tre?" fai={() => premia('podio')} />
         </div>
         {fatto && <p role="status"><b>{fatto}</b></p>}
-        <p>Vanno in coda da soli:</p>
-        {Object.entries(AUTOMATICI).map(([gioco, testo]) => (
-          <label className="spunta" key={gioco}>
-            <input type="checkbox" checked={stato.automatici.includes(gioco)} onChange={(e) => comanda('automatico', { gioco, attivo: e.target.checked })} />{testo}
-          </label>
-        ))}
-        <p className="nota">Ruota e asta mettono in coda sempre.</p>
       </Gruppo>
 
-      <Gruppo largo titolo={`Consegnati: ${stasera.length}. Restano ${totale - stasera.length - coda.length} su ${totale} da vincere`} spiega="Dal più recente. Puoi passarlo a un altro o toglierlo: in quel caso il pezzo torna nella macchina.">
-        <ul className="regia-lista">
+      <Gruppo className="riempie" titolo={`Consegnati: ${stasera.length}. In palio ${totale - stasera.length - coda.length} su ${totale}`} spiega="Puoi passarlo a un altro, o toglierlo: il pezzo torna nella macchina.">
+        <ul className="regia-lista scorre">
           {[...stasera].reverse().slice(0, quante).map((p) => (
             <li key={p.id}><span className="cresce">{g.pezzo(p.id)}: {p.motivo}</span>
               <select value={p.profilo_id} aria-label={`Di chi è: ${g.pezzo(p.id)}`} onChange={(e) => comanda('sposta', { pallina: p.id, a: e.target.value })}>
@@ -116,8 +112,18 @@ export function Gacha() {
         </div>
       </Gruppo>
 
+      <details className="gruppo-chiuso">
+        <summary>Premi che vanno in coda da soli</summary>
+        {Object.entries(AUTOMATICI).map(([gioco, testo]) => (
+          <label className="spunta" key={gioco}>
+            <input type="checkbox" checked={stato.automatici.includes(gioco)} onChange={(e) => comanda('automatico', { gioco, attivo: e.target.checked })} />{testo}
+          </label>
+        ))}
+        <p className="nota">Ruota e asta mettono in coda sempre.</p>
+      </details>
+
       {reduci.length > 0 && (
-        <details className="gruppo-chiuso largo">
+        <details className="gruppo-chiuso">
           <summary>Vinti all'Antinatale{soli > 0 && `: ${soli} da collegare`}</summary>
           <p className="nota">Si collegano da soli quando qualcuno si iscrive con lo stesso nome. Se ne ha usato un altro, sceglilo qui.</p>
           <ul className="regia-lista">
@@ -131,6 +137,7 @@ export function Gacha() {
           </ul>
         </details>
       )}
+      </div>
     </>
   )
 }

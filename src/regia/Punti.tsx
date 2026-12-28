@@ -48,7 +48,7 @@ export function Punti() {
   return (
     <>
       <Errore testo={errore} />
-      <Gruppo titolo="A chi e quanti" className="regia-punti" spiega="Tocca una o più persone, poi quanti punti. Per sistemare un punteggio scrivi la cifra, segna che è il totale giusto e i conti li fa l'app.">
+      <Gruppo titolo="A chi e quanti" className="regia-punti" spiega="Tocca una o più persone, poi quanti punti. Per correggere un totale scrivi la cifra e segna che è quello giusto.">
         <div className="regia-persone punti-persone">
           {righe.map((r) => {
             const preso = chi.includes(r.profilo_id)
@@ -66,8 +66,8 @@ export function Punti() {
           <button className="w98-principale" disabled={!chi.length || cifra === ''}>{totale ? 'Correggi' : 'Assegna'}</button>
         </form>
       </Gruppo>
-      <Gruppo titolo={chi.length ? 'Registro di chi hai scelto' : 'Registro'} spiega="I punti dati a mano si annullano. Quelli dei giochi si compensano con una riga contraria, così il gioco non li rimette.">
-        <ul className="regia-lista">
+      <Gruppo className="riempie" titolo={chi.length ? 'Registro di chi hai scelto' : 'Registro'} spiega="I punti dati a mano si annullano. Quelli dei giochi si compensano con una riga contraria, così il gioco non li rimette.">
+        <ul className="regia-lista scorre">
           {visti.slice(0, quanti).map((u) => (
             <li key={u.id}><span className="cresce"><b>{u.profili?.nome} {u.punti > 0 ? '+' : ''}{u.punti}</b> {u.motivo}</span><button onClick={() => annulla(u)}>{u.gioco === 'regia' ? 'Annulla' : 'Compensa'}</button></li>
           ))}

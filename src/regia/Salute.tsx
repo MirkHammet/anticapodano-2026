@@ -55,7 +55,7 @@ export function Salute({ salute }: { salute: ReturnType<typeof useSalute> }) {
         </ul>
       </Gruppo>
       <Gruppo titolo={`Telefoni: ${accesi} su ${salute.telefoni.length}`} spiega="Un telefono con lo schermo spento risulta scollegato: riprende da solo appena si riaccende.">
-        <ul className="regia-lista">
+        <ul className="regia-lista stretta">
           {salute.telefoni.map((t) => {
             const lenta = t.ok && t.rete_ms !== null && t.rete_ms > 1500
             return (
