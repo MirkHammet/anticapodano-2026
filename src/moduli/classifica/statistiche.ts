@@ -16,6 +16,8 @@ type Dati = {
   lire: Record<string, number>
   /** Solo pezzi usciti stasera, senza quelli vinti all'Antinatale. */
   pezzi: { profilo_id: string; gadget_id: number; oro: boolean }[]
+  /** Incontri del torneo già giocati, in ordine. */
+  incontri: { a: string; b: string; vincitore: string | null; round_a: number; round_b: number }[]
 }
 export type Riga = {
   id: string; nome: string; posto: number; totale: number
@@ -28,6 +30,8 @@ export type Riga = {
   /** `punti` e `vinte` (lire): saldo della Ruota. `lire`: quante ne ha adesso. */
   rota: { giri: number; punti: number; vinte: number; lire: number }
   gadget: { pezzi: number; modelli: number; oro: number }
+  /** `round`: vinti meno persi. `fila`: vittorie consecutive. */
+  fotten: { giocati: number; vinti: number; round: number; fila: number }
   primato: { titolo: string; dice: string } | null
 }
 
@@ -63,6 +67,9 @@ export function calcola(d: Dati, ora: number): Riga[] {
     const mieiGiri = d.giri.filter((g) => g.profilo_id === id)
     const saldo = (esito: string) => somma(mieiGiri.filter((g) => g.esito === esito).map((g) => g.valore ?? 0))
     const miei = d.pezzi.filter((p) => p.profilo_id === id)
+    const botte = d.incontri.filter((i) => i.a === id || i.b === id)
+    let vittorie = 0, filaBotte = 0
+    for (const i of botte) { vittorie = i.vincitore === id ? vittorie + 1 : 0; filaBotte = Math.max(filaBotte, vittorie) }
     const mieOfferte = d.offerte.map((l) => l.filter((o) => o.p === id))
     const riga: Riga = {
       id, nome, posto: posto(id), totale: punti(id, () => true),
@@ -72,6 +79,7 @@ export function calcola(d: Dati, ora: number): Riga[] {
       missioni: { riuscite: quanti(id, 'Missione riuscita'), sgamate: quanti(id, 'Missione sgamata'), vuoto: quanti(id, 'Accusa infondata') },
       rota: { giri: mieiGiri.length, punti: saldo('punti'), vinte: saldo('lire'), lire: d.lire[id] ?? 0 },
       gadget: { pezzi: miei.length, modelli: new Set(miei.map((p) => p.gadget_id)).size, oro: miei.filter((p) => p.oro).length },
+      fotten: { giocati: botte.length, vinti: botte.filter((i) => i.vincitore === id).length, round: somma(botte.map((i) => (i.round_a - i.round_b) * (i.a === id ? 1 : -1))), fila: filaBotte },
       primato: null,
     }
     return {
@@ -99,6 +107,8 @@ export function calcola(d: Dati, ora: number): Riga[] {
     ['Sfiga certificata', (c) => Math.max(0, -c.riga.rota.vinte), (c) => `${-c.riga.rota.vinte / 1000}.000 lire perse alla Ruota`],
     ['Mani bucate', (c) => c.rilanci, (c) => conta(c.rilanci, 'rilancio all\'asta', 'rilanci all\'asta')],
     ['Re dei doppioni', (c) => c.riga.gadget.pezzi - c.riga.gadget.modelli, (c) => conta(c.riga.gadget.pezzi - c.riga.gadget.modelli, 'gacha doppio', 'gacha doppi')],
+    ['Mani pesanti', (c) => c.riga.fotten.vinti, (c) => conta(c.riga.fotten.vinti, 'incontro vinto', 'incontri vinti')],
+    ['Sacco da boxe', (c) => c.riga.fotten.giocati - c.riga.fotten.vinti, (c) => conta(c.riga.fotten.giocati - c.riga.fotten.vinti, 'incontro senza vincere', 'incontri senza vincere')],
     ['Infallibile al contrario', (c) => c.sbagliate, (c) => conta(c.sbagliate, 'risposta sbagliata', 'risposte sbagliate')],
     ['In serie', (c) => c.riga.squizz.serie >= 3 ? c.riga.squizz.serie : 0, (c) => `${c.riga.squizz.serie} giuste di fila`],
   ]
@@ -114,8 +124,8 @@ export function calcola(d: Dati, ora: number): Riga[] {
 
 /** Solo per la TV: legge tutte le domande della serata, troppo per un telefono in rete mobile. */
 export function useStatistiche(): Riga[] | null {
-  const [righe] = useDiretta(['punti', 'lire', 'palline'], async () => {
-    const [p, pt, r, g, l, w, z] = await Promise.all([
+  const [righe] = useDiretta(['punti', 'lire', 'palline', 'fotten_incontri'], async () => {
+    const [p, pt, r, g, l, w, z, f] = await Promise.all([
       supabase.from('profili').select('id, nome'),
       supabase.from('punti').select('profilo_id, punti, gioco, motivo, creato_il'),
       supabase.from('squizz_round').select('tipo, soluzione, esiti').eq('stato', 'chiuso').not('anno', 'in', '(1,1989)').neq('tipo', 'videogioco').order('id'),
@@ -123,12 +133,13 @@ export function useStatistiche(): Riga[] | null {
       supabase.from('asta_lotti').select('offerte').neq('stato', 'annullato'),
       supabase.from('portafogli').select('profilo_id, lire'),
       supabase.from('palline').select('profilo_id, gadget_id, oro').not('aperta_il', 'is', null).not('consegnata_il', 'is', null).neq('gioco', 'antinatale'),
+      supabase.from('fotten_incontri').select('a, b, vincitore, round_a, round_b').eq('stato', 'fatto').order('giocato_il'),
     ])
-    if (!p.data || !pt.data || !r.data || !g.data || !l.data || !w.data || !z.data) return null
+    if (!p.data || !pt.data || !r.data || !g.data || !l.data || !w.data || !z.data || !f.data) return null
     return calcola({
       persone: p.data, punti: pt.data, round: r.data as Dati['round'], giri: g.data, offerte: l.data.map((x) => x.offerte as Offerta[]),
       lire: Object.fromEntries(w.data.map((x) => [x.profilo_id, x.lire])),
-      pezzi: z.data,
+      pezzi: z.data, incontri: f.data,
     }, adesso())
   }, 10_000, { raccogliMs: 800 })
   return righe

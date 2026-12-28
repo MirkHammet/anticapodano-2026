@@ -98,9 +98,14 @@
 .regia-caso { display: grid; gap: 8px; }
 
 /* Serata */
-.regia-moduli { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; }
-.w98 .regia-moduli button { flex-direction: column; min-height: 90px; padding: 10px 4px; }
+.regia-moduli { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; flex: 1; }
+.w98 .regia-moduli button { flex-direction: column; min-height: 90px; padding: 4px; }
 .scheda-serata .regia-anni { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; }
+
+/* Con la striscia dei gacha lo spazio cala: icone piccole e anni su tre righe. */
+.regia-tavolo:has(> .regia-coda) .scheda-serata .regia-anni { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.regia-tavolo:has(> .regia-coda) .regia-moduli .w98-icona { width: 32px; height: 32px; }
+.w98.regia-tavolo:has(> .regia-coda) .regia-moduli button { min-height: 70px; }
 
 /* Giochi */
 .scheda-gacha .regia-lista select { width: 8.5em; }
@@ -186,4 +191,18 @@
 /* Catena dell'anno */
 .regia-passi { display: flex; align-items: center; gap: 6px; }
 .w98 .regia-passi button { flex: 1 1 auto; padding: 6px 4px; gap: 6px; white-space: nowrap; }
+.regia-passi .w98-icona { width: 16px; height: 16px; }
 .regia .regia-passi button[aria-current] { background: #000080; color: #fff; }
+
+/* Fotten */
+.scheda-fotten:has(> .largo) { grid-template-rows: auto 1fr; }
+.ft-regia-esiti { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 8px; }
+.w98 .ft-regia-esiti button { padding: 6px 8px; min-width: 0; overflow: hidden; }
+.regia .ft-regia-sfida b { font-size: 33px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-regia-luce { display: flex; align-items: center; gap: 10px; }
+.ft-regia-volume { min-width: 2em; text-align: center; }
+.regia-chi .ft-regia-coppia { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: inherit; }
+.ft-regia-vuoto { padding: 10px; }
+.scheda-fotten select { min-width: 0; }
+.scheda-fotten .riga > select { flex: 1 1 0; }
+.scheda-fotten .fianco > select { flex: 0 1 55%; }

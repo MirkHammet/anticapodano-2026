@@ -23,7 +23,7 @@ type Pagina = {
 }
 const segno = (n: number) => n > 0 ? `+${n}` : String(n)
 const verso = (n: number): Tinta => n > 0 ? 'verde' : n < 0 ? 'rosso' : 'bianco'
-/** Una pagina si salta finché nessuno ha dati. Per un gioco nuovo (Fotten, icone) basta aggiungere una voce. */
+/** Una pagina si salta finché nessuno ha dati. Per un gioco nuovo basta aggiungere una voce. */
 const PAGINE: Pagina[] = [
   { titolo: 'CLASSIFICA', nome: 16, nota: 'Posti e punti dell\'ultima ora', colonne: [
     { fine: 26, titolo: 'Posti', cella: (r) => [r.mossa === 0 ? '=' : segno(r.mossa), r.mossa === 0 ? 'ciano' : verso(r.mossa)] },
@@ -46,6 +46,10 @@ const PAGINE: Pagina[] = [
     { fine: 22, titolo: 'Giri', cella: (r) => [r.rota.giri, 'ciano'] },
     { fine: 28, titolo: 'Punti', cella: (r) => [segno(r.rota.punti), verso(r.rota.punti)] },
     { fine: 39, titolo: 'Lire', cella: (r) => [migliaia(Math.abs(r.rota.lire)), r.rota.lire < 0 ? 'rosso' : 'verde'] }] },
+  { titolo: 'TORNEO DI FOTTEN', nome: 14, ordine: (r) => r.fotten.vinti * 100 + r.fotten.round, piena: (r) => r.fotten.giocati > 0, nota: 'Fila: vittorie consecutive', colonne: [
+    { fine: 27, titolo: 'Vinti', cella: (r) => [`${r.fotten.vinti}/${r.fotten.giocati}`, 'giallo'] },
+    { fine: 33, titolo: 'Round', cella: (r) => [segno(r.fotten.round), verso(r.fotten.round)] },
+    { fine: 39, titolo: 'Fila', cella: (r) => [r.fotten.fila, 'verde'] }] },
   { titolo: 'GACHA', nome: 14, ordine: (r) => r.gadget.modelli * 100 + r.gadget.pezzi, piena: (r) => r.gadget.pezzi > 0, nota: 'Solo quelli usciti stasera', colonne: [
     { fine: 27, titolo: 'Modelli', cella: (r) => [r.gadget.modelli, 'giallo'] },
     { fine: 33, titolo: 'Pezzi', cella: (r) => [r.gadget.pezzi, 'ciano'] },

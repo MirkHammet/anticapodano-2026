@@ -1,5 +1,6 @@
 import { creaFonte, useFonte } from '../comune/diretta'
 import { useAdesso } from '../comune/orologio'
+import { useSuona } from '../moduli/fotten/motore'
 import { supabase } from '../comune/supabase'
 
 const giochi = creaFonte(['squizz_stato', 'asta_lotti', 'rota_giri'], async () => {
@@ -11,10 +12,12 @@ const giochi = creaFonte(['squizz_stato', 'asta_lotti', 'rota_giri'], async () =
   return s.data && a.data && r.data && { squizz: !!s.data.attivo, asta: a.data.length > 0, ferma_il: r.data[0] ? Date.parse(r.data[0].fermo_il) : 0 }
 }, { ogniMs: 2_000 })
 
-/** Vero mentre la TV mostra qualcosa che non si copre: una domanda, un lotto aperto, la ruota che gira, un voto, le pagine di un anno. */
+/** Vero mentre la TV mostra qualcosa che non si copre: una domanda, un lotto aperto, la ruota che gira, un voto, un incontro di Fotten, le pagine di un anno. */
 export function useOccupata(modulo: string): boolean {
   const [g] = useFonte(giochi)
   const ora = useAdesso(500)
+  const fotten = useSuona(modulo)
+  if (fotten) return true
   if (modulo === 'icone' || modulo === 'anni') return true
   if (!['squizz', 'asta', 'rota'].includes(modulo)) return false
   // Finché non si sa, meglio non coprire.

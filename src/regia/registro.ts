@@ -4,6 +4,7 @@ import Squizz from '../moduli/squizz/Regia'
 import Icone from '../moduli/icone/Regia'
 import Rota from '../moduli/rota/Regia'
 import Asta from '../moduli/asta/Regia'
+import Fotten from '../moduli/fotten/Regia'
 import Missioni from '../moduli/missioni/Regia'
 
 // Comandi di regia per ogni modulo: ognuno ha la sua scheda, sempre raggiungibile. Mirko gioca e tiene la regia:
@@ -14,5 +15,6 @@ export const PANNELLI_REGIA: Record<string, ComponentType> = {
   icone: Icone,
   rota: Rota,
   asta: Asta,
+  fotten: Fotten,
   missioni: Missioni,
 }

@@ -6,6 +6,7 @@ import Squizz from '../moduli/squizz/Tv'
 import Icone from '../moduli/icone/Tv'
 import Rota from '../moduli/rota/Tv'
 import Asta from '../moduli/asta/Tv'
+import Fotten from '../moduli/fotten/Tv'
 import Missioni from '../moduli/missioni/Tv'
 import PreparaSquizz from '../moduli/squizz/PreparaTv'
 
@@ -18,6 +19,7 @@ export const SCHERMI_TV: Record<string, ComponentType> = {
   icone: Icone,
   rota: Rota,
   asta: Asta,
+  fotten: Fotten,
   missioni: Missioni,
 }
 
