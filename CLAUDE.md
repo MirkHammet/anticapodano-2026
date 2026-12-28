@@ -102,13 +102,19 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - A schermo si dice sempre "gacha", mai pallina o gadget; la versione oro si chiama "foil", mai "foil oro". Nome, immagine e foil si vedono solo ad apertura finita, in TV e sul telefono. Un foil esce prima come pezzo normale e si rivela dopo `FOIL_MS` (scelto da Mirko). Le copie sono fisse, la regia non le cambia.
 - Pezzi vinti all'Antinatale: `antinatale_gacha` (chi, cosa), che diventano righe di `palline` con gioco `antinatale` quando la persona si iscrive o la regia la collega.
   Stanno negli album e si scambiano, ma non contano nell'urna né nelle statistiche. Immagini dei modelli in `gadget_immagini`, mai nel repository.
+- In TV l'apertura (`Uscita.tsx`) prende sempre tutto lo schermo: macchina, gacha chiuso, pezzo. Per l'asta parte alla consegna. Se `useOccupata()` (domanda, lotto, ruota che gira, voto, pagine di un anno) aspetta fino a 15 minuti.
 - Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
 - Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
+
+## Installazione
+
+- `public/manifest.webmanifest` (ospiti) e `regia.webmanifest`: schermo intero, `id` con il percorso completo perché il dominio è lo stesso dell'Antinatale. Icone provvisorie in `public/icone/`.
+- `src/comune/Installa.tsx`: striscia nel Desktop e in regia (Serata), voce nel menu Start. Niente service worker: Chrome non lo chiede più.
 
 ## Facce e avatar
 
 - Tabella `facce` (foto e avatar in data URI), scritta solo da `faccia_salva()`: ognuno la sua, la regia quella di tutti. `useFacce()` le legge,
-  `profili.faccia_il` avvisa dei cambi. Il telefono manda solo la foto, intera.
+  `profili.faccia_il` avvisa dei cambi. Il telefono manda solo la foto, intera, da `Fotocamera.tsx` o dalla galleria.
 - `src/comune/avatar/`: dalla foto all'avatar 3D, tutto nel browser (three e MediaPipe, modelli in `public/avatar/`, Apache 2.0, circa 33 MB). Si usa solo
   tramite `src/comune/avatarMancanti.ts`, da TV e regia: mai importarlo dall'app dei telefoni. La TV fa da sola quelli che mancano, durante attesa, classifica e missioni.
   Se il volto non si riconosce, in regia (Salute) si mette l'ovale a mano.

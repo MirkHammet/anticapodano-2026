@@ -17,7 +17,7 @@ export const gettone = (id) => {
   return `${corpo}.${createHmac('sha256', process.env.SEGRETO).update(corpo).digest('base64url')}`
 }
 const errori = []
-const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] })
+const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] })
 export const senzaRete = new Set()
 
 export async function apri(pagina, n, viewport) {

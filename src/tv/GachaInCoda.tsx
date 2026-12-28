@@ -1,6 +1,4 @@
 import { useState } from 'react'
-import { supabase } from '../comune/supabase'
-import { useDiretta } from '../comune/diretta'
 import { adesso, useAdesso } from '../comune/orologio'
 import { usePersone } from '../comune/persone'
 import { Cromo, Riquadro } from '../comune/ps1/Ps1'
@@ -16,15 +14,10 @@ const TOCCA_MS = 90_000
  * In basso a destra: chi ha vinto un gacha che la regia deve ancora consegnare, poi chi deve aprirlo.
  * Mai sopra una domanda o un lotto aperto: lo Squizz lo fa vedere quando si ferma, cioè quando maturano i suoi premi.
  */
-export function GachaInCoda({ modulo }: { modulo: string }) {
+export function GachaInCoda({ occupata }: { occupata: boolean }) {
   const g = useGadget()
   const { nome } = usePersone()
-  const [occupata] = useDiretta(['squizz_stato', 'asta_lotti', 'icone_scontri'], async () => {
-    if (modulo === 'squizz') return { si: !!(await supabase.from('squizz_stato').select('attivo').eq('id', 1).maybeSingle()).data?.attivo }
-    if (modulo === 'asta') return { si: !!(await supabase.from('asta_lotti').select('id').eq('stato', 'aperto').limit(1)).data?.length }
-    return { si: modulo === 'icone' || modulo === 'anni' }
-  }, 3_000)
-  if (!g || !occupata || occupata.si) return null
+  if (!g || occupata) return null
   const daAprire = g.palline.filter((p) => !p.aperta_il && p.gioco !== 'antinatale' && adesso() - Date.parse(p.consegnata_il ?? '') < TOCCA_MS).at(-1)
   const primo = daAprire ?? g.coda[0]
   if (!primo) return null

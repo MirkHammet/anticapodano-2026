@@ -19,6 +19,7 @@ export function Gacha() {
   const [motivo, setMotivo] = useState('')
   const [quante, setQuante] = useState(6)
   const [errore, setErrore] = useState<string | null>(null)
+  const [fatto, setFatto] = useState<string | null>(null)
   const [stato, ricaricaStato] = useDiretta(['gacha_stato'], async () => {
     const [s, a] = await Promise.all([
       supabase.from('gacha_stato').select('automatici').eq('id', 1).maybeSingle(),
@@ -36,6 +37,18 @@ export function Gacha() {
     return !e
   }
   const { coda } = g
+  // Se non c'è nessuno da premiare il server non fa niente: qui lo si dice, se no sembra un tasto rotto.
+  const premia = async (azione: 'anno' | 'podio') => {
+    setFatto(null)
+    const anno = serata?.anno
+    if (!(await comanda(azione, azione === 'anno' ? { anno } : {}))) return
+    const q = supabase.from('palline').select('id, profilo_id, consegnata_il').order('id')
+    const { data } = await (azione === 'podio' ? q.eq('gioco', 'podio') : q.in('gioco', ['squizz', 'houston']).eq('riferimento', `anno:${anno}`))
+    if (!data) return
+    if (!data.length) return setErrore(azione === 'podio' ? 'Nessuno ha più di zero punti: il podio è ancora vuoto.' : `Nessuno ha ancora fatto punti con le domande del ${anno}.`)
+    const inCoda = data.filter((p) => !p.consegnata_il).map((p) => nome(p.profilo_id))
+    setFatto(inCoda.length ? `In coda per ${inCoda.join(', ')}. Ora premi Consegna.` : 'Già consegnati.')
+  }
   const totale = g.gadget.reduce((s, x) => s + x.copie + x.copie_oro, 0)
   const stasera = g.palline.filter((p) => p.gioco !== 'antinatale')
   const reduci = [...new Set(stato.antinatale.map((x) => x.di))].sort().map((di) => ({ di, a: stato.antinatale.find((x) => x.di === di)?.profilo_id ?? '', quanti: stato.antinatale.filter((x) => x.di === di).length }))
@@ -71,11 +84,12 @@ export function Gacha() {
         </div>
       </Gruppo>
 
-      <Gruppo titolo="Premi dell'anno e del podio" spiega="Mettono in coda un gacha per chi ha vinto l'anno e per i primi tre della classifica generale. Se un premio c'è già, non raddoppia.">
+      <Gruppo titolo="Premi dell'anno e del podio" spiega="Mettono in coda un gacha per chi ha vinto l'anno e per i primi tre della classifica generale, se hanno più di zero punti. Se un premio c'è già, non raddoppia.">
         <div className="scelte">
-          {!!serata?.anno && serata.anno > 1989 && <button onClick={() => comanda('anno', { anno: serata.anno })}>Premia i vincitori del {serata.anno}</button>}
-          <Conferma testo="Premia il podio" domanda="Un gacha ai primi tre?" fai={() => comanda('podio')} />
+          {!!serata?.anno && serata.anno > 1989 && <button onClick={() => premia('anno')}>Premia i vincitori del {serata.anno}</button>}
+          <Conferma testo="Premia il podio" domanda="Un gacha ai primi tre?" fai={() => premia('podio')} />
         </div>
+        {fatto && <p role="status"><b>{fatto}</b></p>}
         <p>Vanno in coda da soli:</p>
         {Object.entries(AUTOMATICI).map(([gioco, testo]) => (
           <label className="spunta" key={gioco}>

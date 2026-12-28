@@ -16,6 +16,7 @@ import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
 import { useSottofondo } from './musica'
+import { useOccupata } from './occupata'
 import { usePromemoria } from './promemoria'
 import { useAvatarMancanti } from '../comune/avatarMancanti'
 
@@ -70,6 +71,7 @@ function Schermo() {
   const ora = useAdesso(100)
   const modulo = trovaModulo(serata?.modulo)
   const finale = serata ? inFinale(serata, ora) : false
+  const occupata = useOccupata(modulo.id)
   useSchermoSveglio()
   useConferma(serata ? (finale ? 'finale' : modulo.id) : null)
   const secondi = serata ? mancano(serata.mezzanotte, ora).totale_s : null
@@ -87,9 +89,9 @@ function Schermo() {
   return (
     <div className="tv">
       <Contenuto />
-      <GachaInCoda key={modulo.id} modulo={modulo.id} />
+      <GachaInCoda key={modulo.id} occupata={occupata} />
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
-      <GachaUscito ferma={modulo.musica === 'muta' || modulo.id === 'asta'} piena={modulo.id === 'attesa'} />
+      <GachaUscito ferma={occupata} />
       {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}

@@ -25,7 +25,6 @@
 /* L'entrata resta la stessa dei pezzi normali, se no si capirebbe subito. */
 .ga-trema { animation: ga-scossa 0.12s steps(2) 2.1s 12; }
 .ps1-telefono.ga-uscita.ga-trema { animation: ga-lampo 0.35s steps(3), ga-scossa 0.12s steps(2) 2.1s 12; }
-.ga-tv.piccolo .ga-striscia.ga-trema { animation: entra 0.4s steps(6), ga-scossa 0.12s steps(2) 2.1s 12; }
 @keyframes ga-scossa { 0% { transform: translate(-7px, 4px); } 50% { transform: translate(7px, -4px); } 100% { transform: translate(-4px, -6px); } }
 
 /* Telefono: album di figurine */
@@ -73,24 +72,31 @@
   .ga-chi img { width: 64px; height: 64px; } .ga-chi b { font-size: 30px; } .ga-uscita h2 { font-size: 36px !important; }
 }
 
-/* TV: tutto schermo durante l'attesa, altrimenti una striscia in basso */
-.ps1-tv.ga-tv.piccolo { background: none; }
-.ga-tv.piccolo > .in-prova { display: none; }
-.ga-mostra { position: relative; overflow: hidden; }
-.ga-mostra img, .ga-mostra canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: ga-esce 0.6s steps(8); }
-.ga-mostra canvas { animation: none; }
-.ga-tv.piccolo .ga-striscia { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 170px; animation: entra 0.4s steps(6); }
-.ga-tv.piccolo .ps1-riquadro { position: absolute; inset: 20px 0 0; padding: 14px 24px 14px 210px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 24px; white-space: nowrap; font-size: 36px; background: linear-gradient(#2c3ea4, #0b1040); }
-.ga-tv.piccolo .ga-mostra { position: absolute; z-index: 1; left: 16px; top: 0; width: 170px; height: 160px; }
-.ga-tv.piccolo .ga-mostra i { display: none; }
-.ga-tv.piccolo .ps1-riquadro > p:first-child { flex: 0 0 100%; }
-.ga-tv.piccolo .ps1-riquadro > p:only-child { font-size: 50px; }
-.ga-tv.piccolo .cromo { font-size: 54px; line-height: 1; } .ga-tv.piccolo .ga-foil { font-size: 46px; }
-.ga-tv.piccolo .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }
-.ga-tv:not(.piccolo) .ga-striscia { position: absolute; inset: 0; }
-.ga-macchina { position: absolute; left: 60px; top: 40px; height: 632px; border: 4px solid #ffe08a; box-shadow: 0 0 0 4px #5a3c08; }
-.ga-tv:not(.piccolo) .ga-mostra { position: absolute; left: 640px; top: 24px; width: 440px; height: 440px; overflow: visible; }
-.ga-tv:not(.piccolo) .ga-mostra i { width: 900px; }
-.ga-tv:not(.piccolo) .ps1-riquadro { position: absolute; left: 540px; right: 34px; bottom: 40px; font-size: 44px; }
-.ga-tv:not(.piccolo) .ps1-riquadro .cromo { font-size: 80px; line-height: 1; } .ga-tv:not(.piccolo) .ps1-riquadro .ga-foil { font-size: 62px; }
-.ga-tv:not(.piccolo) .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }
+.ga-pezzo { width: 100%; height: 100%; }
+.ga-pezzo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* La macchina: tre copie dello stesso disegno (488x712), ritagliate su vetrina e manopola, che si muovono sopra la prima. Dura MACCHINA_MS. */
+.ga-macchina { position: relative; overflow: hidden; aspect-ratio: 488 / 712; border: 4px solid #ffe08a; box-shadow: 0 0 0 4px #5a3c08; box-sizing: border-box; animation: ga-balla 0.16s steps(2) 0.3s 11; }
+.ga-macchina img { display: block; width: 100%; height: 100%; }
+.ga-macchina img + img { position: absolute; inset: 0; }
+.ga-macchina .vetrina { clip-path: inset(33% 27.5% 45% 27.5%); animation: ga-mescola 0.22s steps(3) 0.3s 8 alternate; }
+.ga-macchina .manopola { clip-path: ellipse(8.4% 5.8% at 38.8% 67.5%); transform-origin: 38.8% 67.5%; animation: ga-manopola 2s steps(20) 0.2s both; }
+.ga-macchina .uscito { position: absolute; left: 62%; top: 74.5%; width: 13%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; border: 2px solid #1c1428; box-sizing: border-box; background: linear-gradient(#faf6ff 46%, #463f5c 46% 54%, #e21e3c 54%); animation: ga-rotola 0.9s steps(12) 2.1s both; }
+@keyframes ga-balla { from { transform: translate(-3px, 1px); } to { transform: translate(3px, -1px); } }
+@keyframes ga-mescola { from { transform: translateY(1%); } to { transform: translateY(-2.5%); } }
+@keyframes ga-manopola { to { transform: rotate(720deg); } }
+@keyframes ga-rotola { 0% { transform: translateY(-70%) scale(0.6); opacity: 0; } 25% { opacity: 1; } 50% { transform: translateY(95%) scale(1.1) rotate(160deg); } 70% { transform: translateY(60%) scale(1.3) rotate(260deg); } 100% { transform: translateY(105%) scale(1.7) rotate(360deg); opacity: 1; } }
+.ga-apre .ga-posto { flex: 0 1 auto; min-height: 0; width: min(80%, 40vh, 320px); }
+
+/* TV: sempre a tutto schermo. Macchina a sinistra, a destra prima chi apre, poi il gacha. */
+.ga-tv .ga-striscia { position: absolute; inset: 0; }
+.ga-tv .ga-posto { position: absolute; left: 60px; top: 24px; width: 451px; z-index: 1; }
+.ga-tv .ga-striscia:not(.macchina) .uscito { display: none; }
+.ga-mostra { position: absolute; left: 640px; top: 14px; width: 460px; height: 460px; }
+.ga-mostra canvas, .ga-mostra .ga-pezzo { position: absolute; inset: 0; width: 100%; height: 100%; animation: ga-esce 0.6s steps(8); }
+.ga-mostra i { width: 900px; }
+.ga-tv .ps1-riquadro { position: absolute; left: 550px; right: 34px; bottom: 30px; font-size: 44px; }
+.ga-tv .macchina .ps1-riquadro { bottom: 250px; text-align: center; }
+.ga-tv .macchina .ps1-riquadro .cromo { font-size: 92px; overflow: hidden; }
+.ga-tv .ps1-riquadro .cromo { display: block; font-size: 72px; line-height: 1; } .ga-tv .ps1-riquadro .ga-foil { font-size: 58px; }
+.ga-tv .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }

@@ -6,6 +6,7 @@ import colpo from '../../comune/ps1/scene/colpo.webp'
 import sala from '../../comune/ps1/scene/asta.webp'
 import premioScena from '../../comune/ps1/scene/premio.webp'
 import { bip } from '../../tv/audio'
+import { Pezzo } from '../gadget/Pezzo'
 import { chiaveImmagine, useImmagini } from '../gadget/motore'
 import { lire, migliaia } from '../squizz/motore'
 import { AVVISI, useAsta } from './motore'
@@ -34,7 +35,7 @@ export default function Tv() {
   if (finito && lotto.migliore) {
     return (
       <SchermoPs1 fondale={premioScena} className="asta-tv">
-        {pezzo && <img className="asta-pezzo vinto" src={pezzo} alt="" />}
+        <div className="asta-pezzo vinto"><Pezzo gadget={lotto.gadget_id} oro={lotto.oro} immagine={pezzo} /></div>
         <Riquadro className="asta-preso"><p>{nome(lotto.migliore)} si porta a casa</p><Cromo come="h2" className={(a.premio ?? '').length > 22 ? 'lungo' : ''}>{a.premio}!</Cromo><p>{lire(lotto.offerta ?? 0)}</p></Riquadro>
       </SchermoPs1>
     )
@@ -43,7 +44,7 @@ export default function Tv() {
   const puntate = [...lotto.offerte].reverse()
   return (
     <SchermoPs1 fondale={martello ?? sala} className="asta-tv">
-      {pezzo && <img className="asta-pezzo" src={pezzo} alt="" />}
+      <div className="asta-pezzo"><Pezzo gadget={lotto.gadget_id} oro={lotto.oro} immagine={pezzo} /></div>
       <Riquadro className="asta-lotto"><Cromo>Asta, lotto {a.lotti.length}</Cromo><p>{a.premio}</p></Riquadro>
       <Riquadro className="asta-offerta">
         <p>{lotto.offerta ? 'Offerta più alta' : 'Si parte da'}</p>

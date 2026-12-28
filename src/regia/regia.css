@@ -113,7 +113,6 @@
 .gruppo-chiuso { background: var(--grigio); }
 .gruppo-chiuso summary { display: list-item; list-style-position: inside; min-height: 48px; padding: 10px 14px; box-shadow: var(--rilievo); cursor: pointer; }
 .regia .facce { display: flex; align-items: center; gap: 8px; }
-.regia .tasto-foto { font: inherit; }
 .regia .ovale { border: 0; padding: 10px; box-shadow: var(--solco); }
 
 /* Gacha da consegnare: sopra la barra, in ogni scheda. */

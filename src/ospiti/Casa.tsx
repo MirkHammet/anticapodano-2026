@@ -3,6 +3,7 @@ import { useSessione } from '../comune/sessione'
 import { useFacce } from '../comune/facce'
 import { mancano } from '../comune/orologio'
 import { Finestra, Icona, Led } from '../comune/win98/Win98'
+import { StrisciaInstalla } from '../comune/Installa'
 import type { Pagina, useVoci } from './Barra'
 import type { Conto } from './Conto'
 
@@ -18,7 +19,8 @@ export function Casa({ ora, vai, voci, adesso, conto }: Casa) {
   const senzaFaccia = facce && !facce[profilo.id]
   return (
     <div className="casa">
-      <Finestra titolo={`Casa di ${profilo.nome}`} icona="computer" avviso>
+      <StrisciaInstalla />
+      <Finestra titolo={`Desktop di ${profilo.nome}`} icona="computer" avviso>
         <div className="casa-conto">
           <p className="w98-incavo">Punti<b>{conto.punti ?? '...'}</b></p>
           <p className="w98-incavo lire">Lire<b>{conto.lire ?? '...'}</b></p>

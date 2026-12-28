@@ -2,7 +2,7 @@
 .asta-puntate li span:first-child { padding-right: 6px; overflow: hidden; text-overflow: ellipsis; }
 
 /* TV: la sala d'asta */
-.asta-pezzo { position: absolute; left: 320px; top: 164px; width: 280px; height: 280px; object-fit: contain; filter: drop-shadow(0 8px 6px rgb(0 0 0 / 50%)); animation: asta-gira 3.2s ease-in-out infinite alternate; }
+.asta-pezzo { position: absolute; left: 320px; top: 164px; width: 280px; height: 280px; filter: drop-shadow(0 8px 6px rgb(0 0 0 / 50%)); animation: asta-gira 3.2s ease-in-out infinite alternate; }
 @keyframes asta-gira { from { transform: perspective(700px) rotateY(-28deg); } to { transform: perspective(700px) rotateY(28deg); } }
 .ps1-tv .asta-lotto { position: absolute; left: 22px; top: 20px; max-width: 700px; padding: 14px 26px 16px; }
 .asta-lotto .cromo { font-size: 46px; }

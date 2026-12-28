@@ -12,7 +12,8 @@ export default function Faccia() {
       <p>Serve la tua faccia più brutta. Diventa il tuo personaggio nei giochi, e finisce in TV davanti a tutti.</p>
       {mia && <div className="facce"><img src={mia.faccia} alt="La tua foto" />{mia.avatar && <img src={mia.avatar} alt="Il tuo personaggio" />}</div>}
       {mia && !mia.avatar && <p><b>Il tuo personaggio arriva tra poco</b>, lo prepara la TV.</p>}
-      <Foto chi={profilo.id} testo={mia ? 'Cambia foto' : 'Metti la foto'} />
+      {mia && <p>Per cambiarla:</p>}
+      <Foto chi={profilo.id} />
     </Finestra>
   )
 }

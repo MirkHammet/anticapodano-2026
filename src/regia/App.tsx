@@ -18,6 +18,7 @@ import { DaConsegnare, useCoda } from './Coda'
 import { Facce } from './Facce'
 import { Salute, useSalute } from './Salute'
 import { Prova } from './Prova'
+import { StrisciaInstalla } from '../comune/Installa'
 
 export default function App() {
   return (
@@ -80,7 +81,7 @@ function Regia() {
             <Errore testo={errore} />
             {serata.prova && <p className="in-prova"><b>MODALITÀ TEST</b><span>niente di quello che fai adesso conta</span></p>}
             <div className={`regia-scheda scheda-${scheda}`} key={scheda}>
-              {scheda === 'serata' && <><InOnda serata={serata} comanda={comanda} grandi apri={PANNELLI_REGIA[serata.modulo] && (() => setScheda(serata.modulo as Scheda))} /><Anno serata={serata} comanda={comanda} /></>}
+              {scheda === 'serata' && <><StrisciaInstalla className="largo" /><InOnda serata={serata} comanda={comanda} grandi apri={PANNELLI_REGIA[serata.modulo] && (() => setScheda(serata.modulo as Scheda))} /><Anno serata={serata} comanda={comanda} /></>}
               {Gioco && <Gioco />}
               {scheda === 'gacha' && <Gacha />}
               {scheda === 'punti' && <Punti />}

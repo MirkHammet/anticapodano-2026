@@ -43,7 +43,7 @@ export const immagine = (url: string) => new Promise<HTMLImageElement>((ok, no) 
  * Rimpicciolisce la foto sul telefono e la salva, intera: per l'avatar serve anche la fronte.
  * L'avatar lo fa poi la TV (o la regia), così i telefoni in rete mobile non scaricano i modelli. Null se è andata, altrimenti il messaggio.
  */
-export async function salvaFaccia(chi: string, file: File): Promise<string | null> {
+export async function salvaFaccia(chi: string, file: Blob): Promise<string | null> {
   const url = URL.createObjectURL(file)
   let faccia = ''
   try {

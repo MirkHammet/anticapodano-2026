@@ -1,0 +1,43 @@
+{
+  "id": "/anticapodano-2026/",
+  "name": "Anticapodano 98",
+  "short_name": "Anticapodano",
+  "description": "L'app della festa.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "portrait",
+  "background_color": "#008080",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "icone/ospiti-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/ospiti-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icone/ospiti-maschera-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "related_applications": [
+    {
+      "platform": "webapp",
+      "url": "https://mirkhammet.github.io/anticapodano-2026/manifest.webmanifest"
+    }
+  ]
+}

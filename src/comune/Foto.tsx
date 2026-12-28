@@ -1,23 +1,30 @@
 import { useState } from 'react'
+import { Fotocamera } from './Fotocamera'
 import { salvaFaccia } from './facce'
 
-/** Bottone che apre fotocamera o galleria e salva la faccia di una persona. */
-export function Foto({ chi, testo, className = 'tasto-verde' }: { chi: string; testo: string; className?: string }) {
+/** Due tasti, fotocamera e galleria: salvano la faccia di una persona. */
+export function Foto({ chi }: { chi: string }) {
+  const [scatta, setScatta] = useState(false)
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
+  const salva = async (foto: Blob) => {
+    setScatta(false)
+    setInvio(true)
+    setErrore(await salvaFaccia(chi, foto))
+    setInvio(false)
+  }
   return (
-    <>
-      <label className={`tasto-foto ${className}`}>{invio ? 'Carico...' : testo}
-        <input type="file" accept="image/*" disabled={invio} onChange={async (e) => {
-          const file = e.target.files?.[0]
-          e.target.value = ''
-          if (!file) return
-          setInvio(true)
-          setErrore(await salvaFaccia(chi, file))
-          setInvio(false)
-        }} />
-      </label>
+    <div className="foto-tasti">
+      {invio ? <p role="status">Carico...</p> : (
+        <>
+          <button className="tasto-foto" onClick={() => setScatta(true)}>Fotocamera</button>
+          <label className="tasto-foto">Galleria
+            <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) salva(f) }} />
+          </label>
+        </>
+      )}
       {errore && <p className="errore" role="alert">{errore}</p>}
-    </>
+      {scatta && <Fotocamera chiudi={() => setScatta(false)} usa={salva} />}
+    </div>
   )
 }

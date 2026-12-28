@@ -26,7 +26,7 @@ export function Facce() {
   }
   const scelto = persone.find((p) => p.id === aMano)
   return (
-    <Gruppo titolo={senza ? `Facce: ne mancano ${senza}` : 'Facce: ci sono tutte'} className="regia-facce" spiega="Ognuno mette la sua dal telefono, ma puoi caricarla tu. A mano serve quando il volto non si riconosce.">
+    <Gruppo largo titolo={senza ? `Facce: ne mancano ${senza}` : 'Facce: ci sono tutte'} className="regia-facce" spiega="Ognuno mette la sua dal telefono, ma puoi caricarla tu. A mano serve quando il volto non si riconosce.">
       <Errore testo={avviso} />
       {scelto && facce[scelto.id] && <OvaleAMano key={scelto.id} nome={scelto.nome} foto={facce[scelto.id].faccia} fai={(o) => fai(scelto, o)} chiudi={() => { setAMano(null); setAvviso(null) }} />}
       <ul className="regia-lista">
@@ -38,7 +38,7 @@ export function Facce() {
                 <button disabled={!!occupata} onClick={() => fai(p)}>{f.avatar ? 'Rifai' : 'Fai'} avatar</button>
                 <button disabled={!!occupata} onClick={() => setAMano(p.id)}>A mano</button>
               </>)}
-              <Foto chi={p.id} testo={f ? 'Cambia' : 'Carica'} className="w98-tasto" /></li>
+              <Foto chi={p.id} /></li>
           )
         })}
       </ul>

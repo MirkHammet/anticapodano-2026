@@ -1,5 +1,6 @@
 import { useSessione } from '../comune/sessione'
 import { Bandierina, Icona } from '../comune/win98/Win98'
+import { VoceInstalla } from '../comune/Installa'
 import type { Conto } from './Conto'
 
 export type Pagina = 'ora' | 'casa' | 'missioni' | 'gadget' | 'classifica' | 'faccia' | 'regia'
@@ -39,7 +40,8 @@ export function Barra({ pagina, adesso, aperto, setAperto, vai, voci, conto }: B
               ))}
               <hr />
               {adesso && <button role="menuitem" onClick={() => vai('ora')}><Icona nome={adesso.icona} /><span>{adesso.nome}</span></button>}
-              <button role="menuitem" onClick={() => vai('casa')}><Icona nome="computer" /><span>Torna a casa</span></button>
+              <button role="menuitem" onClick={() => vai('casa')}><Icona nome="computer" /><span>Desktop</span></button>
+              <VoceInstalla />
               <button role="menuitem" onClick={esci}><Icona nome="lucchetto" /><span>Esci, non sono {profilo?.nome}</span></button>
             </div>
           </div>
@@ -48,7 +50,7 @@ export function Barra({ pagina, adesso, aperto, setAperto, vai, voci, conto }: B
       <nav className="w98-barra">
         <button className="w98-start" aria-expanded={aperto} onClick={() => setAperto(!aperto)}><Bandierina />Start{novita && !aperto && <em className="novita" aria-label="novità">!</em>}</button>
         {adesso ? <button className={`w98-attivita ${pagina === 'ora' ? 'attiva' : ''}`} aria-pressed={pagina === 'ora'} onClick={() => vai('ora')}><Icona nome={adesso.icona} /><span>{adesso.nome}</span></button>
-          : <button className={`w98-attivita ${pagina === 'casa' ? 'attiva' : ''}`} aria-pressed={pagina === 'casa'} onClick={() => vai('casa')}><Icona nome="computer" /><span>Casa</span></button>}
+          : <button className={`w98-attivita ${pagina === 'casa' ? 'attiva' : ''}`} aria-pressed={pagina === 'casa'} onClick={() => vai('casa')}><Icona nome="computer" /><span>Desktop</span></button>}
         <p className="w98-vassoio conto"><span><b>{conto.punti ?? '...'}</b> punti</span><span className="lire"><b>{conto.lire ?? '...'}</b> £</span></p>
       </nav>
     </>

@@ -22,7 +22,8 @@ export function useMusica(): Musica | null {
       setMusica({ stato: s.data as MusicaStato, tv: t.data, playlist: Object.fromEntries(p.data.map((r) => [r.anno, r.uri])) })
     }
     carica()
-    const canale = supabase.channel('musica')
+    // Nome unico: in regia la usano insieme la barra e la scheda, e due canali con lo stesso nome fanno crollare la pagina.
+    const canale = supabase.channel(`musica-${Math.random().toString(36).slice(2)}`)
     for (const table of ['musica_stato', 'musica_tv', 'musica_playlist']) {
       canale.on('postgres_changes', { event: '*', schema: 'public', table }, carica)
     }
