@@ -27,18 +27,20 @@ export default function Tv() {
   const pagine = 1 + Math.ceil(svelate.length / PER_PAGINA)
   const p = pagina % pagine
   const inMissione = (id: string) => segrete?.some((m) => m.profilo_id === id && ['in_corso', 'da_confermare'].includes(m.stato))
+  // Nel gran finale è tutto svelato: niente colonna "Adesso" e niente segreti da promettere.
+  const finito = !!g && !g.stato.attive && !!segrete?.length && !segrete.some((m) => ['in_corso', 'da_confermare'].includes(m.stato))
   return (
     <Palco>
       <Radio tv>
         {serata?.prova && <p className="in-prova">MODALITÀ TEST</p>}
         <header className="mi-tv-testa"><h2>{p === 0 ? 'Missioni segrete' : 'Missioni svelate'}</h2><Frequenza testo={`500.${String(p).padStart(2, '0')}`} alto={62} /></header>
         {!g ? <p>Attendere, prego...</p> : p === 0 ? (
-          <div className="mi-recap radio-riquadro" role="table">
-            <div role="row"><span>Agente</span><span>Riuscite</span><span>Bruciate</span><span>Sgamate</span><span>Adesso</span></div>
+          <div className={`mi-recap radio-riquadro ${finito ? 'finito' : ''}`} role="table">
+            <div role="row"><span>Agente</span><span>Riuscite</span><span>Bruciate</span><span>Sgamate</span>{!finito && <span>Adesso</span>}</div>
             {persone.map((x) => {
               const sue = svelate.filter((m) => m.profilo_id === x.id)
               const numeri = [sue.filter((m) => m.stato === 'riuscita' && m.valida).length, sue.filter((m) => m.stato === 'bruciata').length, g.accuse.filter((a) => a.da === x.id && a.stato === 'giusta').length]
-              return <div role="row" key={x.id}><b>{x.nome}</b>{numeri.map((n, i) => <b key={i} className={n ? ['oro', 'male', 'verde'][i] : 'zero'}>{n}</b>)}<b>{inMissione(x.id) ? 'in missione' : ''}</b></div>
+              return <div role="row" key={x.id}><b>{x.nome}</b>{numeri.map((n, i) => <b key={i} className={n ? ['oro', 'male', 'verde'][i] : 'zero'}>{n}</b>)}{!finito && <b>{inMissione(x.id) ? 'in missione' : ''}</b>}</div>
             })}
           </div>
         ) : (
@@ -48,7 +50,7 @@ export default function Tv() {
             ))}
           </div>
         )}
-        <footer className="mi-tv-piede"><span>{p === 0 ? 'I testi delle missioni in corso restano segreti' : 'Si contesta dal telefono'}</span><span>{pagine > 1 && `${p + 1} di ${pagine}`}</span></footer>
+        <footer className="mi-tv-piede"><span>{p === 0 ? (finito ? 'Missioni finite: adesso si svela tutto' : 'I testi delle missioni in corso restano segreti') : 'Si contesta dal telefono'}</span><span>{pagine > 1 && `${p + 1} di ${pagine}`}</span></footer>
       </Radio>
     </Palco>
   )

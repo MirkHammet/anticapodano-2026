@@ -6,10 +6,10 @@ import { useAdesso } from '../../comune/orologio'
 export type Pagina = { ordine: number; tipo: string; data: string | null; titolo: string; testo: string; immagine: string | null }
 export type StatoAnni = { anno: number | null; pagina: number; inizia_il: string; pausa: boolean; durata_s: number }
 
-/** I tre aspetti si alternano: 1990 Televideo, 1991 enciclopedia, 1992 cameretta, poi da capo. */
-export const stileAnno = (anno: number) => (['televideo', 'enciclopedia', 'cameretta'] as const)[(((anno - 1990) % 3) + 3) % 3]
+/** I tre aspetti si alternano: 1990 Televideo, 1991 enciclopedia, 1992 videogioco, poi da capo. */
+export const stileAnno = (anno: number) => (['televideo', 'enciclopedia', 'videogioco'] as const)[(((anno - 1990) % 3) + 3) % 3]
 /** L'apertura è una riga sola: dura meno delle altre pagine. */
-const APERTURA_S = 7
+export const APERTURA_S = 7
 
 export const comandaAnni = (azione: string, valori: Record<string, unknown> = {}) => chiama('anni_regia', { azione, valori })
 

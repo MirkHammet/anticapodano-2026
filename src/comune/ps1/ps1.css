@@ -1,0 +1,46 @@
+@import '../caratteri/saira.css';
+@font-face { font-family: Chakra; font-weight: 700; font-style: italic; src: url('../caratteri/chakra700i.woff2') format('woff2'); font-display: block; }
+
+.ps1 {
+  --bordo: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 2px 0 #000;
+  color: #fff; font: italic 700 22px/1.15 Saira, 'Arial Narrow', Arial, sans-serif; text-shadow: var(--bordo); -webkit-font-smoothing: auto;
+}
+.ps1 :where(p, h2, ul, ol) { margin: 0; padding: 0; font: inherit; color: inherit; list-style: none; }
+
+.cromo { --g: #fffbd0, #ffd84a 45%, #c07810 60%, #ffe890; font-family: Chakra, Saira, sans-serif; font-weight: 700; line-height: 1.1; text-shadow: none; filter: drop-shadow(0.05em 0 0 #000) drop-shadow(-0.05em 0 0 #000) drop-shadow(0 0.05em 0 #000) drop-shadow(0 -0.05em 0 #000); }
+.cromo > span { background: linear-gradient(var(--g)); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 0.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.cromo-s { --g: #fff, #a8b8d8 45%, #5a6c94 60%, #e0ecff; }
+.cromo-r { --g: #ffd0a0, #ff5020 45%, #a01408 60%, #ff8040; }
+.cromo-i { --g: #fff, #80e0ff 45%, #1868c0 60%, #b0f0ff; }
+
+.ps1-riquadro { box-sizing: border-box; border-radius: 12px; border: 3px solid #5a3c08; background: linear-gradient(#2c3ea4, #0b1040); padding: 16px 20px; position: relative;
+  box-shadow: inset 0 0 0 2px #ffe08a, inset 0 0 0 5px #b07a20, inset 0 0 0 7px #000; }
+.ps1-riquadro.rosso { background: linear-gradient(#8c1020, #28040a); }
+.ps1-riquadro.viola { background: linear-gradient(#5a1c94, #1c0638); }
+
+.ps1-tacche { display: flex; gap: 4px; height: 26px; }
+.ps1-tacche i { flex: 1; background: #20264a; box-shadow: 0 0 0 2px #000; }
+.ps1-tacche .piena { background: linear-gradient(rgb(255 255 255 / 45%) 24%, transparent 24%) var(--tinta); }
+
+.ps1 button { appearance: none; box-sizing: border-box; width: auto; min-height: 52px; margin: 0; padding: 4px 14px; border: 3px solid #000; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(#6a6a7c, #3a3a4c 55%, #22222e); box-shadow: inset 0 0 0 2px #ffe08a; color: #fff; font: italic 700 24px/1.1 Saira, sans-serif; text-shadow: var(--bordo); text-transform: none; letter-spacing: 0; }
+.ps1 button.blu { background: linear-gradient(#5a78e8, #2038a0 55%, #142470); }
+.ps1 button.oro { background: linear-gradient(#ffe080, #d09020 55%, #8a5408); }
+.ps1 button.rosso { background: linear-gradient(#ff8060, #c02818 55%, #780c08); }
+.ps1 button.verde { background: linear-gradient(#70e080, #188838 55%, #0a5020); }
+.ps1 button.grande { min-height: 68px; font-size: 34px; }
+.ps1 button:active { filter: brightness(1.25); }
+.ps1 button:disabled { filter: grayscale(0.8) brightness(0.65); }
+.ps1 button:focus-visible, .ps1 input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* TV: 1280x720 */
+.ps1-tv { position: relative; width: 1280px; height: 720px; overflow: hidden; background: #0a0418; font-size: 30px; }
+.ps1-tv > .fondale { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ps1-tv > .in-prova, .ps1-telefono > .in-prova { position: absolute; z-index: 5; top: 2px; left: 0; right: 0; text-align: center; font-size: 20px; line-height: 24px; background: none; color: #ffe040; margin: 0; padding: 0; }
+.ps1-tv .ps1-riquadro { border-width: 4px; border-radius: 14px; padding: 20px 28px; }
+
+/* Telefono: riempie lo schermo sopra la barra. */
+.ps1-telefono { flex: 1; min-height: 0; overflow: hidden auto; box-sizing: border-box; padding: 12px; display: flex; flex-direction: column; gap: 10px; background: linear-gradient(#2a0b46, #0a0418); position: relative; }
+.ps1-telefono .cromo { font-family: Saira, sans-serif; font-weight: 800; }
+@media (max-height: 640px) { .ps1-telefono { padding: 8px; gap: 7px; } .ps1 button { min-height: 46px; } .ps1 button.grande { min-height: 56px; font-size: 30px; } }
+@media (prefers-reduced-motion: reduce) { .ps1 * { animation: none !important; } }

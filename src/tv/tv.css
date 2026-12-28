@@ -18,8 +18,15 @@
 .tv-attesa .cifroni { max-height: 34vh; width: 100%; }
 .tv-attesa .righe { text-align: left; }
 .tv .classifica .righe { font-size: 5.2vh; gap: 0.4vh; }
-.tv-annuncio { margin: 0; padding: 1.2vh 4vw; text-align: center; }
-.tv-annuncio { background: #ff0; color: #000; font-size: 9vh; }
+.tv-annuncio .ps1-riquadro { position: absolute; left: 26px; right: 26px; bottom: 24px; background: linear-gradient(rgb(44 62 164 / 92%), rgb(11 16 64 / 94%)); animation: entra 0.4s steps(6); }
+.tv-annuncio .cromo { font-size: 104px; line-height: 1.02; }
+.tv-annuncio .cromo.lungo { font-size: 66px; }
+.ps1-tv.tv-annuncio.piccolo { background: none; }
+.tv-annuncio.piccolo .in-prova { display: none; }
+.tv-annuncio.piccolo .ps1-riquadro { left: 8px; right: 8px; bottom: 6px; min-height: 76px; padding: 12px 22px; display: flex; gap: 22px; align-items: center; background: linear-gradient(#2c3ea4, #0b1040); }
+.tv-annuncio.piccolo .ps1-riquadro > p { font-size: 24px; flex: none; }
+.tv-annuncio.piccolo .cromo { font-size: 48px; }
+.tv-annuncio.piccolo .cromo.lungo { font-size: 32px; }
 .tv-avviso { font-size: 3vh; }
 @keyframes entra { from { transform: translateY(100%); } }
 .classifica-tv table { width: 100%; border-collapse: collapse; font-size: 4.2vh; line-height: 1.35; }

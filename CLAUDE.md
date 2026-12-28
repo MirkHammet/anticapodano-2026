@@ -37,6 +37,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   Icone e skin sono disegnate da noi. Mai loghi o personaggi veri, mai immagini dei gacha o facce nel repository.
 - `src/comune/televideo/Teletext.tsx`: pagine a griglia (`T` testo, `Fondo`, `Quadretti`, `Cifre`), 40x25 in TV con `PaginaTv`. I nomi si tagliano con `entro()`.
 - `src/comune/radio/Radio.tsx`: radio militare delle missioni (`Radio`, `Contatto`, `Ritratto`, `Frequenza`). Il ritratto è l'avatar tinto di verde.
+- `src/comune/ps1/`: videogiochi PS1 (`Cromo`, `Riquadro`, `Tacche`, `SchermoPs1` per la TV, `ps1-telefono`). `scene/` = scene rese da noi, senza scritte né persone vere.
+- Annunci (`src/tv/Annuncio.tsx`): a tutto schermo, solo una riga in basso durante i giochi.
 - Mezzanotte: `src/tv/Finale.tsx` e `src/ospiti/Finale.tsx`. I bicchieri pieni passano solo dalla diretta (`bicchieri.ts`), senza tabelle.
 - TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra, `Televideo` = vecchia pagina provvisoria. Chi disegna da sé tutto lo schermo sta in `SCHERMI_PROPRI`.
 - Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`. Chi non è in `SCHERMI_FATTI` sta su fondo nero (`provvisorio`).
@@ -51,7 +53,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Anno in TV e icone (`src/moduli/anni|icone/`)
 
-- Anni: pagine in `bozze.anni_schede` (`ordine` 0 = apertura), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna i tre aspetti, agganciati a `data-stile`.
+- Anni: pagine in `bozze.anni_schede` (`ordine` 0 = apertura), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna Televideo, enciclopedia Windows 98 e videogioco: solo stili già usati altrove.
 - Icone: due sfidanti dell'anno, poi chi vince contro la campionessa. Nessun punto. Voti in `private.icone_voti`, conteggi solo a voto chiuso.
   Disegni in `bozze.icone`: strisce 256x256, 4 per riga (`fermo` 16, `colpo` 8, `sconfitta` 8) e `ritratto`. Senza, si vede l'iniziale.
 

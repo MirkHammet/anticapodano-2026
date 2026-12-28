@@ -4,6 +4,7 @@ import { ProviderSerata, useSerata } from '../comune/serata'
 import { mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Televideo } from './Televideo'
+import { Annuncio } from './Annuncio'
 import { Finale } from './Finale'
 import { Promemoria } from './Promemoria'
 import { inFinale } from '../comune/finale'
@@ -88,7 +89,7 @@ function Schermo() {
       {SCHERMI_PROPRI.has(modulo.id) ? <Contenuto /> : <Televideo pagina={modulo.pagina}><Contenuto /></Televideo>}
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
       <GachaUscito ferma={modulo.musica === 'muta' || modulo.id === 'asta'} />
-      {annuncio && <p className="tv-annuncio">{annuncio}</p>}
+      {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
     </div>

@@ -63,6 +63,7 @@
 .mi-recap > div { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1.3fr; align-items: center; text-align: center; padding: 0 24px; border-top: 2px solid var(--r2); font-size: 34px; line-height: 1; }
 .mi-recap > div > :first-child { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
 .mi-recap > div:first-child { flex: none; border: 0; font-size: 27px; color: var(--r3); padding-bottom: 8px; }
+.mi-recap.finito > div { grid-template-columns: 1.6fr 1fr 1fr 1fr; }
 .mi-recap .oro { font-size: inherit; }
 .mi-tv-piede { display: flex; justify-content: space-between; color: var(--r3); flex: none; }
 .mi-tre { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, 1fr); gap: 14px; }
