@@ -32,7 +32,7 @@ export default function App() {
 }
 
 /** Icona del gioco in onda, nella barra e nella casa. */
-const ICONE: Record<string, string> = { squizz: 'punto', classifica: 'coppa', anni: 'tv', icone: 'spada', rota: 'ruota', asta: 'martello', missioni: 'busta' }
+const ICONE: Record<string, string> = { squizz: 'punto', classifica: 'coppa', anni: 'tv', icone: 'spada', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta' }
 
 function Telefono() {
   const { serata, collegato } = useSerata()

@@ -97,6 +97,16 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   si pagano in `lire` (`missioni_paga()`, riferimenti `cambio:` e `missione:`) e raddoppiano ogni volta.
 - Le missioni con `vista_da_mirko` toccano solo a chi ha lo slug in `impostazioni.lettore_missioni` (se manca, `mirko`).
 
+## Fotten (`src/moduli/fotten/`)
+
+- Torneo col picchiaduro di Zan. Il gioco resta suo, in un altro repository privato: qui mai il suo codice, la sua grafica, il suo indirizzo o il documento coi messaggi.
+- L'app tiene persone, calendario, classifica e punti (`fotten_incontri`, `fotten_stato`). `private.fotten_calendario()` completa gli incontri che mancano a ognuno: rifarlo tiene i risultati.
+- `fotten_stato.fase`: `tabellone` (schermo dell'app, Spotify) o `gioco` (schermo e audio di Fotten). `useSuona()` lo dice a musica, avvisi e gacha. Si parte quando hanno risposto in due, o con "Via".
+- `Gioco.tsx` è il riquadro col gioco: sempre acceso mentre il modulo è in onda, sotto il tabellone. Parla solo a messaggi; `ponte.ts` tiene ciò che dice e mette i risultati in coda sul Mac prima di confermarli.
+- Senza indirizzo (`fotten_regia('indirizzo')`, scheda Fotten, Impostazioni) o se il gioco tace, il torneo va avanti coi risultati scritti dalla regia.
+- Il telefono fa da controller con la pagina del gioco dentro l'app, girata di lato. `profili.sigla` è il nome corto sulle barre.
+- Punti approvati da Mirko: 3 a vittoria, 1 a pareggio, solo nel torneo. Li rifà da capo `private.fotten_punti()`. Un gacha a chi vince, dalla regia.
+
 ## Gadget (`src/moduli/gadget/`)
 
 - Ogni vincita (Squizz, prezzi, missioni, Ruota, asta, podio) entra in coda: `palline.consegnata_il` vuota finché la regia non fa `gacha_regia('consegna', {ids})`.
@@ -135,7 +145,7 @@ Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Grup
 - Tasto premuto = `aria-pressed`, principale = `w98-principale`, rosso = `pericolo`. Ciò che toglie o azzera passa da `Conferma`.
 - `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia.
 - Tutto deve stare in 1280x720 senza scorrere, anche con striscia, spiegazioni e modalità test: comandi fermi, scorrono solo gli elenchi (`scorre` dentro `Gruppo` con `riempie`; `regia-colonna` impila più gruppi).
-- `Salute` si apre dal tasto accanto all'ora. La scheda `fotten` è un segnaposto finché il modulo non entra in `PANNELLI_REGIA`.
+- `Salute` si apre dal tasto accanto all'ora.
 - Missioni: comandi e contestazioni da decidere a sinistra, a destra chi fa cosa. Un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi; storico e prezzi hanno la loro pagina.
 - `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
@@ -152,7 +162,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `catena` = un anno di fila, `giochi` = il resto; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici

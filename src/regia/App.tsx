@@ -10,7 +10,7 @@ import { useMissioni } from '../moduli/missioni/motore'
 import type { Serata } from '../comune/tipi'
 import { PANNELLI_REGIA } from './registro'
 import { useComando } from './comando'
-import { Aiuto, Errore, Gruppo } from './Pezzi'
+import { Aiuto, Errore } from './Pezzi'
 import { Musica, useComandoMusica } from './Musica'
 import { Scaletta } from './Scaletta'
 import { Anno, Annuncio, ICONE_MODULI, InOnda, Mezzanotte } from './Serata'
@@ -96,7 +96,7 @@ function Regia() {
             <Errore testo={errore} />
             <div className={`regia-scheda scheda-${scheda}`} key={scheda}>
               {scheda === 'serata' && <><StrisciaInstalla className="largo" /><InOnda serata={serata} comanda={comanda} grandi apri={PANNELLI_REGIA[serata.modulo] && (() => setScheda(serata.modulo as Scheda))} /><Anno serata={serata} comanda={comanda} /><Scaletta serata={serata} catena={catena} /></>}
-              {Gioco ? <Gioco /> : scheda === 'fotten' && <Fotten />}
+              {Gioco && <Gioco />}
               {scheda === 'gacha' && <Gacha />}
               {scheda === 'punti' && <Punti />}
               {scheda === 'musica' && <Musica />}
@@ -113,11 +113,6 @@ function Regia() {
       </div>
     </Aiuto.Provider>
   )
-}
-
-/** Il posto del torneo: quando il modulo entra nel registro della regia, i suoi comandi prendono questa scheda. */
-function Fotten() {
-  return <Gruppo largo titolo="Torneo di Fotten"><p>I comandi del torneo arriveranno qui, appena Fotten sarà collegato all'app.</p></Gruppo>
 }
 
 /** Sempre a portata di dito: musica, cosa va in onda, ora e quanto manca. */

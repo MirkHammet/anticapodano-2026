@@ -10,6 +10,7 @@ import { Promemoria } from './Promemoria'
 import { inFinale } from '../comune/finale'
 import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
+import { useSuona } from '../moduli/fotten/motore'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { GachaUscito } from '../moduli/gadget/Uscita'
 import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
@@ -72,11 +73,14 @@ function Schermo() {
   const modulo = trovaModulo(serata?.modulo)
   const finale = serata ? inFinale(serata, ora) : false
   const occupata = useOccupata(modulo.id)
+  const suona = useSuona(modulo.id)
+  /** Il modulo in onda ha i suoi suoni: la musica tace e gli avvisi si fanno piccoli. */
+  const muta = modulo.musica === 'muta' || suona
   useSchermoSveglio()
   useConferma(serata ? (finale ? 'finale' : modulo.id) : null)
   const secondi = serata ? mancano(serata.mezzanotte, ora).totale_s : null
   useBip(finale ? secondi : null)
-  useSottofondo(serata ? !finale && modulo.musica === 'sottofondo' : null, serata?.anno ?? null)
+  useSottofondo(serata ? !finale && !muta : null, serata?.anno ?? null)
 
   const promemoria = usePromemoria(serata, ora)
   // Mai durante un gioco a tempo: per mezzo secondo la pagina si ferma.
@@ -89,9 +93,9 @@ function Schermo() {
   return (
     <div className="tv">
       <Contenuto />
-      <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
+      <MissioneSvelata ferma={muta || modulo.id === 'asta' || modulo.id === 'rota'} />
       <GachaUscito ferma={occupata} />
-      {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
+      {annuncio && <Annuncio testo={annuncio} piccolo={muta || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
       <Prossima nascosta={promemoria !== null || !!annuncio} />
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}

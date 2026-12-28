@@ -1,0 +1,49 @@
+@import '../../comune/caratteri/saira.css';
+
+/* TV: il gioco riempie lo schermo e resta acceso, il tabellone gli sta sopra. */
+.ft-tv { position: relative; flex: 1; min-height: 0; background: #000; }
+.ft-gioco { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.ft-sopra { position: absolute; inset: 0; display: flex; }
+.ft-lampeggia { animation: tt-spento 1s steps(1) infinite; }
+
+/* Telefono: i colori della copertina del gioco. */
+.ft { --giallo: #ffd426; --rosso: #e62e2d; --crema: #fff7e6; flex: 1; min-height: 0; overflow: hidden auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;
+  background: radial-gradient(120% 60% at 50% 0, #3a1048, #140822 60%, #0d0814); color: var(--crema); font: 500 20px/1.25 Saira, sans-serif; -webkit-font-smoothing: auto; }
+.ft :is(p, h2, h3) { margin: 0; }
+.ft :is(h2, h3) { font: 800 34px/1 Impact, Saira, sans-serif; text-transform: uppercase; }
+.ft .ft-titolo { color: var(--giallo); font-size: 40px; transform: skewX(-8deg); text-shadow: 3px 3px 0 var(--rosso); display: flex; align-items: baseline; gap: 12px; padding-left: 6px; }
+.ft-titolo small { font-size: 20px; color: var(--crema); text-shadow: none; }
+.w98 .ft button { width: 100%; min-height: 54px; padding: 8px 14px; border: 0; border-radius: 0; background: #3a2350; box-shadow: none; color: var(--crema); font: 800 23px/1.1 Impact, Saira, sans-serif; text-transform: uppercase; }
+.w98 .ft button.ft-si { background: var(--giallo); color: #140822; }
+.w98 .ft button:active { transform: translate(2px, 2px); }
+.ft-chiamata { display: grid; gap: 10px; padding: 14px; background: var(--rosso); color: #fff; }
+.ft-chiamata h3 { font-size: 46px; color: var(--giallo); text-shadow: 3px 3px 0 #140822; }
+.ft-contro b { font: 800 34px/1 Impact, Saira, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
+.ft-piccolo { font-size: 18px; }
+.ft-ora { display: grid; gap: 6px; padding: 12px; background: #ffffff14; border-left: 6px solid var(--giallo); }
+.ft-errore { background: var(--crema); color: #a00000; padding: 8px 12px; font-weight: 700; }
+.ft-classifica { width: 100%; border-collapse: collapse; }
+.ft-classifica th { font-weight: 500; font-size: 17px; text-align: right; color: #c9b8d8; }
+.ft-classifica td { padding: 5px 6px; text-align: right; border-top: 1px solid #ffffff24; }
+.ft-classifica td:first-child { width: 1.6em; color: var(--giallo); font-weight: 800; }
+.ft-classifica td:nth-child(2) { text-align: left; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ft-classifica .io td { background: var(--giallo); color: #140822; font-weight: 700; }
+.ft-miei { display: grid; gap: 6px; }
+.ft-miei h3 { font-size: 24px; color: var(--giallo); }
+.ft-miei li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 4px; border-top: 1px solid #ffffff24; }
+.ft-miei .vinto b { color: #7dff8a; }
+.ft-miei .perso b { color: #ff9a90; }
+.ft-sigla, .ft-sigla form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ft-sigla p { flex: 1; }
+.ft-sigla form { flex: 1; flex-wrap: nowrap; }
+.w98 .ft .ft-sigla button { width: auto; min-height: 46px; font-size: 19px; }
+.w98 .ft-sigla input { flex: 1; min-width: 0; min-height: 46px; font: 800 24px/1 Saira, sans-serif; text-transform: uppercase; }
+
+/* Controller: copre anche la barra. Col telefono dritto si gira di lato da solo. */
+.ft-pad { position: fixed; inset: 0; z-index: 20; background: #0d0814; overflow: hidden; }
+.ft-pad > div { position: absolute; top: 0; left: 0; width: 100vw; height: 100dvh; display: flex; flex-direction: column; box-sizing: border-box; padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+@media (orientation: portrait) { .ft-pad > div { width: 100dvh; height: 100vw; transform: translateX(100vw) rotate(90deg); transform-origin: 0 0; padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top); } }
+.ft-pad header { flex: none; display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 4px 0 14px; color: #ffd426; font: 700 19px/1 Saira, sans-serif; }
+.w98 .ft-pad button { min-height: 36px; height: 36px; padding: 0 22px; border: 0; background: #e62e2d; box-shadow: none; color: #fff; font: 700 19px/1 Saira, sans-serif; }
+.ft-pad iframe { flex: 1; min-height: 0; width: 100%; border: 0; }
+.ft-pad p { margin: auto; padding: 20px; color: #fff7e6; font: 500 22px/1.3 Saira, sans-serif; text-align: center; }
