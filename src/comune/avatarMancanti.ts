@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { VoltoNonTrovato, generaAvatar, type Ovale } from './avatar'
 import { chiama } from './diretta'
-import { immagine, useFacce } from './facce'
+import { immagine, useFacce, rileggiFacce } from './facce'
 
 // Solo per TV e regia: chi genera scarica circa 33 MB di modelli. Mai importare questo file dall'app dei telefoni.
 
@@ -15,7 +15,9 @@ export type EsitoAvatar = 'fatto' | 'senza volto' | 'errore'
 export async function faiAvatar(chi: string, faccia: string, ovale?: Ovale): Promise<EsitoAvatar> {
   try {
     const avatar = await generaAvatar(await immagine(faccia), { ovale, sfondo: colore(chi) })
-    return (await chiama('faccia_salva', { chi, avatar })) ? 'errore' : 'fatto'
+    const errore = await chiama('faccia_salva', { chi, avatar })
+    rileggiFacce()
+    return errore ? 'errore' : 'fatto'
   } catch (e) {
     return e instanceof VoltoNonTrovato ? 'senza volto' : 'errore'
   }

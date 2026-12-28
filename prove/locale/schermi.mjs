@@ -83,7 +83,7 @@ await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { 
 esito('senza TV il gioco va avanti lo stesso', true)
 
 // Pausa cambiando modulo e ripresa.
-await manda(regia, 'Classifica')
+await manda(regia, 'Classifica'); await regia.locator('.scheda-serata').waitFor({ timeout: 8000 }); await scheda(regia, 'Squizz')
 await tel[0].locator('.classifica').waitFor({ timeout: 10000 })
 await tasto(regia, /Riprendi il 1994|Continua/).click({ timeout: 25000 })
 await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^6$/ }).waitFor({ timeout: 45000 })))

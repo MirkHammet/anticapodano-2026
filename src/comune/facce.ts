@@ -10,7 +10,10 @@ const scaricate = new Map<string, Faccia>()
 const chiLHa = creaFonte(['profili'], async () => {
   const { data } = await supabase.from('profili').select('id, faccia_il').not('faccia_il', 'is', null)
   return data as { id: string; faccia_il: string }[] | null
-}, { ogniMs: 20_000 })
+}, { ogniMs: 12_000 })
+
+/** Dopo aver salvato una foto o un avatar da qui. */
+export const rileggiFacce = () => chiLHa.ricarica()
 
 /** Facce e avatar di tutti, o solo di chi serve. Null finché non si sa chi ce l'ha. */
 export function useFacce(chi?: string): Record<string, Faccia> | null {
@@ -61,5 +64,7 @@ export async function salvaFaccia(chi: string, file: Blob): Promise<string | nul
   } finally {
     URL.revokeObjectURL(url)
   }
-  return chiama('faccia_salva', { chi, foto: faccia })
+  const errore = await chiama('faccia_salva', { chi, foto: faccia })
+  rileggiFacce()
+  return errore
 }
