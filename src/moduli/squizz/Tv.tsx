@@ -1,14 +1,16 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useClassifica } from '../../comune/serata'
 import { adesso } from '../../comune/orologio'
 import { Avviso, Blocchi, Finestra, Icona, Spunta } from '../../comune/win98/Win98'
 import { Schermo98 } from '../../tv/Schermo98'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { Fondo, T, entro } from '../../comune/televideo/Teletext'
+import { useFacce } from '../../comune/facce'
+import { Ordine, Testa, inOrdine } from './Ordine'
 import { Contanti } from './Contanti'
-import { migliaia, nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz, type Round } from './motore'
+import { nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
-import { Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, secondiPrecisi, testoRound, titoloRound } from './Pezzi'
+import { Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
 
 const MENU = ['Gioco', 'Visualizza', '?']
@@ -20,6 +22,10 @@ export default function Tv() {
   const immagine = useImmagine(round)
   useAnnunciaEstratti()
   const { manca } = useEstratto(round, fase)
+  const facce = useFacce()
+  const aEsito = fase === 'esito'
+  const anno = useClassificaAnno(round?.anno ?? null, aEsito, aEsito ? round : null)
+  const totali = useMemo(() => anno ? new Map(anno.map((r) => [r.p, r.punti])) : undefined, [anno])
   const nome = (id: string) => persone?.find((p) => p.profilo_id === id)?.nome ?? '...'
 
   if (stato && fase === 'fine') return <Fine anno={stato.anno!} persone={persone ?? []} nome={nome} />
@@ -35,15 +41,16 @@ export default function Tv() {
   if (fase === 'annullata') return messaggio('no', 'Domanda annullata', 'Non vale per nessuno.')
 
   const esito = fase === 'esito'
-  const esiti = round.esiti ?? []
-  const bravi = esiti.filter((e) => e.ok).sort((a, b) => a.ms - b.ms)
+  const bravi = (round.esiti ?? []).filter((e) => e.ok)
+  const righe = esito ? inOrdine(round, persone ?? []) : []
   const quante = inSerie(round, stato)
   const prossima = stato.prossimo_il && stato.attivo ? Math.max(0, Math.ceil((Date.parse(stato.prossimo_il) - adesso()) / 1000)) : null
   const mancano = persone?.filter((p) => !round.risposto.includes(p.profilo_id)).map((p) => p.nome) ?? []
-  const piede = esito ? (prossima !== null ? 'La prossima parte da sola' : 'Per ora ci fermiamo qui')
+  const presa = bravi.length === 0 ? 'Non l\'ha azzeccata nessuno' : bravi.length === 1 ? 'L\'ha presa solo una persona' : `L'hanno presa in ${bravi.length}`
+  const piede = esito ? (prossima !== null ? `La prossima tra ${prossima} s` : 'Per ora ci fermiamo qui')
     : manca ? 'Estratto non trovato: la regia può annullare la domanda'
       : fase === 'pronti' ? 'Leggete bene, si risponde tra un attimo'
-        : fase === 'conti' ? 'Tempo scaduto' : mancano.length ? `Mancano: ${mancano.join(', ')}` : 'Hanno risposto tutti'
+        : fase === 'conti' ? (mancano.length ? 'Tempo scaduto' : 'Hanno risposto tutti') : mancano.length ? `Mancano: ${mancano.join(', ')}` : 'Hanno risposto tutti'
   const brano = ['brano', 'cartone', 'videogioco'].includes(round.tipo)
   const cruscotto = <Cruscotto risposte={esito ? bravi.length : round.risposto.length} secondi={esito ? prossima : fase === 'pronti' ? stato.tempo_s : secondi} fase={fase} bene={bravi.length > 0} alto={66}
     didascalie={esito ? ['l\'hanno presa', prossima === null ? '' : 'prossima domanda'] : ['hanno risposto', 'secondi rimasti']} />
@@ -51,20 +58,23 @@ export default function Tv() {
 
   return (
     <Schermo98 attivita={{ icona: iconaRound(round), nome: titoloRound(round) }}>
-      <Finestra className="sq-tv" icona={iconaRound(round)} menu={MENU} stato={[piede, ...((round.anno_vero ?? 0) > 1 ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) || round.tipo === 'videogioco' ? ['Senza punti'] : [])]}
+      <Finestra className={esito ? 'sq-tv sq-finita' : 'sq-tv'} icona={iconaRound(round)} menu={MENU} stato={[piede, ...(esito && round.tipo !== 'prezzo' ? [presa] : []), ...((round.anno_vero ?? 0) > 1 ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) || round.tipo === 'videogioco' ? ['Senza punti'] : [])]}
         titolo={`${titoloRound(round)} - ${nomePosizione(round.posizione, round.anno)}${quante ? ` di ${quante}` : ''}`}>
         {brano && !esito ? (
           <div className="sq-musica"><Lettore round={round} /><div>{cruscotto}<p className="sq-domanda">{round.testo}</p><p>Si sente solo dalla TV. Rispondi dal telefono.</p></div></div>
-        ) : cruscotto}
+        ) : !esito && cruscotto}
         {round.tipo === 'prezzo' ? (
           <div className="sq-prezzare">
-            <div className="w98-incavo sq-oggetto-riquadro">{immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <span className="sq-oggetto sq-mistero" aria-hidden>?</span>}</div>
             {esito ? (
-              <div>
+              <div className="sq-prezzato">
+                <div className="w98-incavo sq-oggetto-riquadro">{immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <span className="sq-oggetto sq-mistero" aria-hidden>?</span>}</div>
                 <p className="sq-domanda">{round.testo}</p>
                 <p className="sq-costava">Costava <span className="w98-incavo">{soluzione(round)}</span></p>
-                <Contanti valore={Number(round.soluzione)} anno={round.anno_vero ?? round.anno} />
+                <Contanti valore={Number(round.soluzione)} anno={round.anno_vero ?? round.anno} largo={420} />
               </div>
+            ) : <div className="w98-incavo sq-oggetto-riquadro">{immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <span className="sq-oggetto sq-mistero" aria-hidden>?</span>}</div>}
+            {esito ? (
+              <div className="w98-incavo sq-tabella"><Ordine round={round} righe={righe} facce={facce} totali={totali} /></div>
             ) : (
               <div>
                 <p className="sq-blu">Quanto costava?</p>
@@ -75,7 +85,6 @@ export default function Tv() {
             )}
           </div>
         ) : (!brano || esito) && <p className="sq-domanda">{testoRound(round)}</p>}
-        {round.tipo === 'prezzo' && esito && <Vicini round={round} nome={nome} />}
         {!esito && tempo}
         {round.opzioni && (
           <ol className="sq-opzioni">
@@ -83,45 +92,20 @@ export default function Tv() {
               const giusta = esito && round.giusta === i + 1
               return (
                 <li key={i} className={esito ? (giusta ? 'giusta' : 'spenta') : ''}>
-                  <Icona nome={giusta ? 'ok' : `lettera_${LETTERE[i]}`} lato={giusta ? 64 : 60} /><span>{testo}</span>
-                  {esito && <b className="sq-quanti">{esiti.filter((e) => e.scelta === i + 1).length || ''}</b>}
+                  <Icona nome={giusta ? 'ok' : `lettera_${LETTERE[i]}`} lato={esito ? 40 : 60} /><span>{testo}</span>
+                  {esito && <div className="sq-scelti">{righe.filter((r) => r.esito?.scelta === i + 1).map((r, n) => <Testa key={r.profilo_id} faccia={facce?.[r.profilo_id]} nome={r.nome} ritardo={0.3 + n * 0.25} />)}</div>}
                 </li>
               )
             })}
           </ol>
         )}
         {esito && round.tipo !== 'prezzo' && (
-          <div className="w98-incavo sq-esito">
-            {bravi.length ? (
-              <>
-                <div>
-                  <b>{bravi.length === 1 ? 'L\'ha presa solo' : `L'hanno presa in ${bravi.length}`}</b>
-                  <p>{bravi.map((e) => `${nome(e.p)}${!senzaPunti(round.anno) && e.punti > 0 ? ` +${e.punti}` : ''}`).join(', ')}</p>
-                </div>
-                <div className="destra"><p>Il più veloce</p><b>{nome(bravi[0].p)}, {secondiPrecisi(bravi[0].ms)}</b></div>
-              </>
-            ) : <div><b>Non l'ha azzeccata nessuno</b><p>Zero risposte giuste su {esiti.length}.</p></div>}
+          <div className="w98-incavo sq-tabella sq-due">
+            {[righe.slice(0, 5), righe.slice(5)].map((meta, i) => meta.length > 0 && <Ordine key={i} round={round} righe={meta} facce={facce} totali={totali} />)}
           </div>
         )}
       </Finestra>
     </Schermo98>
-  )
-}
-
-/** Chi ha scritto cosa, dal più vicino al più lontano: cinque per colonna. */
-function Vicini({ round, nome }: { round: Round; nome: (id: string) => string }) {
-  const giusto = Number(round.soluzione)
-  const scritti = (round.esiti ?? []).filter((e) => e.valore !== null).sort((a, b) => Math.abs(a.valore! - giusto) - Math.abs(b.valore! - giusto) || a.ms - b.ms)
-  if (!scritti.length) return <p className="sq-vicini">Non ha scritto niente nessuno.</p>
-  const punti = !senzaPunti(round.anno)
-  return (
-    <div className="sq-vicini">
-      {[scritti.slice(0, 5), scritti.slice(5)].map((colonna, c) => colonna.length > 0 && (
-        <div className="w98-elenco" key={c}><table><tbody>
-          {colonna.map((e, i) => <tr key={e.p} className={c + i === 0 ? 'io' : ''}><td>{c * 5 + i + 1}. {nome(e.p)}</td><td className="destra">{migliaia(e.valore!)}</td>{punti && <td className="destra sq-punti">{e.punti ? `+${e.punti}` : ''}</td>}</tr>)}
-        </tbody></table></div>
-      ))}
-    </div>
   )
 }
 

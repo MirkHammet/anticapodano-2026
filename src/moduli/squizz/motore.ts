@@ -193,14 +193,15 @@ export function useRisposta(round: Round | null) {
 export type RigaAnno = { p: string; punti: number; giuste: number }
 
 /** Classifica del solo anno, a fine anno. Si rilegge ogni tanto: la regia può annullare una domanda vecchia. */
-export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnno[] | null {
-  const [round, setRound] = useState<{ esiti: Esito[] | null }[] | null>(null)
+/** `ora` è la domanda appena chiusa: conta subito, senza aspettare la prossima lettura. */
+export function useClassificaAnno(anno: number | null, attiva: boolean, ora?: { id: number; esiti: Esito[] | null } | null): RigaAnno[] | null {
+  const [round, setRound] = useState<{ id: number; esiti: Esito[] | null }[] | null>(null)
   useEffect(() => {
     if (!attiva || anno === null) return setRound(null)
     let vivo = true
     let attesa: number | undefined
     const leggi = async () => {
-      const { data } = await supabase.from('squizz_round').select('esiti').eq('anno', anno).eq('stato', 'chiuso')
+      const { data } = await supabase.from('squizz_round').select('id, esiti').eq('anno', anno).eq('stato', 'chiuso')
       if (!vivo) return
       if (data) setRound(data)
       attesa = window.setTimeout(leggi, data ? 10_000 : 2_000)
@@ -211,12 +212,12 @@ export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnn
   return useMemo(() => {
     if (!round) return null
     const somma = new Map<string, RigaAnno>()
-    for (const e of round.flatMap((r) => r.esiti ?? [])) {
+    for (const e of [...round.filter((r) => r.id !== ora?.id), ...(ora ? [ora] : [])].flatMap((r) => r.esiti ?? [])) {
       const riga = somma.get(e.p) ?? { p: e.p, punti: 0, giuste: 0 }
       somma.set(e.p, { p: e.p, punti: riga.punti + e.punti, giuste: riga.giuste + (e.ok ? 1 : 0) })
     }
     return [...somma.values()].sort((a, b) => b.punti - a.punti || b.giuste - a.giuste)
-  }, [round])
+  }, [round, ora])
 }
 
 /** I migliori dell'anno per categoria di domande, con i punti che valgono in classifica generale. */
