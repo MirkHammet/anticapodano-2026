@@ -3,6 +3,7 @@
 # Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi|prova]   (dopo npm run build)
 # schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). prova = modalità test, anni in TV e icone (circa 90 s).
 # avatar = dalla foto all'avatar fatto dalla TV: serve anche VOLTO=/percorso/foto.jpg.
+# DIRETTA=si imita anche Realtime: con e senza devono passare entrambe. In fondo a ogni prova ci sono le richieste al minuto.
 # Senza argomento, tutti insieme tranne avatar.
 # Non tocca il database vero. PostgREST: https://github.com/PostgREST/postgrest/releases
 set -euo pipefail
@@ -23,6 +24,7 @@ echo 'ok   motore dello Squizz'
 q "$DB" -f prove/locale/giochi.sql >/dev/null
 echo 'ok   motori di Ruota, asta e missioni'
 q "$DB" -f prove/locale/finto-materiale.sql
+if [ -n "${DIRETTA:-}" ]; then q "$DB" -f prove/locale/finta-diretta.sql; fi
 export SEGRETO="$(head -c 32 /dev/urandom | base64)"
 node_modules/.bin/vite preview --port 4173 --strictPort >/dev/null 2>&1 &
 FERMA="$!"

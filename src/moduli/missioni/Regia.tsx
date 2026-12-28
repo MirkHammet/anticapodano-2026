@@ -1,15 +1,14 @@
 import { useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { chiama, useDiretta } from '../../comune/diretta'
+import { chiama, useDiretta, useFonte } from '../../comune/diretta'
 import { oraItaliana, useAdesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { useSessione } from '../../comune/sessione'
 import { Conferma } from '../../regia/Conferma'
 import { Attendi, Errore, Gruppo, Luce } from '../../regia/Pezzi'
 import { lire } from '../squizz/motore'
-import { TABELLE, comeAndata, useMissioni } from './motore'
+import { comeAndata, elenco, useMissioni, type Segreta } from './motore'
 
-type Segreta = { id: number; profilo_id: string; stato: string; creata_il: string; testimone_id: string | null; accuse_in_attesa: { id: number; da: string }[] }
 type Decisione = { id: number; testo: string; annullata: boolean; creata_il: string }
 
 const prezzi = (attuale: number) => [...new Set([0, 5_000, 10_000, 20_000, 30_000, 50_000, attuale])].sort((a, b) => a - b).map((x) => <option key={x} value={x}>{x ? lire(x) : 'gratis'}</option>)
@@ -22,22 +21,19 @@ export default function Regia() {
   const ora = useAdesso(5_000)
   const [errore, setErrore] = useState<string | null>(null)
   const [scelto, setScelto] = useState<string | null>(null)
-  const [dietro, ricaricaDietro] = useDiretta(TABELLE, async () => {
-    const [e, d] = await Promise.all([
-      supabase.rpc('missioni_elenco'),
-      supabase.from('missioni_decisioni').select('id, testo, annullata, creata_il').order('id', { ascending: false }).limit(12),
-    ])
-    return e.data && d.data ? { segrete: e.data as Segreta[], decisioni: d.data as Decisione[] } : null
-  }, 4_000)
-  if (!g || !dietro) return <Attendi />
+  const [segrete, ricaricaSegrete] = useFonte(elenco)
+  const [decisioni, ricaricaDecisioni] = useDiretta(['missioni', 'missioni_accuse', 'missioni_contestazioni'], async () =>
+    (await supabase.from('missioni_decisioni').select('id, testo, annullata, creata_il').order('id', { ascending: false }).limit(12)).data as Decisione[] | null, 10_000, { fisso: true })
+  if (!g || !segrete || !decisioni) return <Attendi />
   const { stato } = g
   const comanda = async (azione: string, valori: Record<string, unknown> = {}) => {
     setErrore(await chiama('missioni_regia', { azione, valori }))
     g.ricarica()
-    ricaricaDietro()
+    ricaricaSegrete()
+    ricaricaDecisioni()
   }
   const daQuanto = (d: string) => { const m = Math.max(0, Math.round((ora - Date.parse(d)) / 60_000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min` }
-  const segreteDi = (chi: string) => dietro.segrete.filter((m) => m.profilo_id === chi && m.stato !== 'cambiata' && m.stato !== 'fallita')
+  const segreteDi = (chi: string) => segrete.filter((m) => m.profilo_id === chi && m.stato !== 'cambiata' && m.stato !== 'fallita')
   const svelateDi = (chi: string) => g.missioni.filter((m) => m.profilo_id === chi && m.svelata_il).reverse()
   const comeSta = (m: Segreta) => `${m.stato === 'da_confermare' ? `aspetta ${nome(m.testimone_id)}` : 'in corso'}, da ${daQuanto(m.creata_il)}${m.accuse_in_attesa.map((a) => `, ${nome(a.da)} prova a sgamare`).join('')}`
   const aperte = g.contestazioni.filter((c) => c.stato === 'aperta' || c.stato === 'al_voto')
@@ -132,8 +128,8 @@ export default function Regia() {
       </Gruppo>
       <Gruppo titolo="Ultime decisioni" spiega="Annullare rimette tutto com'era, punti compresi. Gli acquisti in lire si rimborsano dalla scheda di ognuno.">
         <ul className="regia-lista">
-          {dietro.decisioni.map((d) => <li key={d.id}><span className="cresce">{oraItaliana(Date.parse(d.creata_il))} {d.testo}{d.annullata && ' (annullata)'}</span>{!d.annullata && <button onClick={() => comanda('annulla', { decisione: d.id })}>Annulla</button>}</li>)}
-          {!dietro.decisioni.length && <li>Ancora nessuna.</li>}
+          {decisioni.map((d) => <li key={d.id}><span className="cresce">{oraItaliana(Date.parse(d.creata_il))} {d.testo}{d.annullata && ' (annullata)'}</span>{!d.annullata && <button onClick={() => comanda('annulla', { decisione: d.id })}>Annulla</button>}</li>)}
+          {!decisioni.length && <li>Ancora nessuna.</li>}
         </ul>
       </Gruppo>
       <Gruppo titolo="Prezzi e azzeramento" spiega="Il primo cambio è gratis. Ogni acquisto dopo il primo costa il doppio.">

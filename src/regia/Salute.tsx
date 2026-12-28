@@ -14,7 +14,7 @@ export function useSalute() {
   const ora = useAdesso(2_000)
   const { serata } = useSerata()
   const { persone } = usePersone()
-  const [dati] = useDiretta(['tv_stato', 'musica_tv'], async () => {
+  const [dati] = useDiretta([], async () => {
     const inizio = performance.now()
     const [tv, musica, presenze, squizz] = await Promise.all([
       supabase.from('tv_stato').select('modulo, visto_il').eq('id', 1).maybeSingle(),
@@ -24,7 +24,7 @@ export function useSalute() {
     ])
     if (!tv.data || !musica.data || !presenze.data || !squizz.data) return null
     return { tv: tv.data, musica: musica.data, presenze: presenze.data as Presenza[], brani: squizz.data.brani_pronti as boolean, rete_ms: Math.round(performance.now() - inizio), letto: adesso() }
-  }, 8_000)
+  }, 10_000, { fisso: true })
   if (!dati || !serata) return null
   const da = (d: string | null | undefined) => (d ? Math.max(0, Math.round((ora - Date.parse(d)) / 1000)) : null)
   const tvDa = da(dati.tv.visto_il)

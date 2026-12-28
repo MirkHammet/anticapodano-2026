@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { chiama, useDiretta } from '../../comune/diretta'
+import { chiama, creaFonte, useFonte } from '../../comune/diretta'
 import { adesso, useAdesso } from '../../comune/orologio'
 
 export type Pagina = { ordine: number; tipo: string; data: string | null; titolo: string; testo: string; immagine: string | null }
@@ -26,10 +26,12 @@ export function useConta(stato: StatoAnni) {
   return s
 }
 
+const presentazione = creaFonte(['anni_stato'], async () => (await supabase.from('anni_stato').select('*').eq('id', 1).maybeSingle()).data as StatoAnni | null)
+
 /** @param guida solo la TV: a tempo scaduto passa alla pagina dopo. */
 export function useAnni(guida = false) {
   const ora = useAdesso(500)
-  const [stato, ricarica] = useDiretta(['anni_stato'], async () => (await supabase.from('anni_stato').select('*').eq('id', 1).maybeSingle()).data as StatoAnni | null)
+  const [stato, ricarica] = useFonte(presentazione)
   const [pagine, setPagine] = useState<{ anno: number; righe: Pagina[] } | null>(null)
   const anno = stato?.anno ?? null
   // Le immagini pesano: si scaricano una volta per anno, e si riprova finché non arrivano.

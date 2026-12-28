@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { chiama, useDiretta } from '../../comune/diretta'
+import { chiama, creaFonte, useFonte } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 
 // Tutta la logica dello scontro lato client. Gli schermi (Ospite, Tv, Regia) disegnano soltanto.
@@ -32,16 +32,18 @@ export type Disegni = { id: number; fermo: string | null; colpo: string | null; 
 
 export const comandaIcone = (azione: string, valori: Record<string, unknown> = {}) => chiama('icone_regia', { azione, valori })
 
+const ring = creaFonte(['icone_stato', 'icone_scontri'], async () => {
+  const [s, c] = await Promise.all([
+    supabase.from('icone_stato').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('icone_scontri').select('*').neq('stato', 'annullato').order('id', { ascending: false }).limit(2),
+  ])
+  return s.data && c.data ? { stato: s.data as StatoIcone, scontri: c.data as Scontro[] } : null
+}, { ogniMs: 3_000 })
+
 /** @param ritardoSpinta come nello Squizz: dopo quanti ms dalla scadenza questo schermo chiede al server di andare avanti. null = mai. */
 export function useIcone(ritardoSpinta: number | null) {
   const ora = useAdesso(200)
-  const [dati, ricarica] = useDiretta(['icone_stato', 'icone_scontri'], async () => {
-    const [s, c] = await Promise.all([
-      supabase.from('icone_stato').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('icone_scontri').select('*').neq('stato', 'annullato').order('id', { ascending: false }).limit(2),
-    ])
-    return s.data && c.data ? { stato: s.data as StatoIcone, scontri: c.data as Scontro[] } : null
-  }, 3_000)
+  const [dati, ricarica] = useFonte(ring)
   const stato = dati?.stato ?? null
   const scontro = dati?.scontri[0] ?? null
   const scade = scontro ? Date.parse(scontro.scade_il) : 0

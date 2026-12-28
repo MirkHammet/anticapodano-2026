@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { useDiretta } from '../../comune/diretta'
+import { creaFonte, useFonte } from '../../comune/diretta'
+import { portafogli } from '../../comune/portafogli'
 import { useAdesso } from '../../comune/orologio'
-import type { Gadget } from '../gadget/motore'
+import { catalogo, type Gadget } from '../gadget/motore'
 
 // Logica dell'asta lato client. Il tempo riguarda solo il prossimo rilancio: ogni offerta lo fa ripartire.
 
@@ -15,23 +16,25 @@ export type Lotto = {
   scade_il: string
 }
 export type StatoAsta = { prima_s: number; rilancio_s: number; base: number; passo: number; preset: number[]; un_lotto_a_testa: boolean }
-export type Portafoglio = { profilo_id: string; nome: string; lire: number; ha_vinto: boolean }
 
 const TOLLERANZA_MS = 800
 const nomePezzo = (gadget: Gadget[], l: Lotto) => `${gadget.find((g) => g.id === l.gadget_id)?.nome ?? 'Un gadget'}${l.oro ? ', FOIL' : ''}`
 
+const asta = creaFonte(['asta_stato', 'asta_lotti'], async () => {
+  const [s, l] = await Promise.all([
+    supabase.from('asta_stato').select('*').eq('id', 1).maybeSingle(),
+    supabase.from('asta_lotti').select('*').neq('stato', 'annullato').order('id', { ascending: false }),
+  ])
+  return s.data && l.data ? { stato: s.data as StatoAsta, lotti: l.data as Lotto[] } : null
+}, { ogniMs: 2_500 })
+const ricarica = () => { asta.ricarica(); portafogli.ricarica() }
+
 /** @param ritardoSpinta ms dopo la scadenza in cui questo schermo chiede al server di chiudere: 0 la TV, di più i telefoni, null mai. */
 export function useAsta(ritardoSpinta: number | null) {
-  const [dati, ricarica] = useDiretta(['asta_stato', 'asta_lotti', 'gadget', 'lire', 'punti'], async () => {
-    const [s, l, g, p] = await Promise.all([
-      supabase.from('asta_stato').select('*').eq('id', 1).maybeSingle(),
-      supabase.from('asta_lotti').select('*').neq('stato', 'annullato').order('id', { ascending: false }),
-      supabase.from('gadget').select('*').order('id'),
-      supabase.from('portafogli').select('*').order('lire', { ascending: false }).order('nome'),
-    ])
-    if (!s.data || !l.data || !g.data || !p.data) return null
-    return { stato: s.data as StatoAsta, lotti: l.data as Lotto[], gadget: g.data as Gadget[], portafogli: p.data as Portafoglio[] }
-  }, 2_500)
+  const [aperta] = useFonte(asta)
+  const [gadget] = useFonte(catalogo)
+  const [tasche] = useFonte(portafogli)
+  const dati = aperta && gadget && tasche ? { ...aperta, gadget, portafogli: tasche } : null
   const ora = useAdesso(100)
   const ultimaSpinta = useRef(0)
   const lotto = dati?.lotti[0] ?? null
@@ -40,7 +43,7 @@ export function useAsta(ritardoSpinta: number | null) {
     if (ritardoSpinta === null || ora < scade + TOLLERANZA_MS + ritardoSpinta || Date.now() - ultimaSpinta.current < 1_000) return
     ultimaSpinta.current = Date.now()
     supabase.rpc('asta_avanza').then(ricarica, () => undefined)
-  }, [ora, scade, ritardoSpinta, ricarica])
+  }, [ora, scade, ritardoSpinta])
   if (!dati) return null
   const resta = lotto?.stato === 'aperto' ? Math.max(0, scade - ora) / 1000 : 0
   return {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
+import { direttaViva, suCambio, suDiretta } from '../../comune/collegamento'
 import { useDiretta } from '../../comune/diretta'
 import { useAdesso } from '../../comune/orologio'
 
@@ -49,6 +50,8 @@ export type Stato = {
 export type Fase = 'fermo' | 'pronti' | 'rispondi' | 'conti' | 'esito' | 'annullata' | 'pausa' | 'fine'
 
 const OGNI_MS = 3_000
+/** Con la diretta viva una lettura di controllo ogni tanto basta. */
+const CALMA_MS = 15_000
 /** Il server accetta risposte fino a 1,2 secondi dopo la scadenza. */
 const TOLLERANZA_MS = 1_200
 
@@ -61,6 +64,7 @@ export function useSquizz(ritardoSpinta: number | null) {
   const [round, setRound] = useState<Round | null>(null)
   const ora = useAdesso(200)
   const notizie = useRef(0)
+  const letto = useRef(0)
   const ultimaSpinta = useRef(0)
 
   const carica = useCallback(async () => {
@@ -70,6 +74,7 @@ export function useSquizz(ritardoSpinta: number | null) {
       supabase.from('squizz_stato').select('*').eq('id', 1).abortSignal(fermati).maybeSingle(),
       supabase.from('squizz_round').select('*').order('id', { ascending: false }).limit(1).abortSignal(fermati).maybeSingle(),
     ])
+    if (!s.error && !r.error) letto.current = Date.now()
     // Se nel frattempo è arrivato un messaggio in diretta, questa lettura è già vecchia.
     if (prima !== notizie.current) return
     if (s.data) setStato(s.data as Stato)
@@ -80,27 +85,28 @@ export function useSquizz(ritardoSpinta: number | null) {
     const leggi = () => { carica().catch(() => undefined) }
     const torna = () => { if (document.visibilityState === 'visible') leggi() }
     leggi()
-    const canale = supabase
-      .channel('squizz')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'squizz_round' }, (p) => {
+    const via = [
+      suCambio((c) => {
+        if (c.table === 'squizz_stato' && c.eventType === 'UPDATE') {
+          notizie.current++
+          setStato(c.new as Stato)
+        }
+        if (c.table !== 'squizz_round') return
         notizie.current++
-        if (p.eventType === 'DELETE') return leggi()
-        const nuovo = p.new as Round
+        if (c.eventType === 'DELETE') return leggi()
+        const nuovo = c.new as Round
         setRound((v) => (v && v.id > nuovo.id ? v : nuovo))
-      })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'squizz_stato' }, (p) => {
-        notizie.current++
-        setStato(p.new as Stato)
-      })
-      .subscribe()
-    const t = window.setInterval(leggi, OGNI_MS)
+      }),
+      suDiretta(leggi),
+    ]
+    const t = window.setInterval(() => { if (!direttaViva() || Date.now() - letto.current > CALMA_MS) leggi() }, OGNI_MS)
     document.addEventListener('visibilitychange', torna)
     window.addEventListener('online', torna)
     return () => {
       clearInterval(t)
       document.removeEventListener('visibilitychange', torna)
       window.removeEventListener('online', torna)
-      supabase.removeChannel(canale)
+      via.forEach((f) => f())
     }
   }, [carica])
 
@@ -197,7 +203,7 @@ export function useClassificaAnno(anno: number | null, attiva: boolean): RigaAnn
       const { data } = await supabase.from('squizz_round').select('esiti').eq('anno', anno).eq('stato', 'chiuso')
       if (!vivo) return
       if (data) setRound(data)
-      attesa = window.setTimeout(leggi, data ? 5_000 : 2_000)
+      attesa = window.setTimeout(leggi, data ? 10_000 : 2_000)
     }
     leggi()
     return () => { vivo = false; clearTimeout(attesa) }
@@ -219,7 +225,7 @@ export function useMigliori(anno: number | null, attiva: boolean): { p: string; 
     if (!attiva || anno === null) return []
     const { data } = await supabase.from('punti').select('profilo_id, motivo, punti').eq('gioco', 'squizz').like('riferimento', `categoria:${anno}:%`).order('riferimento')
     return data?.map((r) => ({ p: r.profilo_id as string, categoria: `Migliore in ${r.motivo.split('migliore in ')[1]}`, punti: r.punti as number })) ?? null
-  }, 5_000)
+  }, 5_000, { chiave: `${anno}${attiva}`, raccogliMs: 400 })
   return attiva && righe ? righe : []
 }
 

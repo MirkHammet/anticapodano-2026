@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from '../comune/supabase'
-import { useMusica } from '../comune/musica'
+import { useComandiMusica } from '../comune/musica'
 import { ascolto, ferma, metteVolume, salta, spotifyCollegato, spotifyPronto, suona } from './spotify'
 
 const OGNI_MS = 4_000
+/** Se non cambia niente, la regia sa che la TV c'è ogni tanto e non a ogni giro. */
+const VIVO_MS = 10_000
 
 /**
  * Sottofondo comandato dalla serata: suona o tace secondo il modulo in onda, con la playlist dell'anno in corso.
@@ -11,7 +13,7 @@ const OGNI_MS = 4_000
  * fino al prossimo cambio di modulo, di anno o di comando dalla regia.
  */
 export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) {
-  const musica = useMusica()
+  const musica = useComandiMusica()
   const deve = vuoleMusica === null || !musica ? null : {
     suona: vuoleMusica && musica.stato.modo === 'auto',
     playlist: musica.playlist[anno ?? 0] ?? musica.playlist[0] ?? null,
@@ -32,6 +34,8 @@ export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) 
     let playlist: string | null = null
     let volume: number | null = null
     let salti: number | null = null
+    let detto = ''
+    let dettoIl = 0
 
     const giro = async () => {
       const v = voluto.current
@@ -61,7 +65,11 @@ export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) 
       } finally {
         inCorso = false
       }
-      await supabase.from('musica_tv').update({ ...ora, problema, visto_il: new Date().toISOString() }).eq('id', 1)
+      const dire = JSON.stringify([ora, problema])
+      if (dire !== detto || Date.now() - dettoIl > VIVO_MS) {
+        const { error } = await supabase.from('musica_tv').update({ ...ora, problema, visto_il: new Date().toISOString() }).eq('id', 1)
+        if (!error) { detto = dire; dettoIl = Date.now() }
+      }
       if (ancora) { ancora = false; giro() }
     }
     passo.current = giro

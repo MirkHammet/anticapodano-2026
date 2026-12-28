@@ -111,6 +111,8 @@ await scheda(regia, 'Gacha')
 await foto(regia, 'regia-gadget')
 
 // ---------- Asta
+// Un'apertura interrotta dall'asta ricomincerebbe dopo: prima si lascia finire.
+await tv.locator('.ga-striscia').waitFor({ state: 'detached', timeout: 40000 })
 await scheda(regia, 'Asta')
 await tasto(regia, 'Apri il primo lotto').click()
 await tasto(tel[1], '10.000').first().click({ timeout: 10000 })

@@ -28,7 +28,7 @@ export default function Regia() {
       supabase.rpc('squizz_scorte'),
     ])
     return r.data && s.data ? { fatte: r.data as { anno: number; posizione: number; stato: string }[], scorte: s.data as Scorta[] } : null
-  }, 5_000)
+  }, 5_000, { raccogliMs: 700 })
   // Si parte dall'anno in gioco o da quello della serata; poi comanda chi tocca.
   const proposto = stato?.attivo ? stato.anno : serata?.anno ?? stato?.anno ?? null
   const anno = scelto ?? proposto
