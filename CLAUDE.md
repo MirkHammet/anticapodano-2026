@@ -80,6 +80,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 - In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto. `useDiretta()` tiene aggiornati i dati.
 - Ruota: decide tutto `private.rota_lancia()`, spicchi in `rota_spicchi`, tutti con la stessa probabilità. Gli schermi svelano l'esito solo dopo `fermo_il`.
+  Un giro dura 14 secondi, gli ultimi 8 in frenata lenta (`CODA_MS` in `Ruota.tsx`; se cambia, cambia anche il valore predefinito di `rota_giri.fermo_il`). Ogni giro parte solo tirando la leva.
   Si gira finché esce un gadget o si lascia (`rota_lascia()`), massimo `rota_stato.max_premi` premi a testa. Quando una serie di gadget finisce,
   `private.rota_aggiorna()` toglie il suo spicchio e un `gruppo` degli altri, così la distribuzione resta uguale. Un gadget dà una pallina della sua `serie`.
 - Penitenze in archivio (`rota_penitenze`): per rimetterle basta aggiungere spicchi di tipo `penitenza`.
@@ -94,7 +95,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 ## Gadget (`src/moduli/gadget/`)
 
 - Ogni vincita (Squizz, prezzi, missioni, Ruota, asta, podio) entra in coda: `palline.consegnata_il` vuota finché la regia non fa `gacha_regia('consegna', {ids})`.
-  Regola di Mirko: conferma sempre lui, e regia e TV lo avvisano. Nascono consegnati solo i regali a mano. `useGadget()` separa `coda` e `palline`.
+  Regola di Mirko: conferma sempre lui, e lo avvisa solo la regia: in TV niente avvisi fissi. Nascono consegnati solo i regali a mano. `useGadget()` separa `coda` e `palline`.
 - Come un distributore a palline: `gadget` ha le copie per modello (`copie`, `copie_oro`), `palline` una riga per ogni vincita. Regola di Mirko:
   l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
 - Il pezzo si pesca all'apertura (`pallina_apri()`) da `private.urna`, una riga per copia rimasta. Ogni pallina chiusa prenota un pezzo.
@@ -127,8 +128,10 @@ Stile Windows 98 (scelto da Mirko; quello da RPG PS1 si riproverà come alternat
 Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Gruppo` (`Pezzi.tsx`), barra in basso con musica, menu "In onda" e ora.
 - Ogni `Gruppo` ha `spiega`, la riga che dice a cosa serve: si accende e spegne col "?" nel titolo. Mirko le vuole ovunque.
 - Tasto premuto = `aria-pressed`, principale = `w98-principale`, rosso = `pericolo`. Ciò che toglie o azzera passa da `Conferma`.
-- `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia. In TV `src/tv/GachaInCoda.tsx`, mai sopra una domanda, un lotto o un voto.
-- Missioni: un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi.
+- `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia.
+- Tutto deve stare in 1280x720 senza scorrere, anche con striscia, spiegazioni e modalità test: comandi fermi, scorrono solo gli elenchi (`scorre` dentro `Gruppo` con `riempie`; `regia-colonna` impila più gruppi).
+- `Salute` si apre dal tasto accanto all'ora. La scheda `fotten` è un segnaposto finché il modulo non entra in `PANNELLI_REGIA`.
+- Missioni: comandi e contestazioni da decidere a sinistra, a destra chi fa cosa. Un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi; storico e prezzi hanno la loro pagina.
 - `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
 ## Aggiungere un modulo

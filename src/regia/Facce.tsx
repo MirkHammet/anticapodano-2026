@@ -26,10 +26,10 @@ export function Facce() {
   }
   const scelto = persone.find((p) => p.id === aMano)
   return (
-    <Gruppo largo titolo={senza ? `Facce: ne mancano ${senza}` : 'Facce: ci sono tutte'} className="regia-facce" spiega="Ognuno mette la sua dal telefono, ma puoi caricarla tu. A mano serve quando il volto non si riconosce.">
+    <Gruppo titolo={senza ? `Facce: ne mancano ${senza}` : 'Facce: ci sono tutte'} className="regia-facce riempie" spiega="Ognuno mette la sua dal telefono, ma puoi caricarla tu. A mano serve quando il volto non si riconosce.">
       <Errore testo={avviso} />
       {scelto && facce[scelto.id] && <OvaleAMano key={scelto.id} nome={scelto.nome} foto={facce[scelto.id].faccia} fai={(o) => fai(scelto, o)} chiudi={() => { setAMano(null); setAvviso(null) }} />}
-      <ul className="regia-lista">
+      <ul className="regia-lista scorre">
         {persone.map((p) => {
           const f = facce[p.id]
           return (

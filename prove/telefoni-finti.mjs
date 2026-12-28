@@ -36,7 +36,7 @@ async function apri(pagina, codice, nome, viewport, lenta) {
   await p.getByRole('button', { name: 'Entra' }).click()
   return p
 }
-const scheda = (nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
+const scheda = (nome) => regia.locator('.regia-schede, .regia-barra').getByRole('button', { name: nome }).first().click()
 const manda = async (modulo) => { await regia.getByRole('button', { name: /^In onda/ }).click(); await regia.getByRole('menuitem', { name: modulo }).click() }
 const foto = (p, n) => FOTO && p.screenshot({ path: `${FOTO}/${n}.png` })
 
@@ -100,7 +100,7 @@ t = Date.now()
 await telefoni[0].getByRole('button', { name: 'Tira la leva' }).click()
 await tv.getByText(`Gira Prova ${giro} 0`).waitFor({ timeout: 8000 })
 esito('Ruota: dalla leva alla TV', true, `${Date.now() - t} ms`)
-await tv.getByText(`Gira Prova ${giro} 0`).waitFor({ state: 'detached', timeout: 15000 })
+await tv.getByText(`Gira Prova ${giro} 0`).waitFor({ state: 'detached', timeout: 20000 })
 await foto(tv, 'tv-rota'); await foto(regia, 'regia-rota')
 await regia.getByRole('button', { name: 'Annulla il giro' }).click()
 await regia.getByRole('button', { name: 'Sì', exact: true }).click()

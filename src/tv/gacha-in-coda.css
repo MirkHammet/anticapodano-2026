@@ -1,9 +1,0 @@
-.ps1.coda-tv { background: none; pointer-events: none; }
-.coda-gacha { position: absolute; right: 14px; bottom: 12px; display: flex; align-items: center; animation: coda-entra 0.5s steps(6); }
-.coda-gacha .ga-palla { flex: none; width: 76px; margin-right: -22px; z-index: 1; }
-.coda-gacha .ps1-riquadro { min-width: 0; max-width: 470px; padding: 4px 16px 6px 30px; font-size: 22px; line-height: 1.1; }
-.coda-gacha .cromo { display: block; font-size: 28px; line-height: 1.1; overflow: hidden; white-space: nowrap; }
-.coda-gacha.grande .ga-palla { width: 170px; margin-right: -24px; }
-.coda-gacha.grande .ps1-riquadro { padding: 14px 24px 16px 42px; font-size: 30px; }
-.coda-gacha.grande .cromo { font-size: 54px; }
-@keyframes coda-entra { from { transform: translateX(700px); } }
