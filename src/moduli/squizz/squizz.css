@@ -34,7 +34,7 @@
 .sq-prezzare > div:last-child { flex: 1; min-width: 0; display: grid; gap: 14px; }
 .sq-prezzare .sq-domanda { padding: 0; }
 .sq-tv .sq-oggetto { width: 344px; height: 344px; font-size: 264px; }
-.sq-tv:has(.sq-costava) .sq-oggetto { width: 184px; height: 184px; }
+.sq-tv:has(.sq-costava) .sq-oggetto { width: 184px; height: 184px; font-size: 132px; }
 .sq-tv:has(.sq-costava) .sq-domanda { font-size: 33px; font-weight: 400; flex: none; line-height: 1.1; text-wrap: wrap; }
 .sq-prezzare:has(.sq-costava) > div:last-child { gap: 8px; }
 .sq-contanti { height: 82px; display: flex; align-items: center; gap: 12px; }

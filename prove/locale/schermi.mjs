@@ -103,6 +103,7 @@ esito('45 miliardi si leggono', await campo(tel[0]).inputValue() === '45.000.000
 await foto(tel[0], 'telefono-prezzo')
 await campo(tel[1]).fill('2500'); await tasto(tel[1], 'mila').click()
 await campo(tel[2]).fill('123456'); esito('troppi zeri non si possono mettere', await tasto(tel[2], 'miliardi').isDisabled())
+const tv2 = await apri('tv.html', 0, { width: 1920, height: 1080 })
 await tasto(tel[0], 'Conferma').click({ timeout: 5000 })
 await tel[0].getByText('Risposta registrata: 45.000.000.000 lire').waitFor({ timeout: 5000 })
 await tel[1].getByText('Risposta registrata: 2.500.000 lire').waitFor({ timeout: 15000 })
@@ -110,6 +111,11 @@ esito('chi non conferma non perde il prezzo scritto', true)
 await tel[0].getByText('+10 punti').waitFor({ timeout: 15000 })
 esito('il più vicino prende il massimo', true)
 await foto(tel[0], 'telefono-prezzo-esito')
+// La TV si riaccende a esito già uscito.
+await tasto(tv2, 'Accendi la TV').click()
+await tv2.locator('.sq-contanti img').first().waitFor({ timeout: 5000 }); await tv2.waitForTimeout(1500)
+esito('il prezzo si paga in lire vere', await tv2.locator('.sq-contanti img').evaluateAll((i) => i.length > 0 && i.every((x) => x.naturalWidth > 0)))
+await foto(tv2, 'tv-prezzo-esito')
 
 // Altri brani: servono gli estratti, quindi si finge che la TV li abbia.
 await tasto(regia, 'Ferma dopo questa').click()

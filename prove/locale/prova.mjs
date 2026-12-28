@@ -69,6 +69,13 @@ await tel[0].getByText('In carica').waitFor({ timeout: 45000 })
 esito('dopo le sfidanti arriva la campionessa, senza toccare niente', true)
 await foto(tel[0], 'icone-campionessa')
 
+// ---------- annuncio, sopra il conto alla rovescia
+await tasto(regia, /^Conto alla rovescia$/).click(); await scheda(regia, 'Serata')
+await tasto(regia, 'A TAVOLA!').click()
+await tv.locator('.tv-annuncio', { hasText: 'Si riparte da qui.' }).waitFor({ timeout: 10000 }); await tv.waitForTimeout(600)
+await foto(tv, 'tv-annuncio')
+esito('annuncio di cena, poi si riparte', true)
+
 // ---------- missioni finte, poi si torna alla festa
 await rpc('missioni_regia', { azione: 'imposta', valori: { attive: true } })
 await rpc('missioni_azione', { azione: 'avanza' })
