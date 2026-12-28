@@ -89,7 +89,10 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 ## Facce e avatar
 
 - Tabella `facce` (foto e avatar in data URI), scritta solo da `faccia_salva()`: ognuno la sua, la regia quella di tutti. `useFacce()` le legge,
-  `profili.faccia_il` avvisa dei cambi. `generaAvatar()` in `src/comune/avatar.ts` gira nel browser, così un avatar si fa anche a festa iniziata.
+  `profili.faccia_il` avvisa dei cambi. Il telefono manda solo la foto, intera.
+- `src/comune/avatar/`: dalla foto all'avatar 3D, tutto nel browser (three e MediaPipe, modelli in `public/avatar/`, Apache 2.0, circa 33 MB). Si usa solo
+  tramite `src/comune/avatarMancanti.ts`, da TV e regia: mai importarlo dall'app dei telefoni. La TV fa da sola quelli che mancano, durante attesa, classifica e missioni.
+  Se il volto non si riconosce, in regia (Salute) si mette l'ovale a mano.
 
 ## Regia (`src/regia/`)
 
@@ -109,7 +112,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `giochi` = il resto).
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `giochi` = il resto; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici

@@ -13,6 +13,7 @@ import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
 import { useSottofondo } from './musica'
 import { usePromemoria } from './promemoria'
+import { useAvatarMancanti } from '../comune/avatarMancanti'
 
 // Una volta sola per apertura: il codice di Spotify non si può usare due volte.
 const ritornoSpotify = completaCollegamento()
@@ -63,6 +64,8 @@ function Schermo() {
   useSottofondo(serata ? !finale && modulo.musica === 'sottofondo' : null, serata?.anno ?? null)
 
   const promemoria = usePromemoria(serata, ora)
+  // Mai durante un gioco a tempo: per mezzo secondo la pagina si ferma.
+  useAvatarMancanti(!!serata && !finale && ['attesa', 'classifica', 'missioni'].includes(modulo.id))
 
   if (!serata || secondi === null) return <Attesa />
   if (finale) return <Finale serata={serata} ora={ora} />

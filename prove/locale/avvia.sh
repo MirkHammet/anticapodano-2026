@@ -2,7 +2,8 @@
 # Prova di tutti i giochi in locale, con materiale finto: motori SQL, poi TV, regia e telefoni veri nel browser.
 # Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi|prova]   (dopo npm run build)
 # schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). prova = modalità test, anni in TV e icone (circa 90 s).
-# Senza argomento, tutti insieme.
+# avatar = dalla foto all'avatar fatto dalla TV: serve anche VOLTO=/percorso/foto.jpg.
+# Senza argomento, tutti insieme tranne avatar.
 # Non tocca il database vero. PostgREST: https://github.com/PostgREST/postgrest/releases
 set -euo pipefail
 cd "$(dirname "$0")/../.."
