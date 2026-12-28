@@ -11,7 +11,7 @@ export function SchermoPs1({ fondale, className = '', sopra, children }: { fonda
       <div className={`ps1 ps1-tv ${className}`}>
         {fondale && <img className="fondale" src={fondale} alt="" />}
         {children}
-        {serata?.prova && <p className="in-prova">MODALITÀ TEST</p>}
+        {serata?.prova && (!sopra || fondale) && <p className="in-prova">MODALITÀ TEST</p>}
       </div>
     </Palco>
   )

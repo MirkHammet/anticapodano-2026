@@ -75,18 +75,18 @@
 
 /* TV: tutto schermo durante l'attesa, altrimenti una striscia in basso */
 .ps1-tv.ga-tv.piccolo { background: none; }
-.piccolo > .in-prova { display: none; }
+.ga-tv.piccolo > .in-prova { display: none; }
 .ga-mostra { position: relative; overflow: hidden; }
 .ga-mostra img, .ga-mostra canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: ga-esce 0.6s steps(8); }
 .ga-mostra canvas { animation: none; }
-.piccolo .ga-striscia { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 170px; animation: entra 0.4s steps(6); }
-.piccolo .ps1-riquadro { position: absolute; inset: 20px 0 0; padding: 14px 24px 14px 210px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 24px; white-space: nowrap; font-size: 36px; background: linear-gradient(#2c3ea4, #0b1040); }
-.piccolo .ga-mostra { position: absolute; z-index: 1; left: 16px; top: 0; width: 170px; height: 160px; }
-.piccolo .ga-mostra i { display: none; }
-.piccolo .ps1-riquadro > p:first-child { flex: 0 0 100%; }
-.piccolo .ps1-riquadro > p:only-child { font-size: 50px; }
-.piccolo .cromo { font-size: 54px; line-height: 1; } .piccolo .ga-foil { font-size: 46px; }
-.piccolo .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }
+.ga-tv.piccolo .ga-striscia { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 170px; animation: entra 0.4s steps(6); }
+.ga-tv.piccolo .ps1-riquadro { position: absolute; inset: 20px 0 0; padding: 14px 24px 14px 210px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 24px; white-space: nowrap; font-size: 36px; background: linear-gradient(#2c3ea4, #0b1040); }
+.ga-tv.piccolo .ga-mostra { position: absolute; z-index: 1; left: 16px; top: 0; width: 170px; height: 160px; }
+.ga-tv.piccolo .ga-mostra i { display: none; }
+.ga-tv.piccolo .ps1-riquadro > p:first-child { flex: 0 0 100%; }
+.ga-tv.piccolo .ps1-riquadro > p:only-child { font-size: 50px; }
+.ga-tv.piccolo .cromo { font-size: 54px; line-height: 1; } .ga-tv.piccolo .ga-foil { font-size: 46px; }
+.ga-tv.piccolo .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }
 .ga-tv:not(.piccolo) .ga-striscia { position: absolute; inset: 0; }
 .ga-macchina { position: absolute; left: 60px; top: 40px; height: 632px; border: 4px solid #ffe08a; box-shadow: 0 0 0 4px #5a3c08; }
 .ga-tv:not(.piccolo) .ga-mostra { position: absolute; left: 640px; top: 24px; width: 440px; height: 440px; overflow: visible; }

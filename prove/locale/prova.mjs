@@ -72,6 +72,13 @@ await tasto(regia, 'A TAVOLA!').click()
 await tv.locator('.tv-annuncio', { hasText: 'Si riparte da qui.' }).waitFor({ timeout: 10000 }); await tv.waitForTimeout(600)
 await foto(tv, 'tv-annuncio')
 esito('annuncio di cena, poi si riparte', true)
+// Durante un gioco l'annuncio è una riga in basso: non deve coprire lo schermo.
+await manda(regia, 'Bucio de culo')
+const riga = tv.locator('.tv-annuncio.piccolo .ps1-riquadro')
+await riga.waitFor({ timeout: 10000 }); await tv.waitForTimeout(600)
+esito('annuncio piccolo durante un gioco', (await riga.boundingBox()).height < (await tv.evaluate(() => innerHeight)) / 5)
+await foto(tv, 'tv-annuncio-piccolo')
+esito('una sola scritta di test in TV', await tv.locator('.in-prova:visible').count() === 1)
 
 // ---------- missioni finte, poi si torna alla festa
 await rpc('missioni_regia', { azione: 'imposta', valori: { attive: true } })
