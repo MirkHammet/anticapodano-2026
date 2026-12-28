@@ -49,7 +49,7 @@
 .anni-videogioco .ps1-riquadro > div { display: flex; justify-content: space-between; align-items: baseline; gap: 30px; }
 .anni-videogioco .cromo { font-size: 62px; }
 .anni-videogioco .ps1-riquadro > div > p { color: #c8d0ff; flex: none; font-size: 34px; }
-.anni-videogioco .ps1-riquadro > p { font-size: 40px; line-height: 1.16; margin-top: 8px; }
+.anni-videogioco .ps1-riquadro > p { font-size: 40px; text-wrap: balance; line-height: 1.16; margin-top: 8px; }
 .ps1-tv > .anni-numero { position: absolute; right: 34px; top: 22px; font-size: 44px; }
 
 /* Telefono */

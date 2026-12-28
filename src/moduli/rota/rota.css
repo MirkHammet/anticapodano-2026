@@ -1,12 +1,41 @@
-/* Aspetto provvisorio della Ruota, in attesa dei wireframe. */
-.rota-tv { display: grid; grid-template-columns: auto 1fr; gap: 4vw; align-items: center; height: 100%; }
-.rota-tv .rota-ruota { height: 78vh; width: auto; }
-.rota-dice { display: grid; gap: 3vh; }
-.rota-dice :is(h2, p) { margin: 0; font-weight: 400; }
-.rota-nome { font-size: 1.5em; line-height: 1; }
-.rota-telefono { display: grid; gap: 18px; font-size: 1.5rem; line-height: 1.15; }
-.rota-telefono p { margin: 0; }
-.rota-esito { display: grid; gap: 10px; }
-.rota-leva { display: grid; justify-items: center; gap: 12px; }
-.rota-binario { width: 72px; background: #222; border: 2px solid #666; }
-.rota-pomello { width: 68px; height: 68px; border-radius: 50%; background: var(--rosso); touch-action: none; cursor: grab; }
+/* La ruota riempie l'altezza del suo contenitore; la freccia sporge a destra. */
+.rota-ruota { position: relative; aspect-ratio: 1.16; transform-origin: 100% 50%; transition: transform 1.6s cubic-bezier(0.4, 0, 0.2, 1); }
+.rota-ruota.vicina { transform: scale(1.9); }
+.rota-ruota canvas { position: absolute; left: 3.9%; top: 4.5%; width: 78.4%; height: 91%; border-radius: 50%; will-change: transform; }
+.rota-cerchio { position: absolute; left: 0; top: 0; width: 86.2%; height: 100%; }
+.rota-lampada { fill: #a05810; animation: rota-luce 0.6s steps(1) infinite; }
+@keyframes rota-luce { 0% { fill: #fff6c0; } 33% { fill: #a05810; } }
+.rota-freccia { position: absolute; right: 0; top: 45%; width: 17.5%; height: 10%; transform-origin: 80% 50%; }
+
+.rota-tabellone { --lato: 1em; background: #7a4a08; border: 3px solid #160820; box-shadow: inset 0 0 0 3px #ffd23c; padding: 7px; display: grid; gap: 3px; box-sizing: border-box; color: #101030; }
+.rota-tabellone > div { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 3px; }
+.rota-tabellone span { display: grid; place-items: center; background: #0c6a50; box-shadow: inset 0 2px 0 #189870; font: 700 1em/1 Saira, sans-serif; height: 1.28em; text-shadow: none; animation: rota-casella 0.35s backwards; }
+.rota-tabellone .piena { background: #fff; box-shadow: none; }
+@keyframes rota-casella { from { transform: scaleY(0); } }
+
+/* TV */
+.rota-tv > .rota-ruota { position: absolute; left: 16px; top: 40px; height: 632px; }
+.rota-lato { position: absolute; right: 26px; top: 26px; bottom: 26px; width: 510px; display: flex; flex-direction: column; gap: 20px; text-align: center; font-size: 38px; }
+.rota-lato .rota-tabellone { font-size: 54px; }
+.rota-lato .cromo { font-size: 58px; line-height: 1.1; }
+.rota-chi .cromo { display: block; font-size: 74px; }
+.rota-lato > img { margin: auto auto 0; height: 220px; min-height: 0; flex: 0 1 220px; object-fit: contain; border: 4px solid #ffe08a; box-shadow: 0 0 0 3px #000; background: #2a0b46; }
+.ps1-tv .rota-attesa { position: absolute; inset: 320px 0 auto; text-align: center; font-size: 44px; }
+
+/* Telefono */
+.ps1-telefono.rota-telefono { background: linear-gradient(#4a1a8c, #14042c); text-align: center; }
+.rota-telefono > * { flex-shrink: 0; }
+.rota-telefono > .rota-tabellone { align-self: center; width: 100%; max-width: 356px; font-size: 25px; }
+.rota-telefono > .rota-scena { flex: 1 1 0; min-height: 90px; display: grid; place-items: center; container-type: size; }
+.rota-scena .rota-tabellone { width: 100%; font-size: 46px; }
+.rota-scena .rota-ruota { width: min(100cqw, 116cqh); }
+.rota-scena > img { height: 100cqh; max-width: 100%; object-fit: contain; box-sizing: border-box; border: 3px solid #ffe08a; }
+.rota-pomello { width: min(100cqw, 93.8cqh); aspect-ratio: 366 / 390; box-sizing: border-box; background-size: 300% 300%; outline: 3px solid #ffe08a; outline-offset: -3px; touch-action: none; cursor: grab; position: relative; }
+.rota-pomello i { position: absolute; top: 40%; width: 34px; height: 44px; left: 7%; background: #ffd23c; clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%); animation: rota-giu 0.8s steps(4) infinite alternate; }
+.rota-pomello i:last-child { left: auto; right: 7%; }
+@keyframes rota-giu { to { transform: translateY(14px); } }
+.rota-telefono .cromo { font-size: 38px; }
+.rota-telefono .ps1-riquadro { padding: 12px 14px; font-size: 24px; }
+.rota-tasti { display: grid; gap: 8px; }
+.rota-errore { color: #ff9a88; font-size: 23px; }
+@media (max-height: 640px) { .rota-telefono .cromo { font-size: 31px; } .rota-telefono .ps1-riquadro { font-size: 22px; padding: 9px 12px; } .rota-telefono > .rota-tabellone { font-size: 21px; } }

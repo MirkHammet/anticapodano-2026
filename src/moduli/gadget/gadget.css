@@ -1,28 +1,89 @@
-/* Aspetto provvisorio dei gadget, in attesa dei wireframe. */
-.gadget { display: grid; gap: 14px; font-size: 1.45rem; line-height: 1.15; }
-.gadget p { margin: 0; }
-.gadget .fascia { margin: 0; }
-.gadget select { width: 100%; }
-.gadget .riga button { flex: 1; }
-.ga-chiuse, .ga-uscita { display: grid; gap: 10px; border: 3px solid var(--giallo); padding: 12px; }
-.ga-uscita { text-align: center; animation: entra 0.4s steps(6); }
-.ga-nome { font-size: 2.2rem; }
-.ga-scambia { display: grid; gap: 10px; }
-.ga-album { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.ga-album li { display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; border: 2px solid #333; color: #888; }
-.ga-album li span:last-child { flex: none; }
-.ga-album .ga-preso { color: #fff; border-color: #888; }
-.ga-album .ga-oro, .ga-uscita.ga-oro { color: var(--giallo); border-color: var(--giallo); }
-.ga-striscia { position: fixed; left: 4vw; right: 4vw; top: 11vh; background: #000; border: 0.6vh solid var(--ciano); padding: 1.6vh 2vw; animation: entra 0.4s steps(6); z-index: 1; }
-.ga-striscia.ga-oro { border-color: var(--giallo); }
-.ga-album img { width: 56px; height: 56px; object-fit: contain; margin: -4px 0; }
-.ga-album li:not(.ga-preso, .ga-oro) img { filter: brightness(0); opacity: 0.6; }
-.ga-album li span:nth-last-child(2) { flex: 1; align-self: center; }
-.ga-uscita img { width: 200px; height: 200px; object-fit: contain; justify-self: center; }
-.ga-striscia { display: flex; align-items: center; gap: 1.5vw; }
-.ga-striscia img { height: 12vh; }
-.ga-rifiuta small { display: block; font-size: 1rem; }
-.ga-foil { font-size: 2rem; }
-.ga-uscita.ga-oro, .ga-striscia.ga-oro { animation: foil 0.9s steps(4) infinite; }
-@keyframes foil { 0% { background: #000; } 50% { background: #7a5c00; } 75% { background: #b58900; } }
-@media (prefers-reduced-motion: reduce) { .ga-uscita.ga-oro, .ga-striscia.ga-oro { animation: none; background: #5a4400; } }
+.ga-palla { display: block; }
+
+/* Raggi che girano dietro al pezzo appena uscito */
+.ga-quadro i, .ga-mostra i { position: absolute; left: 50%; top: 50%; width: 220%; aspect-ratio: 1; translate: -50% -50%; background: repeating-conic-gradient(rgb(255 232 140 / 40%) 0 10deg, transparent 10deg 30deg); animation: ga-raggi 14s linear infinite; }
+@keyframes ga-raggi { to { rotate: 360deg; } }
+@keyframes ga-esce { 0% { transform: scale(0.2); filter: brightness(5); } 60% { transform: scale(1.12); filter: brightness(2); } 100% { transform: none; filter: none; } }
+
+/* Telefono: apertura */
+.ps1-telefono.ga-apre, .ps1-telefono.ga-uscita { background: linear-gradient(#4a1a8c, #14042c); align-items: center; justify-content: center; text-align: center; }
+.ga-apre .cromo { font-size: 36px; } .ga-apre .cromo:last-child { font-size: 50px; }
+.ga-apre .ga-palla { width: 90%; max-width: 320px; }
+.ps1-telefono.ga-uscita { font-size: 26px; justify-content: space-between; animation: ga-lampo 0.35s steps(3); }
+@keyframes ga-lampo { from { filter: brightness(6); } }
+.ps1-telefono.ga-uscita.ga-oro { background: linear-gradient(#a06010, #2c1402); }
+.ga-quadro { flex: 1 1 0; min-height: 120px; max-height: 330px; aspect-ratio: 1; max-width: 100%; box-sizing: border-box; position: relative; overflow: hidden; border: 7px solid #fff; outline: 5px solid #160820; background: #7a4ac8; margin: 6px 0; }
+.ga-quadro img { position: relative; width: 100%; height: 100%; object-fit: contain; animation: ga-esce 0.6s steps(8); }
+.ga-oro .ga-quadro { background: linear-gradient(135deg, #fff3b0, #ffc930 45%, #fff6c8 60%, #e8a010); }
+.ga-uscita h2 { font-size: 46px !important; line-height: 1 !important; }
+.ga-foil { font-size: 34px; animation: ga-batte 0.5s steps(3) infinite alternate; }
+@keyframes ga-batte { to { transform: scale(1.08); } }
+.ga-due { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ga-due .rosso { grid-column: 1 / -1; }
+
+/* Telefono: album di figurine */
+.ga-libro { --inchiostro: #28180c; flex: 1; min-height: 0; display: flex; flex-direction: column; background: #f7ecd0; color: var(--inchiostro); font: 700 24px/1.12 Saira, Arial, sans-serif; -webkit-font-smoothing: auto; }
+.ga-libro :where(h2, h3, p) { margin: 0; font: inherit; color: inherit; }
+.ga-libro > header { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 58px; box-sizing: border-box; padding: 6px 14px; background: linear-gradient(#f07a10, #d8480c); border-bottom: 4px solid var(--inchiostro); color: #fff3b0; font-size: 27px; }
+.ga-libro > header h2 { font-size: 37px; color: #fff; text-shadow: 3px 3px 0 var(--inchiostro); }
+.ga-pagina { flex: 1; min-height: 0; overflow: hidden auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+.ga-pagina > * { flex-shrink: 0; }
+.ga-libro button { appearance: none; margin: 0; width: auto; min-height: 0; box-sizing: border-box; cursor: pointer; font: inherit; color: var(--inchiostro); text-shadow: none; text-transform: none; }
+.ga-libro button:focus-visible { outline: 3px solid #1a56b8; outline-offset: 2px; }
+.ga-libro > header button, .ga-persone button, .ga-attesa button { min-height: 44px; padding: 2px 14px; border: 3px solid var(--inchiostro); border-radius: 8px; background: #fff3b0; box-shadow: none; }
+.ga-libro .ga-tasto { min-height: 52px; padding: 5px 14px; border: 3px solid var(--inchiostro); border-radius: 10px; background: #7a6a50; box-shadow: inset 0 4px 0 rgb(255 255 255 / 35%), inset 0 -5px 0 rgb(0 0 0 / 28%); color: #fff; font-size: 29px; line-height: 1; display: block; }
+.ga-libro .ga-tasto.rosso { background: #d01028; font-size: 33px; }
+.ga-libro button:disabled { opacity: 0.55; }
+.ga-tasto small { display: block; font-size: 18px; line-height: 1.1; }
+.ga-chiuse { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #fff3b0; border: 3px solid var(--inchiostro); border-radius: 8px; padding: 6px 6px 6px 10px; }
+.ga-chiuse small { display: block; font-size: 18px; color: #6a5030; }
+.ga-libro .ga-chiuse .ga-tasto { font-size: 24px; min-height: 48px; flex: none; }
+.ga-album { flex: 1 0 auto !important; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(84px, 1fr); gap: 8px; }
+.ga-libro .ga-figurina { position: relative; display: block; min-width: 0; overflow: hidden; padding: 0; border: 4px solid #fff; outline: 2px solid var(--inchiostro); outline-offset: 0; border-radius: 8px; box-shadow: none; }
+.ga-libro .ga-figurina.vuota { border: 3px dashed #b09868; outline: 0; background: rgb(120 90 40 / 10%); }
+.ga-libro .ga-figurina.foil { background: linear-gradient(135deg, #fff3b0, #ffc930 45%, #fff6c8 60%, #e8a010); }
+.ga-libro .ga-figurina.scelta { outline: 5px solid #c00820; }
+.ga-figurina img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: contain; }
+.vuota img { filter: brightness(0); opacity: 0.16; }
+.ga-figurina b { position: absolute; font-size: 18px; line-height: 1; padding: 2px 6px 3px; color: #fff; background: var(--inchiostro); }
+.ga-figurina .ga-num { left: 0; bottom: 0; }
+.ga-figurina .ga-manca { inset: 0; display: grid; place-items: center; font-size: 36px; color: #7a5c28; background: none; }
+.ga-figurina .ga-quanti { right: 0; top: 0; background: #c00820; font-size: 20px; }
+.ga-figurina .ga-segno { right: 0; bottom: 0; background: #1a56b8; font-size: 15px; } .ga-figurina .ga-segno.foil { background: #8a5408; }
+.ga-nota { text-align: center; font-size: 21px; color: #6a5030; } .ga-nota b { color: #c00820; }
+.ga-errore { background: #c00820; color: #fff !important; padding: 6px 10px; border-radius: 6px; }
+.ga-fila { display: grid; grid-auto-flow: column; grid-auto-columns: 96px; grid-template-rows: 96px; gap: 10px; overflow: auto hidden; padding: 6px; margin: 0 -6px; }
+.ga-persone { display: flex; flex-wrap: wrap; gap: 8px; } .ga-libro .ga-persone [aria-pressed='true'] { background: #c00820; color: #fff; }
+.ga-patto { text-align: center; margin-top: auto !important; }
+.ga-attesa { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: #fff; border: 3px solid var(--inchiostro); border-radius: 8px; padding: 6px 8px; font-size: 20px !important; }
+.ga-chi { display: flex; align-items: center; gap: 14px; font-size: 25px; } .ga-chi b { display: block; font-size: 38px; }
+.ga-chi img { width: 92px; height: 92px; object-fit: cover; border-radius: 8px; outline: 3px solid var(--inchiostro); background: #6fa6dd; }
+.ga-per { flex: 1 0 auto !important; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: center; }
+.ga-per > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; } .ga-per .ga-figurina { aspect-ratio: 1; max-height: 24vh; } .ga-per .ga-nota { text-align: left; }
+@media (max-height: 640px) {
+  .ga-libro > header { min-height: 50px; } .ga-libro > header h2 { font-size: 32px; } .ga-pagina { gap: 7px; padding: 8px 10px; }
+  .ga-fila { grid-auto-columns: 84px; grid-template-rows: 84px; padding: 5px 6px; } .ga-libro .ga-tasto.rosso { font-size: 29px; }
+  .ga-chi img { width: 64px; height: 64px; } .ga-chi b { font-size: 30px; } .ga-uscita h2 { font-size: 36px !important; }
+}
+
+/* TV: tutto schermo durante l'attesa, altrimenti una striscia in basso */
+.ps1-tv.ga-tv.piccolo { background: none; }
+.piccolo > .in-prova { display: none; }
+.ga-mostra { position: relative; overflow: hidden; }
+.ga-mostra img, .ga-mostra canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; animation: ga-esce 0.6s steps(8); }
+.ga-mostra canvas { animation: none; }
+.piccolo .ga-striscia { position: absolute; left: 14px; right: 14px; bottom: 10px; height: 170px; animation: entra 0.4s steps(6); }
+.piccolo .ps1-riquadro { position: absolute; inset: 20px 0 0; padding: 14px 24px 14px 210px; display: flex; flex-wrap: wrap; align-content: center; align-items: center; column-gap: 24px; white-space: nowrap; font-size: 36px; background: linear-gradient(#2c3ea4, #0b1040); }
+.piccolo .ga-mostra { position: absolute; z-index: 1; left: 16px; top: 0; width: 170px; height: 160px; }
+.piccolo .ga-mostra i { display: none; }
+.piccolo .ps1-riquadro > p:first-child { flex: 0 0 100%; }
+.piccolo .ps1-riquadro > p:only-child { font-size: 50px; }
+.piccolo .cromo { font-size: 54px; line-height: 1; } .piccolo .ga-foil { font-size: 46px; }
+.piccolo .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }
+.ga-tv:not(.piccolo) .ga-striscia { position: absolute; inset: 0; }
+.ga-macchina { position: absolute; left: 60px; top: 40px; height: 632px; border: 4px solid #ffe08a; box-shadow: 0 0 0 4px #5a3c08; }
+.ga-tv:not(.piccolo) .ga-mostra { position: absolute; left: 640px; top: 24px; width: 440px; height: 440px; overflow: visible; }
+.ga-tv:not(.piccolo) .ga-mostra i { width: 900px; }
+.ga-tv:not(.piccolo) .ps1-riquadro { position: absolute; left: 540px; right: 34px; bottom: 40px; font-size: 44px; }
+.ga-tv:not(.piccolo) .ps1-riquadro .cromo { font-size: 80px; line-height: 1; } .ga-tv:not(.piccolo) .ps1-riquadro .ga-foil { font-size: 62px; }
+.ga-tv:not(.piccolo) .ga-oro .ps1-riquadro { background: linear-gradient(#c88010, #4a2404); }

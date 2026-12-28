@@ -3,7 +3,6 @@ import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
-import { Televideo } from './Televideo'
 import { Annuncio } from './Annuncio'
 import { Finale } from './Finale'
 import { Promemoria } from './Promemoria'
@@ -12,7 +11,7 @@ import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { GachaUscito } from '../moduli/gadget/Uscita'
-import { PREPARATIVI_TV, SCHERMI_PROPRI, SCHERMI_TV } from './registro'
+import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
 import { useSottofondo } from './musica'
@@ -86,9 +85,9 @@ function Schermo() {
   const annuncio = serata.annuncio && serata.annuncio_scade_il && Date.parse(serata.annuncio_scade_il) > ora ? serata.annuncio : null
   return (
     <div className="tv">
-      {SCHERMI_PROPRI.has(modulo.id) ? <Contenuto /> : <Televideo pagina={modulo.pagina}><Contenuto /></Televideo>}
+      <Contenuto />
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
-      <GachaUscito ferma={modulo.musica === 'muta' || modulo.id === 'asta'} />
+      <GachaUscito ferma={modulo.musica === 'muta' || modulo.id === 'asta'} piena={modulo.id === 'attesa'} />
       {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}

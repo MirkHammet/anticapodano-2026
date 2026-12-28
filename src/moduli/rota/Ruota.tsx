@@ -1,34 +1,41 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { adesso } from '../../comune/orologio'
 import { bip } from '../../tv/audio'
-import { etichettaSpicchio, type Giro, type Serie, type Spicchio } from './motore'
+import { dipingi } from './disegna'
+import type { Giro, Serie, Spicchio } from './motore'
 
-const R = 500
-// Colori forti e alternati, da ruota della TV: verde e azzurro si vince, rosso e viola si perde.
-const colore = (s: Spicchio, serie: Serie[], libera: boolean) => s.tipo === 'gadget' ? (libera ? '#444' : serie.find((x) => x.id === s.serie)?.colore ?? '#e0b000')
-  : s.tipo === 'lire' ? (s.valore! > 0 ? '#0a7a2f' : '#b00020') : s.tipo === 'punti' ? (s.valore! > 0 ? '#0060b0' : '#5a1080') : '#444'
-/** Scritta nera sulle serie chiare, bianca sul resto. */
-const scritta = (c: string) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)); return r * 0.3 + g * 0.59 + b * 0.11 > 140 ? '#000' : '#fff' }
-
-const punto = (gradi: number, raggio: number) => {
-  const a = ((gradi - 90) * Math.PI) / 180
-  return `${R + raggio * Math.cos(a)},${R + raggio * Math.sin(a)}`
-}
 /** Non sempre al centro dello spicchio, ma uguale su ogni schermo per lo stesso giro. */
 const scarto = (id: number) => { const x = Math.sin(id * 12.9898) * 43758.5453; return (x - Math.floor(x)) * 0.7 - 0.35 }
+const LAMPADINE = Array.from({ length: 36 }, (_, i) => (i * Math.PI) / 18)
 
-/** La ruota si ferma esattamente a `fermo_il`: anche chi apre la pagina a metà giro la vede fermarsi con gli altri. */
-export function Ruota({ spicchi, serie, libera, giro }: { spicchi: Spicchio[]; serie: Serie[]; libera: boolean; giro: Giro | null }) {
+/**
+ * La ruota si ferma esattamente a `fermo_il`: anche chi apre la pagina a metà giro la vede fermarsi con gli altri.
+ * La freccia sta a destra, così lo spicchio che vince si legge dritto. `grande` = TV: suoni e zoom nel finale.
+ */
+export function Ruota({ spicchi, serie, libera, giro, grande }: { spicchi: Spicchio[]; serie: Serie[]; libera: boolean; giro: Giro | null; grande?: boolean }) {
   const ANGOLO = 360 / spicchi.length
-  const gruppo = useRef<SVGGElement>(null)
+  const disco = useRef<HTMLCanvasElement>(null)
+  const freccia = useRef<SVGSVGElement>(null)
   const angolo = useRef(0)
+  const [vicina, setVicina] = useState(false)
+  const lato = grande ? 1400 : 760
+  const chiave = `${spicchi.map((s) => s.id)}|${serie.map((s) => s.colore)}|${libera}`
+  useEffect(() => {
+    let vivo = true
+    const fai = () => { if (vivo && disco.current) dipingi(disco.current, spicchi, serie, libera) }
+    fai()
+    // Il primo disegno può arrivare prima del carattere.
+    document.fonts.load('800 90px Saira', '0£').then(fai, () => undefined)
+    return () => { vivo = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chiave, lato])
   useEffect(() => {
     if (!giro) return
     const metti = (gradi: number) => {
       angolo.current = gradi
-      gruppo.current?.setAttribute('transform', `rotate(${gradi} ${R} ${R})`)
+      if (disco.current) disco.current.style.transform = `rotate(${gradi}deg)`
     }
-    const arrivo0 = -((spicchi.findIndex((s) => s.id === giro.spicchio) + 0.5 + scarto(giro.id)) * ANGOLO)
+    const arrivo0 = 90 - (spicchi.findIndex((s) => s.id === giro.spicchio) + 0.5 + scarto(giro.id)) * ANGOLO
     const durata = Date.parse(giro.fermo_il) - 400 - adesso()
     if (durata < 500) return metti(arrivo0)
     const partenza = angolo.current
@@ -41,29 +48,28 @@ export function Ruota({ spicchi, serie, libera, giro }: { spicchi: Spicchio[]; s
       const t = Math.min(1, (ora - inizio) / durata)
       metti(partenza + (arrivo - partenza) * (1 - (1 - t) ** 4))
       const s = Math.floor(angolo.current / ANGOLO)
-      if (s !== spicchio) { spicchio = s; bip(1400, 0.03) }
+      if (s !== spicchio) {
+        spicchio = s
+        if (grande) bip(1400, 0.03)
+        freccia.current?.animate([{ transform: 'rotate(16deg)' }, { transform: 'none' }], 130)
+      }
+      if (t > 0.45) setVicina(true)
       if (t < 1) fotogramma = requestAnimationFrame(passo)
     }
     fotogramma = requestAnimationFrame(passo)
-    return () => cancelAnimationFrame(fotogramma)
+    const via = window.setTimeout(() => setVicina(false), durata + 2_600)
+    return () => { cancelAnimationFrame(fotogramma); clearTimeout(via); setVicina(false) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [giro?.id])
 
   return (
-    <svg className="rota-ruota" viewBox={`-10 -50 ${2 * R + 20} ${2 * R + 60}`} role="img" aria-label="Ruota del Bucio de culo">
-      <g ref={gruppo}>
-        {spicchi.map((s, i) => (
-          <g key={s.id}>
-            <path d={`M${R},${R} L${punto(i * ANGOLO, R)} A${R},${R} 0 0 1 ${punto((i + 1) * ANGOLO, R)} Z`}
-              fill={colore(s, serie, libera)} stroke="#000" strokeWidth="5" />
-            <text transform={`rotate(${(i + 0.5) * ANGOLO - 90} ${R} ${R}) translate(${R * 1.93} ${R})`} textAnchor="end" dominantBaseline="central" fill={scritta(colore(s, serie, libera))} fontSize="44">
-              {etichettaSpicchio(s, serie, libera)}
-            </text>
-          </g>
-        ))}
-      </g>
-      <circle cx={R} cy={R} r="70" fill="#000" stroke="#fff" strokeWidth="6" />
-      <path d={`M${R - 40},-45 L${R + 40},-45 L${R},45 Z`} fill="#fff" stroke="#000" strokeWidth="6" />
-    </svg>
+    <div className={`rota-ruota ${grande && vicina ? 'vicina' : ''}`} role="img" aria-label="Ruota del Bucio de culo">
+      <canvas ref={disco} width={lato} height={lato} />
+      <svg className="rota-cerchio" viewBox="-100 -100 200 200" aria-hidden>
+        <circle r="95" fill="none" stroke="#6a3c08" strokeWidth="10" /><circle r="95" fill="none" stroke="#d89828" strokeWidth="8" /><circle r="96.5" fill="none" stroke="#ffd870" strokeWidth="2" />
+        {LAMPADINE.map((a, i) => <circle key={a} className="rota-lampada" style={{ animationDelay: `${(i % 3) * -0.2}s` }} cx={95 * Math.cos(a)} cy={95 * Math.sin(a)} r="2.6" />)}
+      </svg>
+      <svg ref={freccia} className="rota-freccia" viewBox="0 0 100 50" aria-hidden><path d="M2 25 74 6v38z" fill="#fff" stroke="#140818" strokeWidth="3" /><path d="M2 25 74 25v19z" fill="#b8b8d0" /><circle cx="80" cy="25" r="14" fill="#ffd23c" stroke="#140818" strokeWidth="3" /></svg>
+    </div>
   )
 }

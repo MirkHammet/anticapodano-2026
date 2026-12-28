@@ -1,27 +1,37 @@
 import { useState } from 'react'
 import { chiama } from '../../comune/diretta'
+import { useFacce } from '../../comune/facce'
 import { usePersone } from '../../comune/persone'
+import { Cromo } from '../../comune/ps1/Ps1'
+import { Figurina } from './Figurina'
+import { Palla } from './Palla'
 import { album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
 import './gadget.css'
 
 const ATTESA_MS = 2_500
+type Vista = 'uscita' | 'album' | 'scambia'
 
 export default function Ospite() {
   const m = useMieiGadget()
   const { nome } = usePersone()
+  const facce = useFacce()
   const immagini = useImmagini()
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
   const [aperta, setAperta] = useState<number | null>(null)
   const [svelata, setSvelata] = useState(false)
-  const [mia, setMia] = useState('')
-  const [sua, setSua] = useState('')
-  if (!m) return <p className="ciano">Attendere, prego...</p>
+  const [vista, setVista] = useState<Vista>('album')
+  const [rimandati, setRimandati] = useState<number[]>([])
+  // Modello e versione voluti, chi ce l'ha, e la mia pallina da dare.
+  const [voglio, setVoglio] = useState<string | null>(null)
+  const [da, setDa] = useState<string | null>(null)
+  const [mia, setMia] = useState<number | null>(null)
+  if (!m) return <section className="ps1 ps1-telefono ga-apre"><p>Attendere, prego...</p></section>
   // Finché il gacha si sta aprendo, niente in pagina deve tradire cosa c'è dentro: né il nome, né l'album, né che è foil.
-  const siApre = aperta !== null && !svelata
-  const g = siApre ? { ...m.g, palline: m.g.palline.filter((p) => p.id !== aperta) } : m.g
-  const chiuse = siApre ? m.chiuse.filter((p) => p.id !== aperta) : m.chiuse
-  const aperte = siApre ? m.aperte.filter((p) => p.id !== aperta) : m.aperte
+  if (aperta !== null && !svelata) {
+    return <section className="ps1 ps1-telefono ga-apre" role="status"><Cromo k="s" come="h2">La macchina dei gacha</Cromo><Palla trema /><Cromo>Si apre...</Cromo></section>
+  }
+  const { g, chiuse, aperte, io } = m
   const manda = async (funzione: string, valori: Record<string, unknown>) => {
     setInvio(true)
     const e = await chiama(funzione, valori)
@@ -31,82 +41,121 @@ export default function Ospite() {
     return !e
   }
   const scambio = (azione: string, valori: Record<string, unknown>) => manda('scambio', { azione, valori })
-  const uscita = aperte.find((p) => p.id === aperta)
-  const caselle = album(g, m.io)
+  const apri = async () => {
+    setSvelata(false)
+    setAperta(chiuse[0].id)
+    if (await manda('pallina_apri', { pallina: chiuse[0].id })) window.setTimeout(() => { setSvelata(true); setVista('uscita') }, ATTESA_MS)
+    else setAperta(null)
+  }
+  const modello = (p?: Pallina) => g.gadget.find((x) => x.id === p?.gadget_id)
+  const chiave = (p: Pallina) => chiaveImmagine(p.gadget_id, p.oro)
+  const quanti = (p: Pallina) => aperte.filter((x) => chiave(x) === chiave(p)).length
+  const figurina = (p: Pallina | undefined, n: number, altro: { scelta?: boolean; tocca?: () => void } = {}) =>
+    p && <Figurina key={p.id} numero={p.gadget_id!} nome={modello(p)?.nome ?? ''} immagine={immagini[chiave(p)] ?? immagini[p.gadget_id!]} quanti={n} foil={!!p.oro} {...altro} />
+
+  const uscita = vista === 'uscita' ? aperte.find((p) => p.id === aperta) : undefined
+  if (uscita) {
+    return (
+      <section className={`ps1 ps1-telefono ga-uscita ${uscita.oro ? 'ga-oro' : ''}`} key={uscita.id} role="status">
+        <p>È uscito</p>
+        <div className="ga-quadro"><i />{immagini[chiave(uscita)] && <img src={immagini[chiave(uscita)]} alt="" />}</div>
+        <Cromo come="h2">{modello(uscita)?.nome}</Cromo>
+        {uscita.oro ? <Cromo k="r" className="ga-foil">FOIL! Unico al mondo!</Cromo> : <p>{quanti(uscita) > 1 ? 'Doppione: buono da scambiare' : 'Questo ti mancava!'}</p>}
+        <div className="ga-due">
+          {chiuse.length > 0 && <button className="rosso" disabled={invio} onClick={apri}>Apri il prossimo</button>}
+          <button className="blu" onClick={() => setVista('album')}>Album</button>
+          <button className="verde" onClick={() => setVista('scambia')}>Scambia</button>
+        </div>
+      </section>
+    )
+  }
+
+  const proposta = m.ricevute.find((s) => !rimandati.includes(s.id))
+  if (proposta) {
+    const [sua, tua] = [proposta.da_pallina, proposta.a_pallina].map((id) => g.palline.find((p) => p.id === id))
+    const avatar = facce?.[proposta.da]?.avatar
+    return (
+      <section className="ga-libro">
+        <header><h2>Scambio?</h2><button type="button" onClick={() => setRimandati((v) => [...v, proposta.id])}>Dopo</button></header>
+        <div className="ga-pagina">
+          <div className="ga-chi">{avatar && <img src={avatar} alt="" />}<p><b>{nome(proposta.da)}</b>vuole uno dei tuoi</p></div>
+          <div className="ga-per">
+            <div><p>{nome(proposta.da)} ti dà</p>{figurina(sua, 1)}<p className="ga-nota">{g.pezzo(proposta.da_pallina)}{sua && !quanti(sua) && <b> Ti manca!</b>}</p></div>
+            <div><p>In cambio di</p>{figurina(tua, 1)}<p className="ga-nota">{g.pezzo(proposta.a_pallina)}{tua && quanti(tua) > 1 && ` Ne hai ${quanti(tua)}`}</p></div>
+          </div>
+          {errore && <p className="ga-errore" role="alert">{errore}</p>}
+          <button className="ga-tasto rosso" disabled={invio} onClick={() => scambio('accetta', { scambio: proposta.id })}>Scambio!</button>
+          <button className="ga-tasto" disabled={invio} onClick={() => scambio('rifiuta', { scambio: proposta.id })}>Mavvattanaffanculo<small>per cortesia</small></button>
+        </div>
+      </section>
+    )
+  }
+
+  const caselle = album(g, io)
   const trovati = caselle.filter((c) => c.normali + c.oro > 0).length
-  // Prima i doppioni: sono quelli che si scambiano volentieri.
-  const quanti = (p: Pallina) => aperte.filter((x) => x.gadget_id === p.gadget_id && x.oro === p.oro).length
-  const daDare = [...aperte].sort((a, b) => quanti(b) - quanti(a) || a.gadget_id! - b.gadget_id!)
-  const altrui = g.palline.filter((p) => p.profilo_id !== m.io && p.aperta_il)
-    .sort((a, b) => nome(a.profilo_id).localeCompare(nome(b.profilo_id)) || a.gadget_id! - b.gadget_id!)
+  const altrui = g.palline.filter((p) => p.profilo_id !== io && p.aperta_il)
+  if (vista === 'scambia') {
+    const uniche = (v: Pallina[]) => v.filter((p, i) => v.findIndex((x) => chiave(x) === chiave(p)) === i)
+    // Prima quello che manca e i doppioni: sono gli scambi che si fanno volentieri.
+    const vetrina = uniche(altrui).sort((a, b) => Number(quanti(a) > 0) - Number(quanti(b) > 0) || a.gadget_id! - b.gadget_id!)
+    const mazzo = uniche(aperte).sort((a, b) => quanti(b) - quanti(a) || a.gadget_id! - b.gadget_id!)
+    const chi = [...new Set(altrui.filter((p) => chiave(p) === voglio).map((p) => p.profilo_id))]
+    const lui = da && chi.includes(da) ? da : chi.length === 1 ? chi[0] : null
+    const sua = altrui.find((p) => chiave(p) === voglio && p.profilo_id === lui)
+    const do_ = aperte.find((p) => p.id === mia)
+    return (
+      <section className="ga-libro">
+        <header><h2>Scambia</h2><button type="button" onClick={() => setVista('album')}>Album</button></header>
+        <div className="ga-pagina">
+          {errore && <p className="ga-errore" role="alert">{errore}</p>}
+          {m.mandate.map((s) => (
+            <p key={s.id} className="ga-attesa"><span>In attesa di {nome(s.a)}: {g.pezzo(s.da_pallina)} per {g.pezzo(s.a_pallina)}</span>
+              <button type="button" disabled={invio} onClick={() => scambio('ritira', { scambio: s.id })}>Ritira</button></p>
+          ))}
+          {!vetrina.length || !mazzo.length ? <p>{mazzo.length ? 'Per ora nessun altro ha gacha aperti.' : 'Non hai ancora niente da dare.'}</p> : (
+            <>
+              <h3 id="ga-vuoi">Cosa vuoi?</h3>
+              <div className="ga-fila" role="group" aria-labelledby="ga-vuoi">{vetrina.map((p) => figurina(p, 1, { scelta: chiave(p) === voglio, tocca: () => { setVoglio(chiave(p)); setDa(null) } }))}</div>
+              {chi.length > 1 && <div className="ga-persone" role="group" aria-label="Da chi">{chi.map((x) => <button type="button" key={x} aria-pressed={x === lui} onClick={() => setDa(x)}>{nome(x)}</button>)}</div>}
+              <h3 id="ga-dai">Cosa dai in cambio?</h3>
+              <div className="ga-fila" role="group" aria-labelledby="ga-dai">{mazzo.map((p) => figurina(p, quanti(p), { scelta: do_ && chiave(p) === chiave(do_), tocca: () => setMia(p.id) }))}</div>
+              <p className="ga-patto">{sua && do_ ? `${g.pezzo(do_.id)} per ${g.pezzo(sua.id)} di ${nome(lui!)}` : !voglio ? 'Tocca la figurina che vuoi' : !lui ? 'Tocca da chi la vuoi' : 'Tocca la figurina che dai'}</p>
+              <button className="ga-tasto rosso" disabled={invio || !sua || !do_} onClick={async () => {
+                if (await scambio('proponi', { mia: do_!.id, sua: sua!.id })) { setVoglio(null); setDa(null); setMia(null) }
+              }}>{lui ? `Proponi a ${nome(lui)}` : 'Proponi'}</button>
+            </>
+          )}
+        </div>
+      </section>
+    )
+  }
 
   return (
-    <section className="gadget">
-      <h2 className="fascia"><span>GACHA</span><span>{trovati} su {caselle.length}</span></h2>
-      {errore && <p className="errore" role="alert">{errore}</p>}
-      {uscita && (
-        <div className={uscita.oro ? 'ga-uscita ga-oro' : 'ga-uscita'} key={uscita.id} role="status">
-          <p>È uscito</p>
-          {immagini[chiaveImmagine(uscita.gadget_id, uscita.oro)] && <img src={immagini[chiaveImmagine(uscita.gadget_id, uscita.oro)]} alt="" />}
-          <p className="giallo ga-nome">{g.gadget.find((x) => x.id === uscita.gadget_id)?.nome}</p>
-          {uscita.oro && <p className="ga-foil">FOIL! UNICO AL MONDO!</p>}
-          {quanti(uscita) > 1 && <p className="ciano">Doppione: buono da scambiare</p>}
-        </div>
-      )}
-      {siApre && <div className="ga-uscita" role="status"><p className="giallo ga-nome">Si apre...</p></div>}
-      {!siApre && chiuse.length > 0 && (
-        <div className="ga-chiuse">
-          <p>{chiuse.length === 1 ? 'Hai un gacha da aprire' : `Hai ${chiuse.length} gacha da aprire`}</p>
-          <p className="ciano">{chiuse[0].motivo}</p>
-          <button className="tasto-verde" disabled={invio} onClick={async () => {
-            const id = chiuse[0].id
-            setSvelata(false)
-            setAperta(id)
-            if (await manda('pallina_apri', { pallina: id })) window.setTimeout(() => setSvelata(true), ATTESA_MS)
-            else setAperta(null)
-          }}>Apri il gacha</button>
-        </div>
-      )}
-      {m.ricevute.map((s) => (
-        <div className="ga-chiuse" key={s.id}>
-          <p>{nome(s.da)} ti dà <span className="giallo">{g.pezzo(s.da_pallina)}</span> e vuole <span className="giallo">{g.pezzo(s.a_pallina)}</span></p>
-          <div className="riga">
-            <button className="tasto-verde" disabled={invio} onClick={() => scambio('accetta', { scambio: s.id })}>Scambio!</button>
-            <button disabled={invio} onClick={() => scambio('rifiuta', { scambio: s.id })} className="ga-rifiuta">Mavvattanaffanculo<small>per cortesia</small></button>
+    <section className="ga-libro">
+      <header><h2>Album gacha</h2><b>{trovati} su {caselle.length}</b></header>
+      <div className="ga-pagina">
+        {errore && <p className="ga-errore" role="alert">{errore}</p>}
+        {chiuse.length > 0 && (
+          <div className="ga-chiuse">
+            <p>{chiuse.length === 1 ? 'Hai un gacha da aprire' : `Hai ${chiuse.length} gacha da aprire`}<small>{chiuse[0].motivo}</small></p>
+            <button type="button" className="ga-tasto rosso" disabled={invio} onClick={apri}>Apri il gacha</button>
           </div>
+        )}
+        <div className="ga-album">
+          {caselle.map((c) => {
+            const n = c.normali + c.oro
+            const altri = altrui.find((p) => p.gadget_id === c.gadget.id)
+            return <Figurina key={c.gadget.id} numero={c.gadget.id} nome={c.gadget.nome} immagine={immagini[chiaveImmagine(c.gadget.id, c.oro > 0)] ?? immagini[c.gadget.id]} quanti={n} foil={c.oro > 0} antinatale={c.antinatale}
+              tocca={() => {
+                const mio = aperte.find((p) => p.gadget_id === c.gadget.id)
+                if (mio) setMia(mio.id)
+                else if (altri) setVoglio(chiave(altri))
+                setVista('scambia')
+              }} />
+          })}
         </div>
-      ))}
-      {aperte.length === 0 && chiuse.length === 0 && <p>Ancora niente. I gacha si vincono con i giochi della serata, e quello che esce è tutta fortuna.</p>}
-      <ul className="ga-album">
-        {caselle.map((c) => (
-          <li key={c.gadget.id} className={c.oro ? 'ga-oro' : c.normali ? 'ga-preso' : ''}>
-            {immagini[c.gadget.id] && <img src={immagini[chiaveImmagine(c.gadget.id, c.oro > 0)]} alt="" />}
-            <span>{c.gadget.etichetta}{c.antinatale && <small className="ciano"> dall'Antinatale</small>}</span>
-            <span>{c.normali + c.oro === 0 ? 'manca' : [c.normali && `x${c.normali}`, c.oro && `foil x${c.oro}`].filter(Boolean).join(', ')}</span>
-          </li>
-        ))}
-      </ul>
-      {aperte.length > 0 && altrui.length > 0 && (
-        <form className="ga-scambia" onSubmit={async (e) => {
-          e.preventDefault()
-          if (await scambio('proponi', { mia: Number(mia), sua: Number(sua) })) { setMia(''); setSua('') }
-        }}>
-          <h2 className="fascia"><span>SCAMBIA</span></h2>
-          <select value={mia} onChange={(e) => setMia(e.target.value)} aria-label="Cosa dai">
-            <option value="">Io ti do...</option>
-            {daDare.map((p) => <option key={p.id} value={p.id}>{g.pezzo(p.id)}{quanti(p) > 1 ? ' (doppione)' : ''}</option>)}
-          </select>
-          <select value={sua} onChange={(e) => setSua(e.target.value)} aria-label="Cosa vuoi">
-            <option value="">Tu mi dai...</option>
-            {altrui.map((p) => <option key={p.id} value={p.id}>{nome(p.profilo_id)}: {g.pezzo(p.id)}</option>)}
-          </select>
-          <button className="tasto-verde" disabled={invio || !mia || !sua}>Proponi</button>
-        </form>
-      )}
-      {m.mandate.map((s) => (
-        <p key={s.id} className="riga"><span>In attesa di {nome(s.a)}: {g.pezzo(s.da_pallina)} per {g.pezzo(s.a_pallina)}</span>
-          <button disabled={invio} onClick={() => scambio('ritira', { scambio: s.id })}>Ritira</button></p>
-      ))}
+        <p className="ga-nota">{aperte.length ? 'Tocca una casella per scambiare' : 'I gacha si vincono coi giochi. Quello che esce è tutta fortuna.'}</p>
+      </div>
     </section>
   )
 }

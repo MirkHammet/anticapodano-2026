@@ -1,4 +1,5 @@
 import { useRef, useState, type PointerEvent } from 'react'
+import leva from '../../comune/ps1/scene/leva.webp'
 
 const CORSA = 200
 
@@ -17,15 +18,15 @@ export function Leva({ attiva, tira }: { attiva: boolean; tira: (forza: number) 
     }
     setGiu(0)
   }
+  // Nove pose in una griglia tre per tre, dalla leva alzata a quella in fondo.
+  const posa = Math.round((giu / CORSA) * 8)
   return (
-    <div className="rota-leva">
-      <div className="rota-binario" style={{ height: CORSA + 72 }}>
-        <div className="rota-pomello" aria-hidden style={{ transform: `translateY(${giu}px)` }}
-          onPointerDown={(e) => { if (attiva) { e.currentTarget.setPointerCapture(e.pointerId); presa.current = { y: e.clientY, t: performance.now() } } }}
-          onPointerMove={muovi} onPointerUp={lascia} onPointerCancel={lascia} />
+    <div className="rota-scena">
+      <div className="rota-pomello" aria-hidden style={{ backgroundImage: `url(${leva})`, backgroundPosition: `${(posa % 3) * 50}% ${Math.floor(posa / 3) * 50}%` }}
+        onPointerDown={(e) => { if (attiva) { e.currentTarget.setPointerCapture(e.pointerId); presa.current = { y: e.clientY, t: performance.now() } } }}
+        onPointerMove={muovi} onPointerUp={lascia} onPointerCancel={lascia}>
+        {!giu && <><i /><i /></>}
       </div>
-      <p>Tira giù la leva fino in fondo</p>
-      <button className="discreto" disabled={!attiva} onClick={() => tira(0.5)}>Oppure tocca qui</button>
     </div>
   )
 }

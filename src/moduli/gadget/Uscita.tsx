@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
 import { adesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
+import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
+import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
+import macchina from '../../comune/ps1/scene/macchina.webp'
+import sipario from '../../comune/ps1/scene/sipario.webp'
+import { Palla } from './Palla'
 import { chiaveImmagine, useGadget, useImmagini } from './motore'
 import './gadget.css'
 
@@ -10,8 +15,11 @@ const ATTESA_MS = 4_000
 const DURATA_MS = ATTESA_MS + 7_000
 const DURATA_FOIL_MS = ATTESA_MS + 14_000
 
-/** Striscia in TV quando qualcuno apre un gacha. Durante un gioco con i suoi tempi (`ferma`) tace; dopo tre minuti è storia vecchia. */
-export function GachaUscito({ ferma }: { ferma: boolean }) {
+/**
+ * In TV quando qualcuno apre un gacha: striscia in basso, o tutto lo schermo se non c'è altro da vedere (`piena`).
+ * Durante un gioco con i suoi tempi (`ferma`) tace; dopo tre minuti è storia vecchia.
+ */
+export function GachaUscito({ ferma, piena }: { ferma: boolean; piena: boolean }) {
   const g = useGadget()
   const { nome } = usePersone()
   const [mostrate, setMostrate] = useState<number[]>([])
@@ -31,11 +39,14 @@ export function GachaUscito({ ferma }: { ferma: boolean }) {
   }, [id, durata])
   if (!prossima) return null
   const fuori = svelata === prossima.id
+  const premio = fuori && <><Cromo className="giallo">{g!.gadget.find((x) => x.id === prossima.gadget_id)?.nome}</Cromo>{prossima.oro && <Cromo k="r" className="ga-foil">FOIL! FOIL! FOIL!</Cromo>}</>
   return (
-    <aside className={fuori && prossima.oro ? 'ga-striscia ga-oro' : 'ga-striscia'} key={`${prossima.id}${fuori}`}>
-      {fuori && immagine && <img src={immagine} alt="" />}
-      <span>{nome(prossima.profilo_id)} apre il gacha{fuori ? ': ' : '...'}</span>
-      {fuori && <span className="giallo">{g!.gadget.find((x) => x.id === prossima.gadget_id)?.nome}{prossima.oro && ', FOIL! FOIL! FOIL!'}</span>}
-    </aside>
+    <SchermoPs1 sopra fondale={piena ? sipario : undefined} className={piena ? 'ga-tv' : 'ga-tv piccolo'}>
+      <aside className={`ga-striscia ${fuori && prossima.oro ? 'ga-oro' : ''}`} key={`${prossima.id}${fuori}`}>
+        {piena && <img className="ga-macchina" src={macchina} alt="" />}
+        <div className="ga-mostra">{fuori ? <><i />{immagine && <img src={immagine} alt="" />}</> : <Palla trema />}</div>
+        <Riquadro><p>{nome(prossima.profilo_id)} apre il gacha{fuori ? ':' : '...'}</p>{premio}</Riquadro>
+      </aside>
+    </SchermoPs1>
   )
 }

@@ -10,7 +10,7 @@ import Missioni from '../moduli/missioni/Ospite'
 import { useMieMissioni } from '../moduli/missioni/motore'
 import Gadget from '../moduli/gadget/Ospite'
 import { useMieiGadget } from '../moduli/gadget/motore'
-import { SCHERMI_FATTI, SCHERMI_OSPITE } from './registro'
+import { SCHERMI_OSPITE } from './registro'
 import { usePresenza } from './presenza'
 import { Barra, useVoci, type Pagina } from './Barra'
 import { Casa } from './Casa'
@@ -58,7 +58,6 @@ function Telefono() {
   const adesso = Schermo ? { nome: modulo.nome, icona: ICONE[modulo.id] ?? 'punto' } : null
   const mostra: Pagina = pagina === 'ora' && !Schermo ? 'casa' : pagina
   const vai = (p: Pagina) => { setPagina(p); setStart(false) }
-  const fatto = mostra === 'casa' || mostra === 'classifica' || mostra === 'missioni' || mostra === 'faccia' || (mostra === 'ora' && SCHERMI_FATTI.has(modulo.id))
   return (
     <div className="telefono w98 w98-scrivania">
       {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
@@ -67,7 +66,7 @@ function Telefono() {
         <button className="chiamata" onClick={() => vai('missioni')}><Icona nome="busta" />Serve una tua risposta sulle missioni</button>
       )}
       {novita && mostra !== 'gadget' && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('gadget')}><Icona nome="pallina" />{novita}</button>}
-      <main className={fatto ? '' : 'provvisorio'}>
+      <main className={mostra === 'regia' ? 'provvisorio' : ''}>
         {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'faccia' ? <Faccia />
           : mostra === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
             : mostra === 'ora' && Schermo ? <Schermo /> : <Casa ora={ora} vai={vai} voci={voci} conto={conto} adesso={adesso} />}

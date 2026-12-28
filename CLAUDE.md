@@ -40,8 +40,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `src/comune/ps1/`: videogiochi PS1 (`Cromo`, `Riquadro`, `Tacche`, `SchermoPs1` per la TV, `ps1-telefono`). `scene/` = scene rese da noi, senza scritte né persone vere.
 - Annunci (`src/tv/Annuncio.tsx`): a tutto schermo, solo una riga in basso durante i giochi.
 - Mezzanotte: `src/tv/Finale.tsx` e `src/ospiti/Finale.tsx`. I bicchieri pieni passano solo dalla diretta (`bicchieri.ts`), senza tabelle.
-- TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra, `Televideo` = vecchia pagina provvisoria. Chi disegna da sé tutto lo schermo sta in `SCHERMI_PROPRI`.
-- Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`. Chi non è in `SCHERMI_FATTI` sta su fondo nero (`provvisorio`).
+- TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra. Ogni modulo disegna da sé tutto lo schermo.
+- Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`. Solo la mini regia sta ancora su fondo nero (`provvisorio`).
 - Le schermate devono stare in 360x560 senza nascondere risposte o tasti: prima spariscono gli abbellimenti.
 
 ## Modalità test (`serata.prova`)
@@ -74,7 +74,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Ruota del Bucio de culo, asta, missioni (`src/moduli/rota|asta|missioni/`)
 
-- In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto provvisorio. `useDiretta()` tiene aggiornati i dati.
+- In ogni cartella `motore.ts` è la logica, gli altri file sono aspetto. `useDiretta()` tiene aggiornati i dati.
 - Ruota: decide tutto `private.rota_lancia()`, spicchi in `rota_spicchi`, tutti con la stessa probabilità. Gli schermi svelano l'esito solo dopo `fermo_il`.
   Si gira finché esce un gadget o si lascia (`rota_lascia()`), massimo `rota_stato.max_premi` premi a testa. Quando una serie di gadget finisce,
   `private.rota_aggiorna()` toglie il suo spicchio e un `gruppo` degli altri, così la distribuzione resta uguale. Un gadget dà una pallina della sua `serie`.
