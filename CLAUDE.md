@@ -53,7 +53,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Anno in TV e icone (`src/moduli/anni|icone/`)
 
-- Anni: pagine in `bozze.anni_schede` (`ordine` 0 = apertura), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna Televideo, enciclopedia Windows 98 e videogioco: solo stili già usati altrove.
+- Anni: pagine in `bozze.anni_schede` (`ordine` 0 = apertura), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna Televideo, enciclopedia Windows 98 e videogioco (anche il 1989, anno zero): solo stili già usati altrove.
 - Icone: due sfidanti dell'anno, poi chi vince contro la campionessa. Nessun punto. Voti in `private.icone_voti`, conteggi solo a voto chiuso.
   Disegni in `bozze.icone`: strisce 256x256, 4 per riga (`fermo` 16, `colpo` 8, `sconfitta` 8) e `ritratto`. Senza, si vede l'iniziale.
 

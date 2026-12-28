@@ -3,13 +3,14 @@
 /* Apertura: platform nella giungla */
 .giungla { font: 400 40px/1 Luckiest, Impact, sans-serif; color: #ffc42c; background: linear-gradient(#fff08c 33%, #ffc42c 33% 66%, #ff7c14 66%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; text-shadow: none;
   filter: drop-shadow(3px 0 0 #2a0c04) drop-shadow(-3px 0 0 #2a0c04) drop-shadow(0 3px 0 #2a0c04) drop-shadow(0 -3px 0 #2a0c04) drop-shadow(3px 5px 0 #2a0c04); }
-.ps1 .anni-quale { position: absolute; left: 34px; top: 30px; font-size: 46px; }
+.ps1 .anni-quale { position: absolute; left: 34px; top: 30px; width: 190px; font-size: 46px; }
 .anni-cifre { position: absolute; left: 0; right: 0; top: 14px; display: flex; justify-content: center; }
 .anni-cifre i { width: 250px; height: 300px; margin: 0 -26px; background-size: 600% 100%; animation: anni-cade 0.75s cubic-bezier(0.3, 0, 0.6, 1) backwards, anni-gira 0.9s steps(6) infinite; }
 .anni-cifre i:nth-child(odd) { rotate: 4deg; }
 .anni-cifre i:nth-child(even) { rotate: -5deg; translate: 0 18px; }
 @keyframes anni-cade { 0% { transform: translateY(-420px); } 56% { transform: translateY(0) scale(1.18, 0.78); } 76% { transform: translateY(-46px); } 100% { transform: none; } }
 @keyframes anni-gira { from { background-position-x: 0; } to { background-position-x: 120%; } }
+.ps1 .anni-chiusa { position: absolute; left: 612px; width: 190px; top: 586px; text-align: center; font-size: 44px; rotate: -12deg; background-image: linear-gradient(#ff9a70 33%, #f03818 33% 66%, #b01008 66%); }
 .anni-insegna { position: absolute; left: 60px; right: 60px; top: 326px; text-align: center; }
 .ps1 .anni-insegna h2 { font-size: 58px; }
 .anni-insegna p { font-size: 34px; margin-top: 12px; text-shadow: 3px 0 0 #2a0c04, -3px 0 0 #2a0c04, 0 3px 0 #2a0c04, 0 -3px 0 #2a0c04, 2px 2px 0 #2a0c04, -2px 2px 0 #2a0c04, 2px -2px 0 #2a0c04, -2px -2px 0 #2a0c04, 3px 5px 0 #2a0c04; }

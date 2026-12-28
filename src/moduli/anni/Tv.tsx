@@ -22,13 +22,15 @@ export default function Tv() {
 }
 
 const CIFRE = import.meta.glob<string>('../../comune/ps1/scene/cifre/*.webp', { eager: true, import: 'default' })
-const ANNI = Array.from({ length: 11 }, (_, i) => 1990 + i)
+const ANNI = Array.from({ length: 12 }, (_, i) => 1989 + i)
 
 /** Primo livello di un platform: l'anno piomba in scena, le casse dicono cosa si fa. */
 function Apertura({ anno, pagina, stato }: Vista) {
   return (
     <SchermoPs1 fondale={giungla} className="anni-apertura">
-      {anno >= 1990 && <p className="giungla anni-quale">ANNO {anno - 1989} DI 11</p>}
+      <p className="giungla anni-quale">{anno > 1989 ? `ANNO ${anno - 1989} DI 11` : 'ANNO ZERO'}</p>
+      {/* Le icone si sfidano dal 1990: nell'anno zero la loro cassa è chiusa. */}
+      {anno === 1989 && <p className="giungla anni-chiusa">DAL ’90!</p>}
       <div className="anni-cifre" role="img" aria-label={String(anno)}>
         {[...String(anno)].map((c, i) => <i key={i} style={{ backgroundImage: `url(${CIFRE[`../../comune/ps1/scene/cifre/${c}.webp`]})`, animationDelay: `${0.1 + i * 0.17}s, ${1 + i * 0.13}s` }} />)}
       </div>
