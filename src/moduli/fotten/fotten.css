@@ -6,6 +6,56 @@
 .ft-sopra { position: absolute; inset: 0; display: flex; }
 .ft-lampeggia { animation: tt-spento 1s steps(1) infinite; }
 
+/* TV, la VS: 1280x720. La lama va da 712 in alto a 568 in basso. */
+.ft-vs { --lama-su: 712px; --lama-giu: 568px; }
+.ft-vs > * { position: absolute; }
+.ft-vs-meta { inset: 0; }
+.ft-vs-meta.a { --riga: #4c9cff; background: linear-gradient(#0c2c8c, #1440b8 45%, #081c5c); clip-path: polygon(0 0, var(--lama-su) 0, var(--lama-giu) 100%, 0 100%); }
+.ft-vs-meta.b { --riga: #ff7a30; background: linear-gradient(#8c1410, #b42014 45%, #5c0c08); clip-path: polygon(var(--lama-su) 0, 100% 0, 100% 100%, var(--lama-giu) 100%); }
+.ft-vs-meta i { --r: radial-gradient(closest-side, var(--riga), transparent); position: absolute; inset: 0 auto 0 -1280px; width: 2560px; opacity: 0.75; animation: ft-vs-corsa 2.4s linear infinite;
+  background: var(--r) 0 96px / 1280px 8px, var(--r) 520px 128px / 1280px 26px, var(--r) 900px 178px / 1280px 6px, var(--r) 260px 214px / 1280px 40px, var(--r) 700px 268px / 1280px 10px,
+    var(--r) 80px 300px / 1280px 22px, var(--r) 1040px 342px / 1280px 34px, var(--r) 400px 396px / 1280px 8px, var(--r) 820px 420px / 1280px 18px, var(--r) 160px 470px / 1280px 30px; background-repeat: repeat-x; }
+.ft-vs-meta.b i { animation-direction: reverse; }
+.ft-vs-fiamme { left: 0; bottom: 0; width: 1280px; height: 324px; image-rendering: pixelated; }
+.ft-vs-lama { inset: 0; background: linear-gradient(transparent 60%, #04041094 82%); fill: none; stroke: #ff961e66; stroke-width: 30; }
+.ft-vs-lama path + path { stroke: #ffb020; stroke-width: 15; }
+.ft-vs-lama path + path + path { stroke: #fffbe0; stroke-width: 6; }
+.ft-vs header, .ft-vs footer { left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; box-sizing: border-box; padding: 0 32px; background: #000000b3; }
+.ft-vs header { top: 0; height: 80px; font-size: 38px; }
+.ft-vs header .cromo { font-size: 52px; }
+.ft-vs footer { bottom: 0; height: 56px; font-size: 32px; }
+.ft-vs footer p + p { color: #c4c8dc; }
+.ft-vs .ft-vs-lampo { animation: ft-vs-lampo 1s steps(1) infinite; }
+.ft-vs-sigla { left: 640px; top: 262px; font-size: 250px; animation: ft-vs-botta 0.45s 0.25s cubic-bezier(0.3, 0, 0.5, 1) backwards; }
+.ft-vs-sigla .cromo { position: absolute; line-height: 1; right: -30px; bottom: -70px; filter: drop-shadow(5px 0 0 #000) drop-shadow(-5px 0 0 #000) drop-shadow(0 5px 0 #000) drop-shadow(0 -5px 0 #000) drop-shadow(9px 9px 0 #000); }
+.ft-vs-sigla .cromo + .cromo { right: auto; left: -26px; bottom: -150px; }
+.ft-vs-sfidante { top: 101px; bottom: 56px; width: 590px; padding: 0 32px; box-sizing: border-box; display: flex; flex-direction: column; animation: ft-vs-arriva 0.4s cubic-bezier(0.1, 0.8, 0.3, 1) backwards; }
+.ft-vs-sfidante.a { --da: -700px; left: 0; align-items: flex-start; }
+.ft-vs-sfidante.b { --da: 700px; right: 0; align-items: flex-end; }
+.ft-vs-ritratto { flex: none; width: 350px; height: 304px; margin: 0 38px; overflow: hidden; transform: skewX(-11.3deg); display: grid; place-items: center; background: #0a0418; box-shadow: 0 0 0 4px #000, 0 0 0 9px #ffe08a, 0 0 0 13px #b07a20, 0 0 0 17px #000, 18px 20px 0 17px #00000073; }
+.ft-vs-ritratto > * { transform: skewX(11.3deg) scale(1.22); }
+.ft-vs-ritratto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
+.ft-vs-ritratto .cromo { font-size: 240px; line-height: 1; }
+.ft-vs-sfidante h2 { height: 96px; display: flex; align-items: flex-end; margin-top: 8px; white-space: nowrap; }
+.ft-vs-sfidante > p { margin-top: 12px; font-size: 32px; color: #c8e4ff; }
+.ft-vs-sfidante.b > p { color: #ffd0b8; }
+.ft-vs-sfidante ol { display: flex; gap: 6px; margin-top: 8px; }
+.ft-vs-sfidante li { width: 42px; height: 44px; display: grid; place-items: center; border-radius: 8px; box-shadow: 0 0 0 2px #000; font: 700 30px/1 Saira, sans-serif; background: linear-gradient(#ffffff40 40%, transparent 40%) #4a4a58; }
+.ft-vs-sfidante .V { background-color: #1c9a3c; }
+.ft-vs-sfidante .N { background-color: #c08a10; }
+.ft-vs-numeri { left: 345px; width: 590px; bottom: 68px; display: grid; gap: 4px; font-size: 32px; }
+.ft-vs-numeri > div { display: grid; grid-template-columns: 90px 1fr 200px 1fr 90px; gap: 12px; align-items: center; height: 46px; padding: 0 20px; background: #0c0c1cc7; }
+.ft-vs-numeri > div:nth-child(even) { background: #1c1c30c7; }
+.ft-vs-numeri span { text-align: center; }
+.ft-vs-numeri b { font-size: 36px; color: #9ad8ff; }
+.ft-vs-numeri b:last-child { color: #ffb090; text-align: right; }
+.ft-vs-numeri i { height: 16px; background: linear-gradient(to left, #2a78e0 calc(var(--parte) * 100%), transparent 0); }
+.ft-vs-numeri span + i { background: linear-gradient(to right, #e04a28 calc(var(--parte) * 100%), transparent 0); }
+@keyframes ft-vs-corsa { to { transform: translateX(1280px); } }
+@keyframes ft-vs-arriva { from { transform: translateX(var(--da)); } }
+@keyframes ft-vs-botta { from { transform: scale(4); opacity: 0; } 70% { transform: scale(0.9); opacity: 1; } }
+@keyframes ft-vs-lampo { 66% { color: #ffe040; } }
+
 /* Telefono: i colori della copertina del gioco. */
 .ft { --giallo: #ffd426; --rosso: #e62e2d; --crema: #fff7e6; flex: 1; min-height: 0; overflow: hidden auto; padding: 12px; display: flex; flex-direction: column; gap: 12px;
   background: radial-gradient(120% 60% at 50% 0, #3a1048, #140822 60%, #0d0814); color: var(--crema); font: 500 20px/1.25 Saira, sans-serif; -webkit-font-smoothing: auto; }

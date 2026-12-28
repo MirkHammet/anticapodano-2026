@@ -78,6 +78,22 @@ export function useTorneo() {
 }
 export type Torneo = NonNullable<ReturnType<typeof useTorneo>>
 
+/** Come va il torneo di uno sfidante; gli scontri diretti sono le volte che ha battuto `altro`. */
+export function numeri({ fatti, righe }: Pick<Torneo, 'fatti' | 'righe'>, chi: string, altro: string) {
+  const miei = fatti.filter((i) => i.a === chi || i.b === chi)
+  const esiti = miei.map((i) => (!i.vincitore ? 'N' : i.vincitore === chi ? 'V' : 'P'))
+  return {
+    posto: righe.find((r) => r.id === chi)?.posto,
+    /** Dal più vecchio al più recente. */
+    ultimi: esiti.slice(-5),
+    vinti: esiti.filter((e) => e === 'V').length,
+    persi: esiti.filter((e) => e === 'P').length,
+    round: miei.reduce((s, i) => s + ((i.a === chi ? i.round_a : i.round_b) ?? 0), 0),
+    diretti: miei.filter((i) => i.vincitore === chi && (i.a === altro || i.b === altro)).length,
+  }
+}
+export type Numeri = ReturnType<typeof numeri>
+
 /** Vero mentre schermo e audio sono di Fotten: la musica tace e niente copre il gioco. */
 export function useSuona(modulo: string): boolean {
   const [dati] = useFonte(torneo)

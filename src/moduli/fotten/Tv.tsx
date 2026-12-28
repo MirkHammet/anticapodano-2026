@@ -6,9 +6,10 @@ import { supabase } from '../../comune/supabase'
 import { Gioco } from './Gioco'
 import { useAccesso, useTorneo, type Torneo } from './motore'
 import { usePonte } from './ponte'
+import { Versus, useVersus } from './Versus'
 import './fotten.css'
 
-/** Il gioco resta acceso sotto; tra un incontro e l'altro lo copre il tabellone. */
+/** Il gioco resta acceso sotto; tra un incontro e l'altro lo coprono il tabellone e la VS. */
 export default function Tv() {
   const t = useTorneo()
   const accesso = useAccesso()
@@ -20,9 +21,15 @@ export default function Tv() {
   return (
     <div className="ft-tv">
       {indirizzo && <Gioco torneo={t} accesso={{ ...accesso, indirizzo }} />}
-      {!(inGioco && vivo) && <div className="ft-sopra">{inGioco ? <InCorso t={t} aspetta={!!indirizzo} /> : <Tabellone t={t} />}</div>}
+      {!(inGioco && vivo) && <div className="ft-sopra">{inGioco ? <InCorso t={t} aspetta={!!indirizzo} /> : <Pausa key={`${t.fatti.length}.${t.attuale?.id}`} t={t} />}</div>}
     </div>
   )
+}
+
+/** Tabellone e VS a turno. Dopo ogni risultato, o se cambia chi gioca, si ricomincia dal tabellone. */
+function Pausa({ t }: { t: Torneo }) {
+  const incontro = useVersus(t)
+  return incontro ? <Versus t={t} incontro={incontro} /> : <Tabellone t={t} />
 }
 
 /** Finita la pausa dopo un risultato si torna al tabellone: lo decide il server, qui glielo si ricorda. */
