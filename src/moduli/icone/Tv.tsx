@@ -58,7 +58,7 @@ function Esito({ c, disegni }: { c: Scontro; disegni: Record<number, Disegni> })
       <div className="icona-figura vince"><Figura icona={v} disegni={disegni[v.id]} posa="fermo" /></div>
       <div className="icona-figura perde"><Figura icona={p} disegni={disegni[p.id]} posa="sconfitta" /></div>
       <Cromo k="r" className="icone-ko">K.O.</Cromo>
-      <Cromo come="h2" className={`icone-vincitrice ${v.nome.length > 14 ? 'lungo' : ''}`}>{v.nome}</Cromo>
+      <Cromo come="h2" className={`icone-vincitrice ${v.nome.length > 24 ? 'lunghissimo' : v.nome.length > 14 ? 'lungo' : ''}`}>{v.nome}</Cromo>
       <div className="icone-fascia"><Cromo k="s">{`${c.pari ? (c.fase === 'campione' ? 'Pareggio: resta la campionessa. ' : 'Pareggio: ha deciso il caso. ') : ''}${
         c.campione !== c.vince ? 'Ora la aspetta la campionessa' : (c.di_fila ?? 1) > 1 ? `Vittoria di fila numero ${c.di_fila}: resta in gioco` : 'È la nuova campionessa'}`}</Cromo></div>
     </SchermoPs1>

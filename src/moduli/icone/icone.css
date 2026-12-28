@@ -33,6 +33,7 @@
 @keyframes icone-timbra { from { transform: scale(4); opacity: 0; } }
 .icone-vincitrice { position: absolute; left: 250px; right: 40px; top: 508px; text-align: center; font-size: 118px; }
 .icone-vincitrice.lungo { font-size: 70px; top: 536px; }
+.icone-vincitrice.lunghissimo { font-size: 50px; top: 552px; white-space: nowrap; }
 
 /* Telefono: due carte da toccare */
 .icone-telefono header { display: flex; justify-content: space-between; align-items: center; flex: none; }

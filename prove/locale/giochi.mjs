@@ -189,7 +189,7 @@ for (const [n, titolo] of ['MISSIONI SEGRETE', 'RUOTA DEL BUCIO DE CULO', 'GACHA
 }
 esito('classifica in TV a pagine', !(await tv.getByText('HOUSTON').count()))
 await rpc('missioni_regia', { azione: 'finale' })
-await tv.getByText('MISSIONI SEGRETE').waitFor({ timeout: 10000 }); await tv.waitForTimeout(500)
+await tv.getByText('MISSIONI SEGRETE').waitFor({ timeout: 10000 }); await tv.getByText('Missioni finite').waitFor({ timeout: 15000 })
 await foto(tv, 'missioni-finale')
 await tv.getByText('mai finita').first().waitFor({ timeout: 30000 })
 esito('gran finale in TV', true)

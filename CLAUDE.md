@@ -53,8 +53,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Anno in TV e icone (`src/moduli/anni|icone/`)
 
-- Anni: pagine in `bozze.anni_schede` (`ordine` 0 = apertura), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna Televideo, enciclopedia Windows 98 e videogioco: solo stili già usati altrove.
-  Il 1989, anno zero, fa eccezione: avventura grafica anni '90 (`avventura/`, omaggio senza personaggi né loghi veri), scene 320x124 senza perdita ingrandite 4 volte, le prime 34 righe libere per il testo.
+- Anni: dal 1989 (anno zero) al 2000, pagine in `bozze.anni_schede` (`ordine` 0 = apertura, poi quante se ne vuole), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna Televideo, enciclopedia Windows 98 e videogioco: solo stili già usati altrove.
+  Il 1989 fa eccezione: avventura grafica anni '90 (`avventura/`, omaggio senza personaggi né loghi veri), scene 320x124 senza perdita ingrandite 4 volte, le prime 34 righe libere per il testo.
 - Icone: due sfidanti dell'anno, poi chi vince contro la campionessa. Nessun punto. Voti in `private.icone_voti`, conteggi solo a voto chiuso.
   Disegni in `bozze.icone`: strisce 256x256, 4 per riga (`fermo` 16, `colpo` 8, `sconfitta` 8) e `ritratto`. Senza, si vede l'iniziale.
 

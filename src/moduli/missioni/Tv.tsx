@@ -27,8 +27,8 @@ export default function Tv() {
   const pagine = 1 + Math.ceil(svelate.length / PER_PAGINA)
   const p = pagina % pagine
   const inMissione = (id: string) => segrete?.some((m) => m.profilo_id === id && ['in_corso', 'da_confermare'].includes(m.stato))
-  // Nel gran finale è tutto svelato: niente colonna "Adesso" e niente segreti da promettere.
-  const finito = !!g && !g.stato.attive && !!segrete?.length && !segrete.some((m) => ['in_corso', 'da_confermare'].includes(m.stato))
+  // Nel gran finale è tutto svelato: niente colonna "Adesso" e niente segreti da promettere. L'elenco ha solo quelle non ancora svelate.
+  const finito = !!g && !g.stato.attive && segrete?.length === 0 && svelate.length > 0
   return (
     <Palco>
       <Radio tv>
