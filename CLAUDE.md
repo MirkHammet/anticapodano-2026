@@ -75,6 +75,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   pesca da quello, prima le riserve, posizioni dalla 61, e vale per la sua classifica; anno 0 pesca da tutti (`anno_vero`) senza toccare gli anni da giocare.
   Cartoni: `bozze.squizz_cartoni`, tipo di domanda `cartone` (musica più quattro titoli). Per anno in ordine di fama, 1989 compreso; lo stesso `file` non esce due volte.
   Cosa resta lo dice `private.squizz_magazzino`; `squizz_scorte()` ne dà solo i numeri. I videogiochi non danno mai punti.
+- Regola di Mirko sulle domande musicali vere (brani, sigle, videogiochi): ogni risposta, giusta o sbagliata, compare una volta sola in tutto il materiale, se no si indovina per esclusione. Si riscrivono con `squizz_risposte`.
+- I videogiochi valgono per il loro anno, come le altre categorie, e non danno punti.
 - Immagini dei prezzi: `bozze.houston_prezzi.immagine` (PNG in base64, meno di 6000 caratteri) finisce in `squizz_immagini`, letta una volta sola.
 - Esito dei prezzi in TV: `Contanti` paga la cifra esatta con banconote e monete (`lire/`, pixel disegnati da noi, 1 = 2px). Le 500.000 solo dal 1997.
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.

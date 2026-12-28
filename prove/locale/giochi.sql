@@ -65,7 +65,7 @@ begin
   assert pg_temp.rifiuta('select public.squizz_regia(''videogiochi'', ''{"quanti":5}'')'), 'videogiochi senza estratti';
   perform public.squizz_regia('brani', '{"pronti":true}');
   select sum(punti) into n from public.punti;
-  assert (select restano from public.squizz_scorte() where anno = 1) = 3 and (select restano from public.squizz_scorte() where anno = 1991 and categoria = 'hit') = 2, 'scorte';
+  assert (select restano from public.squizz_scorte() where anno = 0 and categoria = 'videogiochi') = 3 and (select restano from public.squizz_scorte() where anno = 1991 and categoria = 'hit') = 2, 'scorte';
   perform public.squizz_regia('videogiochi', '{"quanti":10}');
   for i in 1..5 loop
     update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
@@ -84,7 +84,7 @@ begin
   assert not exists (select 1 from public.squizz_scorte() where anno = 1991 and categoria = 'hit'), 'scorta finita';
 
   -- Fuori serie: solo le categorie scelte, dall'anno scelto, prima le riserve. Valgono per l'anno; i videogiochi non danno punti.
-  insert into bozze.squizz_videogiochi (posizione, gioco, alternative, file) values (6, 'Gioco finto 6', '{x,y,z}', '00000106.mp3');
+  insert into bozze.squizz_videogiochi (anno, posizione, gioco, alternative, file) values (1991, 6, 'Gioco finto 6', '{x,y,z}', '00000106.mp3');
   insert into bozze.houston_prezzi (anno, posizione, oggetto, prezzo_lire, tolleranza_perc) select 1991, 20 + g, 'Cosa finta ' || g, 1000, 10 from generate_series(1, 2) g;
   assert pg_temp.rifiuta('select public.squizz_regia(''scelte'', ''{"anno":1991,"quanti":5,"categorie":["cartoni"]}'')')
     and pg_temp.rifiuta('select public.squizz_regia(''scelte'', ''{"anno":1991,"quanti":5,"categorie":["hit"]}'')'), 'categoria vuota';
