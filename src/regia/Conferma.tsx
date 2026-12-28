@@ -12,7 +12,7 @@ export function Conferma({ testo, domanda, fai, className = '' }: { testo: strin
   return (
     <span className="conferma">
       <span>{domanda}</span>
-      <button className="tasto-rosso" onClick={() => { setChiede(false); fai() }}>Sì</button>
+      <button className="pericolo" onClick={() => { setChiede(false); fai() }}>Sì</button>
       <button onClick={() => setChiede(false)}>No</button>
     </span>
   )

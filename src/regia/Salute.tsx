@@ -4,6 +4,7 @@ import { adesso, useAdesso } from '../comune/orologio'
 import { usePersone } from '../comune/persone'
 import { useSerata } from '../comune/serata'
 import { trovaModulo } from '../moduli/elenco'
+import { Attendi, Gruppo, Luce } from './Pezzi'
 
 type Presenza = { profilo_id: string; visto_il: string; modulo: string | null; rete_ms: number | null }
 const VIVO_MS = 50_000
@@ -44,21 +45,26 @@ export function useSalute() {
 const quanto = (s: number | null) => (s === null ? 'mai visto' : s < 60 ? `visto ${s} s fa` : s < 3600 ? `visto ${Math.round(s / 60)} min fa` : `visto ${Math.round(s / 3600)} h fa`)
 
 export function Salute({ salute }: { salute: ReturnType<typeof useSalute> }) {
-  if (!salute) return <p>Attendere, prego...</p>
+  if (!salute) return <Attendi />
   const accesi = salute.telefoni.filter((t) => t.ok).length
   return (
-    <section className="riquadro">
-      <h2 className="fascia"><span>SALUTE</span><span>{accesi} telefoni su {salute.telefoni.length}</span></h2>
-      <ul className="movimenti">
-        {salute.voci.map((v) => <li key={v.nome}><span><b className={v.ok ? 'verde' : 'rosso'}>{v.ok ? 'OK' : 'NO'}</b> {v.nome}: {v.dice}</span></li>)}
-      </ul>
-      <ul className="movimenti">
-        {salute.telefoni.map((t) => (
-          <li key={t.id}><span><b className={t.ok ? 'verde' : 'rosso'}>{t.ok ? 'OK' : '--'}</b> {t.nome}: {quanto(t.da)}{t.ok && t.modulo && `, vede ${trovaModulo(t.modulo).nome}`}</span>
-            {t.ok && t.rete_ms !== null && <span className={t.rete_ms > 1500 ? 'rosso' : ''}>{t.rete_ms > 1500 ? 'rete lenta' : 'rete buona'}</span>}</li>
-        ))}
-      </ul>
-      <p className="nota">Un telefono con lo schermo spento risulta scollegato: riprende da solo appena si riaccende.</p>
-    </section>
+    <>
+      <Gruppo titolo="La baracca" spiega="Se la TV si blocca, ricarica la pagina sul Mac: riprende da dov'era.">
+        <ul className="regia-lista">
+          {salute.voci.map((v) => <li key={v.nome}><Luce di={v.ok ? 'verde' : 'rosso'} /><span className="cresce"><b>{v.nome}</b>: {v.dice}</span></li>)}
+        </ul>
+      </Gruppo>
+      <Gruppo titolo={`Telefoni: ${accesi} su ${salute.telefoni.length}`} spiega="Un telefono con lo schermo spento risulta scollegato: riprende da solo appena si riaccende.">
+        <ul className="regia-lista">
+          {salute.telefoni.map((t) => {
+            const lenta = t.ok && t.rete_ms !== null && t.rete_ms > 1500
+            return (
+              <li key={t.id}><Luce di={!t.ok ? 'spenta' : lenta ? 'giallo' : 'verde'} /><span className="cresce"><b>{t.nome}</b>: {quanto(t.da)}{t.ok && t.modulo && `, vede ${trovaModulo(t.modulo).nome}`}</span>
+                {lenta && <span className="male">rete lenta</span>}</li>
+            )
+          })}
+        </ul>
+      </Gruppo>
+    </>
   )
 }

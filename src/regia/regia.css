@@ -1,30 +1,149 @@
-/* Aspetto provvisorio della regia, in attesa dei wireframe. Riferimento: Galaxy Tab S10 FE in orizzontale. */
-.regia { font-size: 1.3rem; line-height: 1.15; }
-.regia .testata { padding-block: 4px; }
-.regia-corpo { display: grid; grid-template-columns: 150px minmax(0, 1fr) 320px; gap: 12px; padding: 0 12px 12px; align-items: start; }
-.regia-schede { position: sticky; top: 0; display: grid; gap: 6px; }
-.regia-schede button { text-align: left; min-height: 60px; padding: 6px 10px; }
-.regia-guai { color: #ff5570; }
-.regia-schede .tasto-giallo .regia-guai { color: #b00020; }
-.regia-corpo aside { position: sticky; top: 0; }
-.riquadro { margin-bottom: 12px; display: grid; gap: 12px; border: 2px solid #444; padding: 0 12px 12px; }
-.riquadro .fascia { margin: 0 -12px; }
-.riquadro p { margin: 0; }
-.punti-modulo { display: grid; gap: 10px; }
-.punti-persone { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.punti-persone button { display: flex; justify-content: space-between; gap: 8px; }
-.spunta { display: flex; align-items: center; gap: 12px; }
-.spunta input { width: 28px; height: 28px; min-height: 0; flex: none; }
-.movimenti { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.movimenti li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.movimenti select { width: auto; }
-.gadget-elenco li > span { flex: 1; }
-.conferma { display: inline-flex; align-items: center; gap: 8px; }
-.regia-caso { display: grid; gap: 10px; border: 2px solid var(--giallo); padding: 10px; }
-.regia summary { min-height: 44px; padding: 8px 0; cursor: pointer; }
-.mini-regia { font-size: 1.3rem; line-height: 1.15; }
-@media (max-width: 1000px) {
-  .regia-corpo { grid-template-columns: 1fr; }
-  .regia-schede { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; background: #000; z-index: 1; }
-  .regia-corpo aside { position: static; }
+/* Regia in stile Windows 98. Riferimento: Galaxy Tab S10 FE in orizzontale, circa 1280x720 utili. */
+.regia-tavolo { height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto auto / 186px minmax(0, 1fr); }
+.regia-schede { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 2px; padding: 4px 2px 4px 4px; }
+.w98 .regia-schede button { min-height: 0; justify-content: flex-start; gap: 8px; padding: 0 10px; white-space: nowrap; }
+.w98 .regia-schede button[aria-current] { background: #fff; box-shadow: var(--incavo); font-weight: 700; }
+.regia-conta { margin-left: auto; min-width: 26px; padding: 1px 6px 3px; background: #d00000; color: #fff; text-align: center; }
+.regia-tavolo > main { position: relative; display: grid; min-width: 0; min-height: 0; padding: 4px 4px 4px 2px; }
+.regia-finestra .w98-corpo { padding: 8px 10px 10px; }
+.regia-finestra .w98-comandi { margin-left: 40px; }
+/* Il "?" di Windows 98: accende e spegne le spiegazioni. */
+.w98 .regia-aiuto { position: absolute; top: 14px; right: 122px; width: 36px; height: 28px; min-height: 0; padding: 0; font-weight: 700; }
+.w98 .regia-aiuto::before { content: ''; position: absolute; inset: -12px -8px; }
+
+.regia-scheda { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: stretch; padding-top: 10px; }
+.regia-scheda > .largo { grid-column: 1 / -1; }
+.regia-scheda > .regia-errore + * { margin-top: 0; }
+.scheda-serata { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); flex: 1; }
+.scheda-icone, .scheda-rota { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+
+.gruppo { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px 12px 12px; box-shadow: inset 0 0 0 1px #808080, inset 2px 2px 0 -1px #fff, 1px 1px 0 #fff; }
+.gruppo > h3 { position: absolute; top: -12px; left: 10px; max-width: calc(100% - 20px); padding: 0 6px; background: var(--grigio); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gruppo > h4 { margin: 6px 0 0; font-weight: 700; font-size: inherit; }
+.gruppo > button { align-self: stretch; }
+.regia p { margin: 0; }
+.regia p > b, .regia p > b + span { display: block; }
+.regia .spiega, .regia .nota { font-size: 16.5px; color: #000080; }
+.regia .nota { color: #404040; }
+.regia .male { color: #b00000; font-weight: 700; }
+.regia-errore { padding: 8px 12px; background: #fff; box-shadow: var(--incavo); color: #b00000; font-weight: 700; }
+.regia .in-prova { font-size: 22px; text-align: center; padding: 2px 8px; }
+.cresce { flex: 1; min-width: 0; }
+
+.regia button[aria-pressed='true'] { background: #fff; box-shadow: var(--incavo); font-weight: 700; }
+.regia button.w98-principale { font-size: 22px; min-height: 52px; }
+.regia button.pericolo { color: #b00000; font-weight: 700; }
+.regia .riga { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; }
+.regia .riga > input { flex: 1; min-width: 0; }
+.regia .riga > button { white-space: nowrap; }
+.regia .scelte { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.regia-due, .regia-tre { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.regia-tre { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.regia-due > :only-child { grid-column: 1 / -1; }
+.scelta { display: flex; align-items: center; gap: 10px; }
+.scelta > span { flex: 0 0 auto; min-width: 5.5em; }
+.scelta > div { flex: 1; display: flex; gap: 6px; }
+.w98 .scelta button { flex: 1; min-width: 0; padding: 6px 4px; white-space: nowrap; }
+.regia .spunta { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; }
+.w98.regia input[type='checkbox'], .w98 .regia input[type='checkbox'] { appearance: none; flex: none; width: 30px; height: 30px; min-height: 0; padding: 0; background: #fff; box-shadow: var(--incavo); }
+.regia input[type='checkbox']:checked::after { content: ''; display: block; width: 14px; height: 7px; margin: 8px 0 0 8px; border: solid #000; border-width: 0 0 4px 4px; transform: rotate(-45deg); }
+.regia input[type='range'] { width: 100%; min-height: 44px; }
+.regia select { width: auto; max-width: 100%; min-height: 48px; padding: 4px 10px; border: 0; border-radius: 0; background: #fff; color: #000; box-shadow: var(--incavo); font: inherit; }
+.regia label.fianco { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.regia .conferma { display: inline-flex; align-items: center; gap: 8px; }
+.gruppo > .conferma { display: flex; padding: 0 0 0 10px; }
+.conferma > span { flex: 1; }
+.regia .conferma > button { min-width: 64px; }
+
+.luce { flex: none; width: 16px; height: 16px; background: #a0a0a0; box-shadow: inset 2px 2px 0 #ffffff80, 0 0 0 2px #000; margin: 2px; }
+.luce.verde { background: #00b020; } .luce.giallo { background: #ffb000; } .luce.rosso { background: #e00000; }
+.regia-lista, .regia-chi { background: #fff; box-shadow: var(--incavo); padding: 4px; }
+.regia-lista li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 3px 4px 3px 10px; }
+.regia-lista li + li, .regia-chi li + li { border-top: 1px solid #c0c0c0; }
+.regia-lista.stretta li { min-height: 40px; }
+.regia-lista li > b:first-child { min-width: 7em; }
+.w98 .regia-lista :is(button, .w98-tasto) { min-height: 42px; }
+.regia-chi button { width: 100%; justify-content: flex-start; text-align: left; background: #fff; box-shadow: none; min-height: 46px; padding: 2px 8px; }
+.regia-chi b { flex: 0 0 7em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.regia-chi span { flex: 1; min-width: 0; font-size: 16.5px; }
+.regia-persone { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.w98 .regia-persone button { justify-content: space-between; padding: 6px 10px; }
+.regia-persone span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.regia-persone button > :only-child { margin: auto; }
+.regia-anni, .regia-pronti, .regia-tempi, .regia-promemoria, .regia-rapidi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.regia-pronti { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.regia-tempi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.regia-anni .intera { grid-column: 1 / -1; }
+.w98 :is(.regia-anni, .regia-pronti, .regia-tempi, .regia-promemoria, .regia-rapidi) button { padding: 6px 4px; }
+.regia-annone { font-size: 44px; line-height: 1; }
+.regia-anno .regia-annone { text-align: center; padding: 8px; }
+.regia-turno b { font-size: 44px; line-height: 1.1; }
+.regia-brano { min-height: 60px; overflow: hidden; }
+.regia-brano a { color: #0000c0; }
+.regia-livello { flex: 1; }
+.regia-caso { display: grid; gap: 8px; }
+
+/* Serata */
+.regia-moduli { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; flex: 1; }
+.w98 .regia-moduli button { flex-direction: column; min-height: 120px; padding: 10px 4px; }
+.scheda-serata .regia-anni { grid-template-columns: repeat(3, minmax(0, 1fr)); flex: 1; }
+
+/* Giochi */
+.sq-anni button { flex-direction: column; gap: 0; line-height: 1; }
+.sq-anni small { font-size: 16.5px; min-height: 1em; font-weight: 400; }
+.sq-categorie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.sq-categorie:not(.due) { grid-template-columns: 1.25fr 1.2fr 1.6fr; }
+.sq-categorie.due { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.w98 .sq-categorie button { justify-content: flex-start; text-align: left; padding: 6px 8px; min-height: 60px; gap: 6px; }
+.sq-categorie small { display: block; font-size: 16.5px; font-weight: 400; }
+.sq-categorie button:disabled .w98-icona { opacity: 0.4; filter: grayscale(1); }
+.sq-tempi { flex-direction: row; flex-wrap: wrap; }
+.sq-tempi > .spiega { flex: 1 0 100%; }
+.sq-tempi > .scelta { flex: 1; }
+.regia-luci { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; flex: 1; align-items: center; }
+.regia-luci li { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.regia-luci span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w98 .sq-errori button { min-width: 52px; padding: 6px; }
+.ic-regia-ring { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; text-align: center; }
+.ic-regia-ring > div { display: grid; gap: 2px; min-height: 90px; align-content: center; padding: 8px; background: #fff; box-shadow: var(--incavo); }
+.ic-regia-ring b { font-size: 27.5px; line-height: 1.1; }
+.ic-regia-ring strong { font-size: 33px; }
+.ic-regia-ring .vince { background: #000080; color: #fff; }
+
+.gruppo-chiuso { background: var(--grigio); }
+.gruppo-chiuso summary { display: list-item; list-style-position: inside; min-height: 48px; padding: 10px 14px; box-shadow: var(--rilievo); cursor: pointer; }
+.regia .facce { display: flex; align-items: center; gap: 8px; }
+.regia .tasto-foto { font: inherit; }
+.regia .ovale { border: 0; padding: 10px; box-shadow: var(--solco); }
+
+/* Gacha da consegnare: sopra la barra, in ogni scheda. */
+.regia-coda { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin: 0 4px 4px; padding: 6px 8px 6px 12px; background: #ffffe1; box-shadow: 0 0 0 2px #000; }
+.regia-coda p { flex: 1; min-width: 0; }
+.regia-coda p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.regia-coda .w98-icona { animation: regia-salta 1s steps(2) infinite; }
+@keyframes regia-salta { to { transform: translateY(-6px); } }
+
+.regia-barra { grid-column: 1 / -1; position: relative; padding-bottom: 4px; min-height: 60px; }
+.w98 .regia-barra > button { height: 48px; }
+.regia-barra .w98-vassoio { height: 44px; }
+.regia-onda { min-width: 0; white-space: nowrap; }
+.w98-barra > .regia-menu { height: auto; position: absolute; bottom: 58px; left: 260px; z-index: 5; width: 340px; }
+.w98 .regia-menu button { justify-content: flex-start; min-height: 52px; }
+.w98 .regia-menu button[aria-current='true'] { background: var(--blu); color: #fff; }
+
+/* Regia tascabile, sul telefono. */
+.mini-regia { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 14px 8px 8px; background: var(--grigio); }
+.mini-regia .regia-moduli { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.w98 .mini-regia .regia-moduli button { flex-direction: row; justify-content: flex-start; min-height: 48px; padding: 4px 8px; }
+.mini-regia .regia-pronti { grid-template-columns: minmax(0, 1fr); }
+.mini-regia .regia-coda p span { white-space: normal; }
+.mini-regia .regia-coda { flex-wrap: wrap; margin: 0; }
+.mini-regia .regia-coda p { flex: 1 0 70%; }
+.mini-regia .regia-coda button { flex: 1; }
+
+@media (max-width: 900px) {
+  .regia-tavolo { height: auto; min-height: 100dvh; grid-template: auto 1fr auto auto / minmax(0, 1fr); }
+  .regia-schede { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+  .w98 .regia-schede button { min-height: 52px; }
+  .regia-scheda { grid-template-columns: minmax(0, 1fr); }
 }

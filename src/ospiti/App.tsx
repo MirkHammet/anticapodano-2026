@@ -66,7 +66,7 @@ function Telefono() {
         <button className="chiamata" onClick={() => vai('missioni')}><Icona nome="busta" />Serve una tua risposta sulle missioni</button>
       )}
       {novita && mostra !== 'gadget' && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('gadget')}><Icona nome="pallina" />{novita}</button>}
-      <main className={mostra === 'regia' ? 'provvisorio' : ''}>
+      <main>
         {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'faccia' ? <Faccia />
           : mostra === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
             : mostra === 'ora' && Schermo ? <Schermo /> : <Casa ora={ora} vai={vai} voci={voci} conto={conto} adesso={adesso} />}

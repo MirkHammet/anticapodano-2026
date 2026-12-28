@@ -2,16 +2,20 @@ import { useSerata } from '../comune/serata'
 import { useComando } from './comando'
 import { Musica } from './Musica'
 import { Annuncio, InOnda } from './Serata'
+import { DaConsegnare, useCoda } from './Coda'
+import { Errore } from './Pezzi'
 import './regia.css'
 
 /** Regia tascabile, sul telefono di chi ha il ruolo: solo i comandi che servono quando il tablet è lontano. */
 export default function Mini() {
   const { serata } = useSerata()
   const { comanda, errore } = useComando()
+  const coda = useCoda()
   if (!serata) return null
   return (
-    <div className="mini-regia">
-      {errore && <p className="errore" role="alert">{errore}</p>}
+    <div className="regia mini-regia">
+      <Errore testo={errore} />
+      <DaConsegnare coda={coda} />
       <Musica breve />
       <InOnda serata={serata} comanda={comanda} />
       <Annuncio serata={serata} comanda={comanda} />

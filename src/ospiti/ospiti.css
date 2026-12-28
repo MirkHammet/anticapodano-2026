@@ -51,14 +51,5 @@
 .w98 .tasto-foto { background: var(--grigio); color: #000; box-shadow: var(--rilievo); font-size: 33px; font-weight: 700; min-height: 72px; }
 
 /* Schermi che aspettano la loro grafica: fondo nero e caratteri del Televideo. */
-.provvisorio { background: #000; color: #fff; font-family: 'VT323', ui-monospace, Menlo, monospace; font-size: 1.4rem; padding: 16px; max-width: none; }
-.telefono > main.provvisorio { width: 100%; }
-.w98 .provvisorio button { background: #444; color: #fff; box-shadow: none; text-shadow: none; }
-.w98 .provvisorio button:disabled { opacity: 0.5; color: #fff; }
-.w98 .provvisorio .tasto-rosso { background: var(--rosso); }
-.w98 .provvisorio :is(.tasto-verde, .giusta) { background: var(--verde); color: #000; }
-.w98 .provvisorio .tasto-giallo { background: var(--giallo); color: #000; }
-.w98 .provvisorio .tasto-blu { background: #0000e0; }
-.w98 .provvisorio :is(input, select, textarea) { background: #111; color: #fff; box-shadow: none; border: 2px solid #fff; }
 
 .classifica { flex: 1; min-height: 0; display: flex; padding: 0 8px 8px; background: #000; }

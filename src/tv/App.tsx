@@ -11,6 +11,7 @@ import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { GachaUscito } from '../moduli/gadget/Uscita'
+import { GachaInCoda } from './GachaInCoda'
 import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
@@ -86,6 +87,7 @@ function Schermo() {
   return (
     <div className="tv">
       <Contenuto />
+      <GachaInCoda key={modulo.id} modulo={modulo.id} />
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
       <GachaUscito ferma={modulo.musica === 'muta' || modulo.id === 'asta'} piena={modulo.id === 'attesa'} />
       {annuncio && <Annuncio testo={annuncio} piccolo={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}

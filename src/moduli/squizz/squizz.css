@@ -130,11 +130,4 @@
   .w98 .sq-opzioni button { min-height: 44px; }
   .sq-telefono .sq-numeri { display: none; }
 }
-
-/* Regia, ancora nell'aspetto provvisorio. */
 .sq-piede { min-height: 0; }
-.sq-tempi { align-items: center; }
-.sq-tempi > span { flex: 0 0 7.5em; }
-.sq-anni button { display: grid; justify-items: center; line-height: 1; min-width: 84px; }
-.sq-anni small { font-size: 0.9rem; min-height: 1em; }
-.sq-avvia { font-size: 1.8rem; padding: 8px 32px; }
