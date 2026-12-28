@@ -46,7 +46,7 @@ await foto(tv, 'icone-voto'); await foto(tel[0], 'icone-telefono'); await foto(r
 const testo = (await Promise.all(tutti.map((p) => p.locator('body').innerText()))).join()
 esito('nessuna icona vera durante il test', !/Icona vera|segreto/.test(testo))
 await tasto(regia, 'Chiudi il voto').click()
-await tv.getByText('VINCE Icona di prova col nome lungo 3!').waitFor({ timeout: 10000 })
+await tv.locator('.icone-vincitrice', { hasText: 'Icona di prova col nome lungo 3' }).waitFor({ timeout: 10000 })
 await foto(tv, 'icone-esito'); await foto(tel[0], 'icone-esito-telefono')
 esito('tre voti a zero, cambio idea compreso', (await leggi('icone_scontri?order=id.desc&limit=1'))[0].voti_a === 3)
 await tasto(regia, /^Conto alla rovescia$/).click()

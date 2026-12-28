@@ -98,7 +98,7 @@ await tv.locator('.asta-puntate li', { hasText: 'P2' }).waitFor({ timeout: 8000 
 await tel[2].getByLabel('La tua cifra in lire').fill('33500')
 await tasto(tel[2], 'Offri').click({ timeout: 5000 })
 await tel[1].getByText('ti hanno superato').waitFor({ timeout: 8000 })
-esito('cifra libera e sorpasso', await tasto(tel[2], '38.500').isDisabled())
+esito('cifra libera e sorpasso', await tel[2].getByText('Sei in testa').isVisible() && (await tasto(tel[2], '38.500').count()) === 0)
 await foto(tv, 'asta-tv'); await foto(tel[1], 'asta-telefono'); await foto(regia, 'regia-asta')
 await tv.getByText('E UNO...').waitFor({ timeout: 12000 })
 await tv.getByText('E DUE...').waitFor({ timeout: 4000 })
