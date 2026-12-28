@@ -20,7 +20,7 @@ export function Fuori({ anno, scorte, brani, avvia }: { anno: number | null; sco
   const [tutti, setTutti] = useState(false)
   const conAnno = !!anno && anno >= 1989
   const da = conAnno && !tutti ? anno : 0
-  const restano = (c: (typeof CATEGORIE)[number]) => (c.musica && !brani ? 0 : scorte.find((s) => s.categoria === c.id && s.anno === (c.id === 'videogiochi' ? 1 : da))?.restano ?? 0)
+  const restano = (c: (typeof CATEGORIE)[number]) => (c.musica && !brani ? 0 : scorte.find((s) => s.categoria === c.id && s.anno === da)?.restano ?? 0)
   const scelte = CATEGORIE.filter((c) => prese.includes(c.id) && restano(c) > 0)
   const quante = Math.min(quanti, scelte.reduce((s, c) => s + restano(c), 0))
   const tasto = (c: (typeof CATEGORIE)[number]) => {
