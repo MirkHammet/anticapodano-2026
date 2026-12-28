@@ -7,3 +7,4 @@ squizz-mp3
 *.mp3
 *.m4a
 privato
+*.tsbuildinfo

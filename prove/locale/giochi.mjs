@@ -128,6 +128,16 @@ esito('la regia non vede testi segreti', !/Testo segreto|Titolo finto/.test(awai
 await tasto(tel[1], 'Sì, confermo').click()
 await tv.getByText('Missione svelata').waitFor({ timeout: 10000 })
 await foto(tv, 'missioni-svelata')
+// In coda ci sono il lotto venduto e la prima missione riuscita: la TV avvisa, la regia consegna dalla striscia.
+await tv.locator('.coda-gacha', { hasText: 'Gacha vinto da' }).waitFor({ timeout: 15000 })
+for (const chi of ['P3', 'P1']) {
+  const striscia = regia.locator('.regia-coda', { hasText: `Gacha da consegnare a ${chi}` })
+  await striscia.waitFor({ timeout: 10000 }); await striscia.getByRole('button', { name: 'Consegna' }).click()
+}
+await tv.locator('.coda-gacha', { hasText: 'Tocca a' }).filter({ hasText: 'P1' }).waitFor({ timeout: 10000 })
+await tv.getByText('Missione svelata').waitFor({ state: 'detached', timeout: 40000 }); await foto(tv, 'tv-coda')
+await regia.locator('.regia-coda').waitFor({ state: 'detached', timeout: 10000 })
+esito('i premi in coda si consegnano dalla regia, con avviso in TV', (await leggi('palline?consegnata_il=is.null')).length === 0)
 esito('conferma immediata e svelata in TV', (await leggi('punti?gioco=eq.missioni')).reduce((s, x) => s + x.punti, 0) === 3)
 // P4 contesta, la regia manda al voto, vota solo P3 (e la regia, che gioca).
 await tasto(tel[0], 'Capito').click()
