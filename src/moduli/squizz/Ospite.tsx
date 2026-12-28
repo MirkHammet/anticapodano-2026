@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSessione } from '../../comune/sessione'
 import { useClassifica } from '../../comune/serata'
+import { useFacce } from '../../comune/facce'
+import { Ordine, inOrdine } from './Ordine'
 import { Avviso, Blocchi, Finestra, Icona } from '../../comune/win98/Win98'
 import { aParole, lire, migliaia, senzaPunti, soluzione, useImmagine, useRisposta, useSquizz, type Round } from './motore'
-import { Cruscotto, LETTERE, Lettore, iconaRound, nomeSquizz, secondiPrecisi, testoRound, titoloRound } from './Pezzi'
+import { Cruscotto, LETTERE, Lettore, iconaRound, nomeSquizz, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
 
 /** Il server accetta fino a mille miliardi di lire. */
@@ -18,6 +20,8 @@ export default function Ospite() {
   const { mia, rispondi } = useRisposta(round)
   const { profilo } = useSessione()
   const immagine = useImmagine(round)
+  const persone = useClassifica()
+  const facce = useFacce()
 
   const titolo = stato ? nomeSquizz(stato.anno) : 'Squizz'
   const messaggio = (icona: string, testo: string, sotto?: string) => (
@@ -30,7 +34,6 @@ export default function Ospite() {
   if (fase === 'annullata') return messaggio('no', 'Domanda annullata', 'Non vale per nessuno.')
 
   const esito = round.esiti?.find((e) => e.p === profilo?.id)
-  const bravi = (round.esiti ?? []).filter((e) => e.ok).sort((a, b) => a.ms - b.ms)
   const aperta = fase === 'rispondi' && !mia
   const chiusa = fase === 'esito'
   const prezzo = round.tipo === 'prezzo'
@@ -59,48 +62,30 @@ export default function Ospite() {
         </div>
       )}
       {(round.tipo === 'brano' || round.tipo === 'cartone') && !chiusa && <Lettore round={round} />}
-      {prezzo ? (chiusa ? <EsitoPrezzo round={round} mio={profilo?.id} oggetto={oggetto} />
-        : mia ? <>{oggetto}{mia.valore !== undefined && <p className="w98-incavo sq-detto">{lire(mia.valore)}</p>}<p>Vediamo quanto ci sei andato vicino.</p></>
+      {chiusa ? (
+        <>
+          <p className="w98-incavo sq-detto sq-soluzione">{prezzo ? soluzione(round) : <><b>{LETTERE[(round.giusta ?? 1) - 1].toUpperCase()}</b> {round.opzioni?.[(round.giusta ?? 1) - 1]}</>}</p>
+          <div className="w98-incavo sq-tabella"><Ordine round={round} righe={inOrdine(round, persone ?? [])} facce={facce} io={profilo?.id} stretto /></div>
+        </>
+      ) : prezzo ? (mia ? <>{oggetto}{mia.valore !== undefined && <p className="w98-incavo sq-detto">{lire(mia.valore)}</p>}<p>Vediamo quanto ci sei andato vicino.</p></>
           : <Prezzo key={round.id} round={round} aperta={aperta} secondi={secondi} oggetto={oggetto} manda={(valore) => rispondi({ valore })} />)
         : (
           <>
-            <p className={`sq-domanda ${chiusa ? 'lunga' : taglia(testoRound(round))}`}>{testoRound(round)}</p>
+            <p className={`sq-domanda ${taglia(testoRound(round))}`}>{testoRound(round)}</p>
             <div className="sq-opzioni">
               {round.opzioni?.map((testo, i) => {
-                const n = i + 1, giusta = chiusa && round.giusta === n, sbagliata = chiusa && mia?.scelta === n && !giusta
-                const classe = [mia?.scelta === n && 'scelta', giusta && 'giusta', sbagliata && 'sbagliata', chiusa && !giusta && !sbagliata && 'spenta'].filter(Boolean).join(' ')
+                const n = i + 1
+                const classe = mia?.scelta === n ? 'scelta' : ''
                 return (
                   <button key={n} className={classe} aria-pressed={mia?.scelta === n} disabled={!aperta} onClick={() => rispondi({ scelta: n })}>
-                    <Icona nome={giusta ? 'ok' : sbagliata ? 'errore' : `lettera_${LETTERE[i]}`} lato={giusta || sbagliata ? 32 : 40} /><span>{testo}</span>
+                    <Icona nome={`lettera_${LETTERE[i]}`} lato={40} /><span>{testo}</span>
                   </button>
                 )
               })}
             </div>
-            {chiusa && (
-              <div className="sq-numeri">
-                <p className="w98-solco"><b>{bravi.length}</b>giuste</p>
-                {esito?.ok && <p className="w98-solco"><b>{bravi.findIndex((e) => e.p === esito.p) + 1}°</b>posto</p>}
-                {esito && <p className="w98-solco"><b>{secondiPrecisi(esito.ms)}</b>tempo</p>}
-              </div>
-            )}
           </>
         )}
     </Finestra>
-  )
-}
-
-function EsitoPrezzo({ round, mio, oggetto }: { round: Round; mio?: string; oggetto: ReactNode }) {
-  const persone = useClassifica()
-  const giusto = Number(round.soluzione)
-  const scritti = (round.esiti ?? []).filter((e) => e.valore !== null).sort((a, b) => Math.abs(a.valore! - giusto) - Math.abs(b.valore! - giusto) || a.ms - b.ms)
-  return (
-    <>
-      {oggetto}
-      <p className="w98-incavo sq-detto">{soluzione(round)}</p>
-      <div className="w98-elenco"><table><tbody>
-        {scritti.map((e, i) => <tr key={e.p} className={e.p === mio ? 'io' : ''}><td>{i + 1}</td><td>{persone?.find((p) => p.profilo_id === e.p)?.nome ?? '...'}</td><td className="destra">{migliaia(e.valore!)}</td></tr>)}
-      </tbody></table></div>
-    </>
   )
 }
 

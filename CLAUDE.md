@@ -65,6 +65,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 ## Squizz (`src/moduli/squizz/`)
 
 - `motore.ts` è tutta la logica dei client; `Ospite`, `Tv`, `Regia` e `squizz.css` sono solo aspetto.
+- A domanda chiusa `Ordine.tsx` mette tutti in fila (giusti dal più veloce, sbagliati, senza risposta; nei prezzi per distanza), in TV e sui telefoni; in TV le facce arrivano sulle risposte scelte. Dieci persone devono starci senza scorrere.
 - Il server fa i conti: `squizz_avanza()` guarda l'ora e apre o chiude le domande. La chiama la TV; se tace, i telefoni.
 - Una domanda = una riga di `squizz_round`, soluzione ed esiti compresi, scritti solo alla chiusura. Niente ricariche.
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
