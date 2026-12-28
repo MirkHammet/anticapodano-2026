@@ -1,7 +1,8 @@
 #!/bin/bash
 # Prova di tutti i giochi in locale, con materiale finto: motori SQL, poi TV, regia e telefoni veri nel browser.
-# Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi]   (dopo npm run build)
-# schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). Senza argomento, tutti e due insieme.
+# Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi|prova]   (dopo npm run build)
+# schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). prova = modalità test, anni in TV e icone (circa 90 s).
+# Senza argomento, tutti insieme.
 # Non tocca il database vero. PostgREST: https://github.com/PostgREST/postgrest/releases
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -11,10 +12,16 @@ q "$PG/postgres" -c 'drop role if exists anon' -c 'drop role if exists authentic
 DB="$PG/prova_squizz"
 q "$DB" -f prove/locale/finto-supabase.sql 2>/dev/null
 for f in supabase/migrations/*.sql; do q "$DB" -f "$f"; done
+for m in prova icone; do
+  q "$PG/postgres" -c "drop database if exists prova_motore_$m" -c "create database prova_motore_$m template prova_squizz"
+  q "$PG/prova_motore_$m" -f "prove/locale/$m.sql" >/dev/null
+done
+echo 'ok   modalità test, icone e presentazioni'
 q "$DB" -f prove/locale/squizz.sql >/dev/null
 echo 'ok   motore dello Squizz'
 q "$DB" -f prove/locale/giochi.sql >/dev/null
 echo 'ok   motori di Ruota, asta e missioni'
+q "$DB" -f prove/locale/finto-materiale.sql
 export SEGRETO="$(head -c 32 /dev/urandom | base64)"
 node_modules/.bin/vite preview --port 4173 --strictPort >/dev/null 2>&1 &
 FERMA="$!"
@@ -22,7 +29,7 @@ trap 'kill $FERMA 2>/dev/null || true' EXIT
 # Le due prove vanno insieme, ognuna sulla sua copia del database.
 porta=3111
 declare -A prove
-for prova in ${1:-schermi giochi}; do
+for prova in ${1:-schermi giochi prova}; do
   q "$PG/postgres" -c "drop database if exists prova_$prova" -c "create database prova_$prova template prova_squizz"
   PGRST_DB_URI="$PG/prova_$prova" PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET="$SEGRETO" PGRST_SERVER_PORT=$porta "$POSTGREST" >/dev/null 2>&1 &
   FERMA="$FERMA $!"

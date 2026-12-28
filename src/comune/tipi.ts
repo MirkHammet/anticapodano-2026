@@ -7,6 +7,8 @@ export type Serata = {
   /** Anno che si sta ripercorrendo (1989 = anno zero), scelto dalla regia. */
   anno: number | null
   mezzanotte: string
+  /** Modalità test: materiale finto, risultati buttati allo spegnimento. Si cambia solo con prova_regia(). */
+  prova: boolean
   promemoria_min: number[]
   finale_attivo: boolean
   annuncio: string | null

@@ -11,6 +11,7 @@ import { Punti } from './Punti'
 import { Gadget } from './Gadget'
 import { Facce } from './Facce'
 import { Salute, useSalute } from './Salute'
+import { Prova } from './Prova'
 
 export default function App() {
   return (
@@ -44,7 +45,7 @@ function Regia() {
           ))}
         </nav>
         <main>
-          {scheda === 'serata' && <><Anno serata={serata} comanda={comanda} /><Annuncio serata={serata} comanda={comanda} /><Mezzanotte serata={serata} comanda={comanda} /></>}
+          {scheda === 'serata' && <><Anno serata={serata} comanda={comanda} /><Annuncio serata={serata} comanda={comanda} /><Mezzanotte serata={serata} comanda={comanda} /><Prova accesa={serata.prova} /></>}
           {Gioco && <section className="riquadro" key={scheda}><Gioco /></section>}
           {scheda === 'punti' && <><Punti /><Gadget /></>}
           {scheda === 'salute' && <><Salute salute={salute} /><Facce /></>}

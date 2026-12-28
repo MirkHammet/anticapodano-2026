@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { supabase } from './supabase'
 import { rimisuraOrologio, sincronizzaOrologio } from './orologio'
 import type { RigaClassifica, Serata } from './tipi'
@@ -69,7 +69,8 @@ export function ProviderSerata({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  return <ContestoSerata.Provider value={{ serata, collegato }}>{children}</ContestoSerata.Provider>
+  // Entrando o uscendo dalla modalità test ogni schermo riparte da zero: i dati di prima non c'entrano più.
+  return <ContestoSerata.Provider value={{ serata, collegato }}><Fragment key={String(serata?.prova)}>{children}</Fragment></ContestoSerata.Provider>
 }
 
 /** Classifica generale. I cambi ravvicinati (dieci risposte insieme) fanno partire una sola lettura. */

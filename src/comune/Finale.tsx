@@ -14,9 +14,11 @@ export function inFinale(serata: Serata, ora: number): boolean {
 
 export function Finale({ serata, ora }: { serata: Serata; ora: number }) {
   const { totale_s } = mancano(serata.mezzanotte, ora)
+  const prova = serata.prova && <p className="in-prova">MODALITÀ TEST</p>
   if (totale_s > 0) {
     return (
       <div className={`finale ${totale_s <= 10 ? 'finale-ultimi' : ''}`}>
+        {prova}
         {totale_s > 10 && <p className="ciano">MANCANO ALLA MEZZANOTTE</p>}
         <Cifroni key={totale_s <= 10 ? totale_s : 'minuto'} testo={String(totale_s)} className="giallo" />
       </div>
@@ -24,6 +26,7 @@ export function Finale({ serata, ora }: { serata: Serata; ora: number }) {
   }
   return (
     <div className="finale finale-duemila">
+      {prova}
       <p className="ciano">ULTIM'ORA</p>
       <Cifroni testo="2000" className="giallo" />
       <p className="verde">BUON ANNO, DISAGIATI</p>

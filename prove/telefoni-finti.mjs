@@ -1,5 +1,6 @@
 // Prova della base con telefoni finti: 1 TV, 1 regia, N ospiti su connessione lenta, contro il database vero.
 // Uso: INVITO=... REGIA=... node prove/telefoni-finti.mjs   (dopo `npm run build` e `npm run preview`)
+// Gira in modalità test: materiale finto, e alla fine punti e giochi della festa tornano com'erano.
 // Crea profili che iniziano per "prova-": vanno cancellati a fine prova (vedi CLAUDE.md).
 import { createRequire } from 'node:module'
 const { chromium } = createRequire(import.meta.url)('playwright')
@@ -40,6 +41,12 @@ const foto = (p, n) => FOTO && p.screenshot({ path: `${FOTO}/${n}.png` })
 
 const regia = await apri('regia.html', REGIA, `Prova regia ${giro}`, { width: 1180, height: 820 })
 await regia.getByText('COSA FACCIAMO').waitFor()
+const spenta = await regia.getByRole('button', { name: 'Accendi il test' }).waitFor({ timeout: 15000 }).then(() => true, () => false)
+if (!spenta) { console.log('FAIL il test è già acceso: qualcuno sta provando, mi fermo'); await browser.close(); process.exit(1) }
+await regia.getByRole('button', { name: 'Accendi il test' }).click()
+await regia.getByRole('button', { name: 'Sì', exact: true }).click()
+await regia.locator('.in-prova').waitFor({ timeout: 15000 })
+esito('modalità test accesa', true)
 const tv = await apri('tv.html', REGIA, `Prova regia ${giro}`, { width: 1920, height: 1080 })
 await tv.getByRole('button', { name: 'Accendi la TV' }).click()
 const telefoni = await Promise.all(Array.from({ length: N }, (_, i) =>
@@ -108,6 +115,24 @@ await foto(tv, 'tv-asta')
 await scheda('Serata')
 await regia.getByRole('button', { name: 'Conto alla rovescia' }).click()
 
+// Anno in TV, poi le icone: votano tutti insieme, anche dai telefoni lenti.
+await regia.getByRole('button', { name: '1990', exact: true }).click()
+await scheda('L\'anno in TV')
+await regia.getByRole('button', { name: 'Avvia il 1990' }).click()
+await tv.locator('.anni-apertura').waitFor({ timeout: 10000 }); await foto(tv, 'tv-anno-apertura')
+await regia.getByRole('button', { name: 'Avanti' }).click({ timeout: 10000 })
+await tv.locator('.anni-numero').waitFor({ timeout: 10000 }); await foto(tv, 'tv-anno')
+esito('anno in TV', true)
+await scheda('Icone')
+await regia.getByRole('button', { name: 'Avvia le icone del 1990' }).click()
+await Promise.all(telefoni.map(async (p, i) => { await p.locator('.icone-telefono button').nth(i % 3 ? 0 : 1).click({ timeout: 15000 }); await p.getByText('Votato!').waitFor({ timeout: 10000 }) }))
+await tv.getByText(`Hanno votato in ${N}`).waitFor({ timeout: 8000 })
+await foto(tv, 'tv-icone'); await foto(telefoni[0], 'telefono-icone')
+await tv.getByText('VINCE').waitFor({ timeout: 40000 }); await foto(tv, 'tv-icone-esito')
+esito('icone: dieci voti insieme', true)
+await scheda('Serata')
+await regia.getByRole('button', { name: 'Conto alla rovescia' }).click()
+
 // Rete che cade su un telefono proprio mentre parte il finale
 await telefoni[5].context().setOffline(true)
 await telefoni[5].getByText('Rete assente').waitFor({ timeout: 32000 })
@@ -128,6 +153,10 @@ await foto(tv, 'tv-duemila'); await foto(telefoni[0], 'telefono-duemila')
 await regia.getByRole('button', { name: 'Rimetti la mezzanotte vera' }).click()
 await telefoni[0].getByText('Ciao').waitFor({ timeout: 15000 })
 esito('mezzanotte vera ripristinata', true)
+await regia.getByRole('button', { name: 'Spegni il test' }).click()
+await regia.getByRole('button', { name: 'Sì', exact: true }).click()
+await Promise.all([tv, ...telefoni].map((p) => p.locator('.in-prova').waitFor({ state: 'detached', timeout: 32000 })))
+esito('modalità test spenta ovunque', true)
 
 // Chi non è regia non comanda
 await telefoni[1].goto(`${BASE}regia.html`)

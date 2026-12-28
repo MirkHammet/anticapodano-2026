@@ -1,0 +1,10 @@
+/* Aspetto provvisorio: i tre stili veri arrivano dai wireframe, agganciati a data-stile. */
+.anni-tv { position: relative; display: grid; grid-template-columns: auto 1fr; gap: 4vw; align-items: center; min-height: 62vh; }
+.anni-tv p, .anni-tv h2 { margin: 0; }
+.anni-tv h2 { font-weight: 400; font-size: 11vh; line-height: 0.95; color: var(--giallo); }
+.anni-tv img { width: 34vw; max-height: 60vh; object-fit: contain; }
+.anni-testo { display: grid; gap: 3vh; font-size: 7vh; line-height: 1.05; min-width: 0; overflow-wrap: anywhere; }
+.anni-testo:first-child { grid-column: 1 / -1; }
+.anni-apertura { grid-column: 1 / -1; text-align: center; font-size: 6vh; display: grid; gap: 2vh; }
+.anni-apertura .anni-anno { font-size: 34vh; line-height: 0.8; color: var(--ciano); }
+.anni-numero { position: absolute; right: 0; bottom: -8vh; }

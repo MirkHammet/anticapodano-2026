@@ -29,7 +29,20 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - L'ora è sempre quella del server: `adesso()` e `useAdesso()`, mai `Date.now()`.
 - Promemoria della mezzanotte (`src/tv/promemoria.ts`): mai sopra una domanda. Con lo Squizz in onda la TV chiede il posto a `squizz_promemoria()`, che fa slittare la domanda dopo.
 - L'ultimo minuto (`Finale`) prende da solo tutti gli schermi.
-- Lo schema `bozze`, non esposto, contiene il materiale dello Squizz prima dell'uso.
+- Lo schema `bozze`, non esposto, contiene il materiale segreto dei giochi prima dell'uso.
+
+## Modalità test (`serata.prova`)
+
+- `prova_regia('accendi' | 'azzera' | 'spegni')`, dalla scheda Serata. All'accensione i risultati della festa vanno in `private.festa_salvata`, allo spegnimento tornano.
+- Il materiale finto sta in `bozze_test`, stesse tabelle di `bozze`. Le funzioni leggono SEMPRE le viste di `materiale`, mai `bozze` direttamente. Eccezione voluta: `bozze.anni_schede`, vere anche in test.
+- Un gioco nuovo aggiunge le sue tabelle di risultati a `private.tabelle_serata()` (padri prima dei figli) e riporta a zero il suo stato quando cambia `prova`.
+- Tempi e regole impostati in regia restano; mezzanotte e anno tornano com'erano. Al cambio ogni schermo riparte da zero (`ProviderSerata`).
+
+## Anno in TV e icone (`src/moduli/anni|icone/`)
+
+- Anni: pagine in `bozze.anni_schede` (`ordine` 0 = apertura), `anni_stato` dice quale. La TV va avanti da sola. `stileAnno()` alterna i tre aspetti, agganciati a `data-stile`.
+- Icone: due sfidanti dell'anno, poi chi vince contro la campionessa. Nessun punto. Voti in `private.icone_voti`, conteggi solo a voto chiuso.
+  Disegni in `bozze.icone`: strisce 256x256, 4 per riga (`fermo` 16, `colpo` 8, `sconfitta` 8) e `ritratto`. Senza, si vede l'iniziale.
 
 ## Squizz (`src/moduli/squizz/`)
 
@@ -96,9 +109,9 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `giochi` = il resto).
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `giochi` = il resto).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
-- `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni) girano contro il database vero, `prove/musica.mjs` anche con
+- `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici
   stanno in `public.impostazioni`. A fine prova cancellare i profili creati:
   `delete from auth.users u using public.profili p where p.id = u.id and p.slug like 'prova-%';`
