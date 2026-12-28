@@ -75,7 +75,7 @@ const misure = await finto.locator('#p').textContent()
 esito('controller di lato, nella stanza giusta', /640x3\d\d$/.test(misure), misure.replace(/pad=\w+/, 'pad=...'))
 await foto(uno, 'fotten-tel-pad')
 await tv.getByText(`Manca solo ${nome(i.b)}`).waitFor({ timeout: 8000 })
-esito('col tabellone la musica suona', (await tv.locator('.ft-sopra').count()) === 1)
+esito('finché manca uno resta il tabellone', (await tv.locator('.ft-sopra').count()) === 1)
 await tasto(due, 'Uso il controller vero').click()
 const gioco = tv.frameLocator('iframe[title="Fotten"]')
 const sigla = (id) => persone.find((p) => p.id === id).sigla
@@ -90,6 +90,16 @@ await gioco.getByText('riposo').waitFor({ timeout: 5000 })
 esito('si torna al tabellone e il gioco riposa', (await attuale()).id !== i.id)
 esito('sul telefono il controller si chiude', await quando(async () => !(await uno.locator('.ft-pad').count())))
 await foto(uno, 'fotten-tel-dopo')
+
+// ---------- Il gioco si ricarica subito dopo il risultato: non deve riaprire l'incontro finito
+i = await attuale()
+await rpc('fotten_regia', { azione: 'imposta', valori: { pausa_s: 60 } })
+await tasto(regia, 'Via, si gioca').click()
+await quando(async () => (await leggi(`fotten_incontri?id=eq.${i.id}`))[0].stato === 'fatto')
+await rpc('fotten_regia', { azione: 'ricarica', valori: {} })
+esito('ricaricato dopo il risultato va al tabellone', await quando(async () => (await stato()).fase === 'tabellone', 12000))
+await rpc('fotten_regia', { azione: 'imposta', valori: { pausa_s: 10 } })
+await gioco.getByText('riposo').waitFor({ timeout: 8000 })
 
 // ---------- La rete cade mentre finisce l'incontro: il risultato aspetta sul Mac
 i = await attuale()

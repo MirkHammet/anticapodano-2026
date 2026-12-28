@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { adesso } from '../../comune/orologio'
 import { useSerata } from '../../comune/serata'
 import { supabase } from '../../comune/supabase'
-import type { Accesso, Torneo } from './motore'
+import { comandaFotten, type Accesso, type Torneo } from './motore'
 import { cambiaPonte, mandaRisultati, ponte, segnaRisultato } from './ponte'
 
 /** Dopo tanto silenzio il gioco si ricarica; ogni volta che non basta si aspetta il doppio. */
@@ -22,6 +23,10 @@ export function Gioco({ torneo, accesso }: { torneo: Torneo; accesso: Accesso & 
   const falliti = useRef(0)
   const inGioco = stato.fase === 'gioco'
   const [attacca, setAttacca] = useState(false)
+  /** Un gioco appena ricaricato non sa che quell'incontro è già finito: si va dritti al tabellone. */
+  const [caricato, setCaricato] = useState(adesso)
+  const superato = inGioco && !!stato.torna_il && attuale?.stato === 'fatto' && Date.parse(attuale.giocato_il!) < caricato
+  useEffect(() => { if (superato) comandaFotten('tabellone') }, [superato])
   useEffect(() => {
     if (!inGioco) return setAttacca(false)
     const t = window.setTimeout(() => setAttacca(true), ATTACCO_MS)
@@ -31,7 +36,7 @@ export function Gioco({ torneo, accesso }: { torneo: Torneo; accesso: Accesso & 
   const { url, origine } = useMemo(() => { const u = new URL('?hub=1', accesso.indirizzo); return { url: u.href, origine: u.origin } }, [accesso.indirizzo])
   const messaggio = JSON.stringify({
     fonte: 'anticapodano', v: 1, tipo: 'stato', prova: !!serata?.prova,
-    scena: inGioco && attacca ? 'gioco' : 'riposo', volume: stato.volume, giocatori: accesso.giocatori ?? [],
+    scena: inGioco && attacca && !superato ? 'gioco' : 'riposo', volume: stato.volume, giocatori: accesso.giocatori ?? [],
     incontro: attuale && !stato.libera ? { id: attuale.id, tentativo: attuale.tentativo, numero: numero(attuale), lati: [attuale.a, attuale.b] } : null,
   })
   const daDire = useRef(messaggio)
@@ -48,6 +53,7 @@ export function Gioco({ torneo, accesso }: { torneo: Torneo; accesso: Accesso & 
 
   const chiave = `${stato.ricarica}.${giro}`
   useEffect(() => {
+    setCaricato(adesso())
     let ultimo = Date.now()
     let detto = ''
     let dettoIl = 0
