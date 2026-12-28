@@ -140,11 +140,15 @@ begin
   -- Hanno risposto tutti: la domanda si chiude senza aspettare il tempo.
   perform pg_temp.prossima(); r := pg_temp.ultimo(); assert r.stato = 'aperto', 'domanda da chiudere';
   update public.squizz_round set inizia_il = clock_timestamp() - interval '3 seconds', scade_il = clock_timestamp() + interval '12 seconds' where id = r.id;
-  for i in 0..4 loop perform pg_temp.sono(i); perform public.squizz_rispondi(r.id, 1::smallint); end loop;
+  -- Il quinto è iscritto ma non collegato: non conta.
+  insert into public.presenze (profilo_id, visto_il) select p.id, case when p.nome = 'P5' then now() - interval '1 hour' else now() end from public.profili p where p.nome <> 'P4';
+  insert into public.presenze (profilo_id, visto_il) select p.id, now() from public.profili p where p.nome = 'P4';
+  for i in 0..3 loop perform pg_temp.sono(i); perform public.squizz_rispondi(r.id, 1::smallint); end loop;
   perform public.squizz_avanza();
   assert (pg_temp.ultimo()).stato = 'aperto' and (pg_temp.ultimo()).scade_il > clock_timestamp(), 'chiusa mentre ne manca uno';
-  perform pg_temp.sono(5); perform public.squizz_rispondi(r.id, 1::smallint); perform public.squizz_avanza();
-  assert (pg_temp.ultimo()).stato = 'chiuso' and jsonb_array_length((pg_temp.ultimo()).esiti) = 6, 'non si chiude quando hanno risposto tutti';
+  perform pg_temp.sono(4); perform public.squizz_rispondi(r.id, 1::smallint); perform public.squizz_avanza();
+  assert (pg_temp.ultimo()).stato = 'chiuso' and jsonb_array_length((pg_temp.ultimo()).esiti) = 5, 'non si chiude quando hanno risposto tutti i collegati';
+  delete from public.presenze;
   perform pg_temp.sono(0);
 
   perform public.squizz_regia('azzera', '{"anno":1994}');
