@@ -102,6 +102,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - A schermo si dice sempre "gacha", mai pallina o gadget; la versione oro si chiama "foil", mai "foil oro". Nome, immagine e foil si vedono solo ad apertura finita, in TV e sul telefono. Un foil esce prima come pezzo normale e si rivela dopo `FOIL_MS` (scelto da Mirko). Le copie sono fisse, la regia non le cambia.
 - Pezzi vinti all'Antinatale: `antinatale_gacha` (chi, cosa), che diventano righe di `palline` con gioco `antinatale` quando la persona si iscrive o la regia la collega.
   Stanno negli album e si scambiano, ma non contano nell'urna né nelle statistiche. Immagini dei modelli in `gadget_immagini`, mai nel repository.
+- In TV il pezzo si mostra con `Pezzo.tsx`: modello 3D che gira (three, `scena3d.js`), immagine se manca. I modelli stanno in `gadget_modelli`, mai nel repository, e li carica la regia con `gacha_modello()`.
+  `useModello(id)` chiamato prima lo scarica in anticipo. Mai importarli dall'app dei telefoni: three pesa.
 - Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
 - Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
 

@@ -361,6 +361,12 @@ begin
   perform public.gacha_regia('immagini', '{"4":"data:image/webp;base64,AAAA","4f":"data:image/webp;base64,BBBB","12":"data:image/webp;base64,CCCC"}');
   assert (select immagine like '%BBBB' from public.gadget_immagini where gadget_id = 4 and oro) and (select count(*) from public.gadget_immagini) = 3, 'immagini';
   delete from public.gadget_immagini;
+  perform public.gacha_modello(4::smallint, '#aabbcc', 'AAAA'); perform public.gacha_modello(4::smallint, '#aabbcc', 'BBBB');
+  assert (select modello = 'BBBB' and (select count(*) from public.gadget_modelli) = 1 from public.gadget_modelli), 'modelli 3D';
+  perform pg_temp.sono(1);
+  begin perform public.gacha_modello(4::smallint, '#aabbcc', 'CCCC'); raise exception 'NO';
+  exception when others then assert sqlerrm = 'Solo per la regia', 'i modelli li carica solo la regia'; end;
+  perform pg_temp.sono(0); delete from public.gadget_modelli;
 
   -- Facce: la propria, o quella di chiunque se si è regia. Una foto nuova butta l'avatar vecchio.
   perform pg_temp.sono(1);
