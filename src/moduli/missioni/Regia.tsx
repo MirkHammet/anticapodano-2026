@@ -14,6 +14,11 @@ type Decisione = { id: number; testo: string; annullata: boolean; creata_il: str
 const prezzi = (attuale: number) => [...new Set([0, 5_000, 10_000, 20_000, 30_000, 50_000, attuale])].sort((a, b) => a - b).map((x) => <option key={x} value={x}>{x ? lire(x) : 'gratis'}</option>)
 
 /** Chi tiene la regia gioca: delle missioni ancora segrete qui si vedono solo persona, stato e durata. */
+// Chi ha provato due volte sulla stessa missione ha un tasto solo: quello dell'accusa accolta, se c'è, o dell'ultima.
+const unaATesta = <A extends { da: string; stato: string }>(accuse: A[]) => [...new Map(
+  [...accuse].sort((a, b) => Number(a.stato === 'giusta') - Number(b.stato === 'giusta')).map((a) => [a.da, a]),
+).values()]
+
 export default function Regia() {
   const g = useMissioni()
   const { persone, nome } = usePersone()
@@ -49,33 +54,18 @@ export default function Regia() {
       <>
         <Errore testo={errore} />
         <div className="riga largo"><button onClick={() => setScelto(null)}>Torna all'elenco</button><b className="regia-annone">{nome(scelto)}</b></div>
-        <Gruppo titolo="Adesso" spiega="Cosa deve fare resta segreto anche a te.">
-          {segrete.map((m) => (
-            <div key={m.id} className="regia-caso w98-incavo">
-              <p>{comeSta(m)}</p>
-              {m.stato === 'da_confermare' && <label className="fianco">{nome(m.testimone_id)} non risponde?
-                <select value="" onChange={(e) => comanda('testimone', { missione: m.id, chi: e.target.value })} aria-label="Cambia testimone"><option value="">Fai confermare a...</option>{persone.filter((p) => p.id !== scelto && p.id !== m.testimone_id).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
-            </div>
-          ))}
-          {!segrete.length && <p>Nessuna missione in corso.</p>}
-          <p>{segrete.length ? 'È impossibile, o si è bruciata per sbaglio?' : 'Vuoi dargliene una?'}</p>
-          <Conferma testo="Dagli una missione nuova" domanda="Gratis, non gli costa il cambio?" fai={() => comanda('nuova', { chi: scelto })} />
-        </Gruppo>
         <div className="regia-colonna">
-          <Gruppo className="riempie" titolo={`Missioni finite: ${svelate.length}`} spiega="Se una è stata giudicata male la correggi qui: i punti si rifanno da soli.">
-            <ul className="regia-lista scorre">
-              {svelate.map((m) => (
-                <li key={m.id} className="mi-finita"><p><Luce di={m.stato === 'riuscita' && m.valida ? 'verde' : 'rosso'} /><span><b>{m.titolo}</b>: {comeAndata(m)}</span></p>
-                  <div className="scelte">
-                    {g.accuse.filter((a) => a.missione_id === m.id && a.stato !== 'in_attesa').map((a) => (
-                      <button key={a.id} onClick={() => comanda('rettifica', { accusa: a.id, giusta: a.stato !== 'giusta' })}>
-                        {a.stato === 'giusta' ? `${nome(a.da)} non l'aveva sgamata` : `${nome(a.da)} l'aveva sgamata davvero`}</button>
-                    ))}
-                    <Conferma testo="Rimettila in corso" domanda="Torna segreta?" fai={() => comanda('riapri', { missione: m.id })} />
-                  </div></li>
-              ))}
-              {!svelate.length && <li>Nessuna.</li>}
-            </ul>
+          <Gruppo titolo="Adesso" spiega="Cosa deve fare resta segreto anche a te.">
+            {segrete.map((m) => (
+              <div key={m.id} className="regia-caso w98-incavo">
+                <p>{comeSta(m)}</p>
+                {m.stato === 'da_confermare' && <label className="fianco">{nome(m.testimone_id)} non risponde?
+                  <select value="" onChange={(e) => comanda('testimone', { missione: m.id, chi: e.target.value })} aria-label="Cambia testimone"><option value="">Fai confermare a...</option>{persone.filter((p) => p.id !== scelto && p.id !== m.testimone_id).map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>}
+              </div>
+            ))}
+            {!segrete.length && <p>Nessuna missione in corso.</p>}
+            <p>{segrete.length ? 'È impossibile, o si è bruciata per sbaglio?' : 'Vuoi dargliene una?'}</p>
+            <Conferma testo="Dagli una missione nuova" domanda="Gratis, non gli costa il cambio?" fai={() => comanda('nuova', { chi: scelto })} />
           </Gruppo>
           <Gruppo titolo={`Lire: ${spese.length} ${spese.length === 1 ? 'acquisto' : 'acquisti'}`} spiega="Cambi e missioni in più pagati in lire.">
             <ul className="regia-lista">
@@ -84,6 +74,21 @@ export default function Regia() {
             </ul>
           </Gruppo>
         </div>
+        <Gruppo className="riempie" titolo={`Missioni finite: ${svelate.length}`} spiega="Se una è stata giudicata male la correggi qui: i punti si rifanno da soli.">
+          <ul className="regia-lista scorre">
+            {svelate.map((m) => (
+              <li key={m.id} className="mi-finita"><p><Luce di={m.stato === 'riuscita' && m.valida ? 'verde' : 'rosso'} /><span><b>{m.titolo}</b>: {comeAndata(m)}</span></p>
+                <div className="scelte">
+                  {unaATesta(g.accuse.filter((a) => a.missione_id === m.id && a.stato !== 'in_attesa')).map((a) => (
+                    <button key={a.id} onClick={() => comanda('rettifica', { accusa: a.id, giusta: a.stato !== 'giusta' })}>
+                      {a.stato === 'giusta' ? `${nome(a.da)} non l'aveva sgamata` : `${nome(a.da)} l'aveva sgamata davvero`}</button>
+                  ))}
+                  <Conferma testo="Rimettila in corso" domanda="Torna segreta?" fai={() => comanda('riapri', { missione: m.id })} />
+                </div></li>
+            ))}
+            {!svelate.length && <li>Nessuna.</li>}
+          </ul>
+        </Gruppo>
       </>
     )
   }
