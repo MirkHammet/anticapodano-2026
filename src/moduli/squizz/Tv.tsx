@@ -5,7 +5,8 @@ import { Avviso, Blocchi, Finestra, Icona, Spunta } from '../../comune/win98/Win
 import { Schermo98 } from '../../tv/Schermo98'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { Fondo, T, entro } from '../../comune/televideo/Teletext'
-import { lire, nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz, type Round } from './motore'
+import { Contanti } from './Contanti'
+import { migliaia, nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz, type Round } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
 import { Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, secondiPrecisi, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
@@ -30,7 +31,7 @@ export default function Tv() {
   )
   if (!stato) return messaggio('orologio', 'Attendere, prego...')
   if (!round || fase === 'fermo') return messaggio('telefono', 'Telefoni in mano', 'La prima domanda sta per arrivare.')
-  if (fase === 'pausa') return messaggio('info', 'Squizz in pausa', 'Si riprende da qui.')
+  if (fase === 'pausa') return messaggio('info', 'Squizz in pausa', 'Si riparte da qui.')
   if (fase === 'annullata') return messaggio('no', 'Domanda annullata', 'Non vale per nessuno.')
 
   const esito = fase === 'esito'
@@ -58,7 +59,13 @@ export default function Tv() {
         {round.tipo === 'prezzo' ? (
           <div className="sq-prezzare">
             <div className="w98-incavo sq-oggetto-riquadro">{immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <span className="sq-oggetto sq-mistero" aria-hidden>?</span>}</div>
-            {esito ? <EsitoPrezzo round={round} nome={nome} /> : (
+            {esito ? (
+              <div>
+                <p className="sq-domanda">{round.testo}</p>
+                <p className="sq-costava">Costava <span className="w98-incavo">{soluzione(round)}</span></p>
+                <Contanti valore={Number(round.soluzione)} anno={round.anno_vero ?? round.anno} />
+              </div>
+            ) : (
               <div>
                 <p className="sq-blu">Quanto costava?</p>
                 <p className="sq-domanda">{round.testo}</p>
@@ -68,6 +75,7 @@ export default function Tv() {
             )}
           </div>
         ) : (!brano || esito) && <p className="sq-domanda">{testoRound(round)}</p>}
+        {round.tipo === 'prezzo' && esito && <Vicini round={round} nome={nome} />}
         {!esito && tempo}
         {round.opzioni && (
           <ol className="sq-opzioni">
@@ -100,21 +108,19 @@ export default function Tv() {
   )
 }
 
-function EsitoPrezzo({ round, nome }: { round: Round; nome: (id: string) => string }) {
+/** Chi ha scritto cosa, dal più vicino al più lontano: cinque per colonna. */
+function Vicini({ round, nome }: { round: Round; nome: (id: string) => string }) {
   const giusto = Number(round.soluzione)
   const scritti = (round.esiti ?? []).filter((e) => e.valore !== null).sort((a, b) => Math.abs(a.valore! - giusto) - Math.abs(b.valore! - giusto) || a.ms - b.ms)
-  const primi = scritti.slice(0, 5), altri = scritti.slice(5)
+  if (!scritti.length) return <p className="sq-vicini">Non ha scritto niente nessuno.</p>
+  const punti = !senzaPunti(round.anno)
   return (
-    <div>
-      <p className="sq-domanda">{round.testo}</p>
-      <p className="sq-costava">Costava <span className="w98-incavo">{soluzione(round)}</span></p>
-      {primi.length ? (
-        <div className="w98-elenco"><table>
-          <thead><tr><th>Chi c'è andato vicino</th><th className="destra">Ha scritto</th>{!senzaPunti(round.anno) && <th className="destra">Punti</th>}</tr></thead>
-          <tbody>{primi.map((e, i) => <tr key={e.p} className={i === 0 ? 'io' : ''}><td>{nome(e.p)}</td><td className="destra">{lire(e.valore!)}</td>{!senzaPunti(round.anno) && <td className="destra">{e.punti ? `+${e.punti}` : ''}</td>}</tr>)}</tbody>
-        </table></div>
-      ) : <p>Non ha scritto niente nessuno.</p>}
-      {altri.length > 0 && <p className="sq-altri">Gli altri: {altri.map((e) => `${nome(e.p)} ${lire(e.valore!)}`).join(', ')}</p>}
+    <div className="sq-vicini">
+      {[scritti.slice(0, 5), scritti.slice(5)].map((colonna, c) => colonna.length > 0 && (
+        <div className="w98-elenco" key={c}><table><tbody>
+          {colonna.map((e, i) => <tr key={e.p} className={c + i === 0 ? 'io' : ''}><td>{c * 5 + i + 1}. {nome(e.p)}</td><td className="destra">{migliaia(e.valore!)}</td>{punti && <td className="destra sq-punti">{e.punti ? `+${e.punti}` : ''}</td>}</tr>)}
+        </tbody></table></div>
+      ))}
     </div>
   )
 }

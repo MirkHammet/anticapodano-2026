@@ -25,7 +25,7 @@ export default function Ospite() {
   )
   if (!stato) return messaggio('orologio', 'Attendere, prego...')
   if (!round || fase === 'fermo') return messaggio('telefono', 'Si parte!', 'Tieni il telefono in mano, la prima domanda sta per arrivare.')
-  if (fase === 'pausa') return messaggio('info', 'Squizz in pausa', 'Si riprende da qui.')
+  if (fase === 'pausa') return messaggio('info', 'Squizz in pausa', 'Si riparte da qui.')
   if (fase === 'fine') return messaggio('coppa', 'Finito!', 'I risultati sono in TV.')
   if (fase === 'annullata') return messaggio('no', 'Domanda annullata', 'Non vale per nessuno.')
 

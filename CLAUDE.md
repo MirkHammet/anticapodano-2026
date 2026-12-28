@@ -68,6 +68,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
   dell'anno (10, 8, 6, 5, 4, 3, 2, poi 1) più 2 al migliore di ogni `categoria`, rifatto da `private.squizz_punti_anno()` a ogni chiusura o annullo. 1989 senza punti.
 - Misto: `squizz_regia('misto', {quanti})`, anno 0, pesca tra riserve, brani di scorta e avanzi degli anni passati (`anno_vero`).
 - Immagini dei prezzi: `bozze.houston_prezzi.immagine` (PNG in base64, meno di 6000 caratteri) finisce in `squizz_immagini`, letta una volta sola.
+- Esito dei prezzi in TV: `Contanti` paga la cifra esatta con banconote e monete (`lire/`, pixel disegnati da noi, 1 = 2px). Le 500.000 solo dal 1997.
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà i punti.
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
 - Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.

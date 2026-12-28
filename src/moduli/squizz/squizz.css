@@ -34,8 +34,20 @@
 .sq-prezzare > div:last-child { flex: 1; min-width: 0; display: grid; gap: 14px; }
 .sq-prezzare .sq-domanda { padding: 0; }
 .sq-tv .sq-oggetto { width: 344px; height: 344px; font-size: 264px; }
-.sq-tv:has(.sq-costava) .sq-oggetto { width: 264px; height: 264px; }
-.sq-tv:has(.sq-costava) .sq-domanda { font-size: 33px; font-weight: 400; }
+.sq-tv:has(.sq-costava) .sq-oggetto { width: 184px; height: 184px; }
+.sq-tv:has(.sq-costava) .sq-domanda { font-size: 33px; font-weight: 400; flex: none; line-height: 1.1; text-wrap: wrap; }
+.sq-prezzare:has(.sq-costava) > div:last-child { gap: 8px; }
+.sq-contanti { height: 82px; display: flex; align-items: center; gap: 12px; }
+.sq-contanti span { display: flex; align-items: center; }
+.sq-contanti img { display: block; image-rendering: pixelated; position: relative; animation: sq-paga 0.2s steps(4) backwards; }
+@keyframes sq-paga { from { transform: translateY(-60px); opacity: 0; } }
+.sq-contanti b { font-size: 33px; margin-left: 8px; }
+.sq-vicini { flex: none; display: flex; gap: 12px; padding: 0 10px 6px; }
+.sq-vicini > div { flex: 1; min-width: 0; }
+.sq-vicini table { table-layout: fixed; }
+.sq-vicini td { font-size: 27.5px; line-height: 31px; padding: 3px 8px; }
+.sq-vicini td:nth-child(2) { width: 40%; }
+.sq-vicini .sq-punti { width: 84px; text-overflow: clip; font-weight: 700; }
 
 .sq-blu-piccolo { color: var(--blu); }
 .sq-detto { font-size: 44px; font-weight: 700; text-align: right; line-height: 1.1; overflow-wrap: anywhere; flex: none; }
@@ -44,7 +56,6 @@
 .sq-presenti { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
 .sq-costava { display: flex; align-items: center; gap: 16px; font-size: 33px; }
 .sq-costava span { font-size: 55px; font-weight: 700; line-height: 1.1; padding: 6px 18px; white-space: nowrap; }
-.sq-altri { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .sq-tv .sq-esito { display: flex; flex: none; gap: 24px; margin-top: 12px; padding: 14px 20px; min-height: 104px; }
 .sq-esito > div { display: grid; gap: 6px; align-content: center; }
 .sq-esito > div:first-child { flex: 1; }

@@ -265,6 +265,16 @@ export function aParole(n: number): string {
 }
 /** La soluzione di un prezzo arriva come numero: qui diventa leggibile. */
 export const soluzione = (r: Round) => (r.tipo === 'prezzo' && r.soluzione ? lire(Number(r.soluzione)) : r.soluzione)
+const TAGLI = [500000, 100000, 50000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]
+/** Banconote e monete che fanno esattamente `valore`, dal taglio più grande. Le 500.000 esistono dal 1997. */
+export function contanti(valore: number, anno: number): [taglio: number, quanti: number][] {
+  let resto = valore
+  return TAGLI.filter((t) => t < 500000 || anno >= 1997 || anno < 1989).flatMap((t) => {
+    const quanti = Math.floor(resto / t)
+    resto -= quanti * t
+    return quanti ? [[t, quanti] as [number, number]] : []
+  })
+}
 /** L'anno zero e i videogiochi si giocano senza punti. */
 export const senzaPunti = (anno: number | null) => anno === 1989 || anno === 1
 /** I brani di scorta di un anno stanno dalla posizione 31 in su. */

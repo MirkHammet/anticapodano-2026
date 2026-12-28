@@ -21,6 +21,8 @@
 .tv-annuncio .ps1-riquadro { position: absolute; left: 26px; right: 26px; bottom: 24px; background: linear-gradient(rgb(44 62 164 / 92%), rgb(11 16 64 / 94%)); animation: entra 0.4s steps(6); }
 .tv-annuncio .cromo { font-size: 104px; line-height: 1.02; }
 .tv-annuncio .cromo.lungo { font-size: 66px; }
+.tv-annuncio-poi { font-size: 40px; text-align: right; color: #c8d0ff; margin-top: -34px; }
+.tv-annuncio .lungo + .tv-annuncio-poi { margin-top: 0; }
 .ps1-tv.tv-annuncio.piccolo { background: none; }
 .tv-annuncio.piccolo .in-prova { display: none; }
 .tv-annuncio.piccolo .ps1-riquadro { left: 8px; right: 8px; bottom: 6px; min-height: 76px; padding: 12px 22px; display: flex; gap: 22px; align-items: center; background: linear-gradient(#2c3ea4, #0b1040); }
