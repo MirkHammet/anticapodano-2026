@@ -1,71 +1,142 @@
+import { useEffect, useState, type ReactNode } from 'react'
 import { useClassifica } from '../../comune/serata'
-import { lire, nomeAnno, nomePosizione, senzaPunti, soluzione, titoloTipo, useClassificaAnno, useImmagine, useMigliori, useSquizz } from './motore'
+import { adesso } from '../../comune/orologio'
+import { Avviso, Blocchi, Finestra, Icona, Spunta } from '../../comune/win98/Win98'
+import { Schermo98 } from '../../tv/Schermo98'
+import { Televideo } from '../../tv/Televideo'
+import { lire, nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz, type Round } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
-import { Tempo } from './Tempo'
+import { Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, secondiPrecisi, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
 
-const LETTERE = ['A', 'B', 'C', 'D']
+const MENU = ['Gioco', 'Visualizza', '?']
+const PAGINA_MS = 9_000
 
 export default function Tv() {
   const { stato, round, fase, secondi, resta } = useSquizz(0)
   const persone = useClassifica()
-  const anno = useClassificaAnno(stato?.anno ?? null, fase === 'fine')
-  const migliori = useMigliori(stato?.anno ?? null, fase === 'fine')
   const immagine = useImmagine(round)
   useAnnunciaEstratti()
   const { manca } = useEstratto(round, fase)
   const nome = (id: string) => persone?.find((p) => p.profilo_id === id)?.nome ?? '...'
 
-  if (!stato) return <p className="ciano sq-messaggio">Attendere, prego...</p>
-  // Tutti e dieci, anche chi non ha risposto a niente.
-  const finale = anno && [...anno, ...(persone ?? []).filter((p) => !anno.some((r) => r.p === p.profilo_id)).map((p) => ({ p: p.profilo_id, punti: 0, giuste: 0 }))]
-  if (fase === 'fine') return (
-    <section className="sq">
-      <h2 className="fascia"><span>SQUIZZ {nomeAnno(stato.anno)}</span><span>{senzaPunti(stato.anno) ? 'SENZA PUNTI' : 'PUNTI'}</span></h2>
-      <ol className="righe sq-anno">
-        {finale?.map((r, i) => <li key={r.p}><span className="verde">{i + 1}</span><span>{nome(r.p)}</span><span className="giallo">{senzaPunti(stato.anno) ? `${r.giuste} giuste` : r.punti}</span></li>)}
-      </ol>
-      {migliori.map((m) => <p key={m.categoria} className="sq-migliore"><span className="ciano">{m.categoria}:</span> {nome(m.p)} <span className="giallo">+{m.punti}</span></p>)}
-    </section>
+  if (stato && fase === 'fine') return <Fine anno={stato.anno!} persone={persone ?? []} nome={nome} />
+  const titolo = stato ? nomeSquizz(stato.anno) : 'Squizz'
+  const messaggio = (icona: string, testo: string, sotto?: ReactNode) => (
+    <Schermo98 attivita={{ icona: 'punto', nome: titolo }}>
+      <div className="centrato"><Finestra titolo={titolo} icona="punto" avviso className="sq-avviso"><Avviso icona={icona} titolo={testo}>{sotto}</Avviso></Finestra></div>
+    </Schermo98>
   )
-  if (!round || fase === 'fermo') return <p className="sq-messaggio">SQUIZZ {nomeAnno(stato.anno)}<br />Telefoni in mano</p>
-  if (fase === 'pausa') return <p className="sq-messaggio">SQUIZZ IN PAUSA</p>
-  if (fase === 'annullata') return <p className="sq-messaggio">Domanda annullata, non vale per nessuno.</p>
+  if (!stato) return messaggio('orologio', 'Attendere, prego...')
+  if (!round || fase === 'fermo') return messaggio('telefono', 'Telefoni in mano', 'La prima domanda sta per arrivare.')
+  if (fase === 'pausa') return messaggio('info', 'Squizz in pausa', 'Si riprende da qui.')
+  if (fase === 'annullata') return messaggio('no', 'Domanda annullata', 'Non vale per nessuno.')
 
   const esito = fase === 'esito'
+  const esiti = round.esiti ?? []
+  const bravi = esiti.filter((e) => e.ok).sort((a, b) => a.ms - b.ms)
+  const quante = inSerie(round, stato)
+  const prossima = stato.prossimo_il && stato.attivo ? Math.max(0, Math.ceil((Date.parse(stato.prossimo_il) - adesso()) / 1000)) : null
+  const mancano = persone?.filter((p) => !round.risposto.includes(p.profilo_id)).map((p) => p.nome) ?? []
+  const piede = esito ? (prossima !== null ? 'La prossima parte da sola' : 'Per ora ci fermiamo qui')
+    : manca ? 'Estratto non trovato: la regia può annullare la domanda'
+      : fase === 'pronti' ? 'Leggete bene, si risponde tra un attimo'
+        : fase === 'conti' ? 'Tempo scaduto' : mancano.length ? `Mancano: ${mancano.join(', ')}` : 'Hanno risposto tutti'
+  const brano = round.tipo === 'brano' || round.tipo === 'videogioco'
+  const cruscotto = <Cruscotto risposte={esito ? bravi.length : round.risposto.length} secondi={esito ? prossima : fase === 'pronti' ? stato.tempo_s : secondi} fase={fase} bene={bravi.length > 0} alto={66}
+    didascalie={esito ? ['l\'hanno presa', prossima === null ? '' : 'prossima domanda'] : ['hanno risposto', 'secondi rimasti']} />
+  const tempo = <Blocchi className="sq-tempo" resta={fase === 'pronti' ? 1 : resta} quanti={26} poco={fase === 'rispondi' && secondi <= 5} />
+
   return (
-    <section className="sq sq-tv">
-      <h2 className="fascia"><span>{titoloTipo[round.tipo]}</span><span>{round.anno_vero ?? nomeAnno(round.anno)} · {nomePosizione(round.posizione, round.anno).toUpperCase()}</span></h2>
-      <p className="sq-domanda">{round.tipo === 'prezzo' ? `Quanto costava? ${round.testo}` : round.testo}</p>
-      {round.tipo === 'prezzo' && !esito && (immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <p className="sq-oggetto sq-mistero" aria-hidden>?</p>)}
-      {round.opzioni && (
-        <ol className="sq-opzioni">
-          {round.opzioni.map((testo, i) => (
-            <li key={i} className={esito ? (round.giusta === i + 1 ? 'giusta' : 'spenta') : ''}>
-              <span>{LETTERE[i]}</span><span>{testo}</span>
-              {esito && <span className="sq-quanti">{round.esiti?.filter((e) => e.scelta === i + 1).length || ''}</span>}
-            </li>
-          ))}
-        </ol>
-      )}
-      {esito ? (
-        <div className="sq-esito">
-          {round.tipo === 'prezzo' && <p className="sq-prezzo-giusto giallo">{soluzione(round)}</p>}
-          <ul>
-            {round.esiti?.filter((e) => e.punti > 0).map((e) => (
-              <li key={e.p} className={e.ok ? 'verde' : ''}>
-                {nome(e.p)}{e.valore !== null && ` · ${lire(e.valore)}`}{!senzaPunti(round.anno) && <span className="giallo"> +{e.punti}</span>}
-              </li>
-            ))}
-            {!round.esiti?.some((e) => e.ok) && <li className="rosso">Non l'ha azzeccata nessuno</li>}
-          </ul>
-        </div>
-      ) : (
-        <>
-          <Tempo fase={fase} secondi={secondi} resta={resta} />
-          <p className="sq-piede">{round.risposto.length === 1 ? '1 risposta' : `${round.risposto.length} risposte`}{manca && ' · Estratto non trovato: la regia può annullare la domanda'}</p>
-        </>
-      )}
-    </section>
+    <Schermo98 attivita={{ icona: iconaRound(round), nome: titoloRound(round) }}>
+      <Finestra className="sq-tv" icona={iconaRound(round)} menu={MENU} stato={[piede, ...(round.anno_vero ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) ? ['Senza punti'] : [])]}
+        titolo={`${titoloRound(round)} - ${nomePosizione(round.posizione, round.anno)}${quante ? ` di ${quante}` : ''}`}>
+        {brano && !esito ? (
+          <div className="sq-musica"><Lettore round={round} /><div>{cruscotto}<p className="sq-domanda">{round.testo}</p><p>Si sente solo dalla TV. Rispondi dal telefono.</p></div></div>
+        ) : cruscotto}
+        {round.tipo === 'prezzo' ? (
+          <div className="sq-prezzare">
+            <div className="w98-incavo sq-oggetto-riquadro">{immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <span className="sq-oggetto sq-mistero" aria-hidden>?</span>}</div>
+            {esito ? <EsitoPrezzo round={round} nome={nome} /> : (
+              <div>
+                <p className="sq-blu">Quanto costava?</p>
+                <p className="sq-domanda">{round.testo}</p>
+                <p className="sq-istruzioni"><Icona nome="telefono" lato={64} /><span>Scrivi il prezzo in lire sul telefono.<br />I più vicini prendono punti.</span></p>
+                <div className="sq-presenti">{persone?.map((p) => <Spunta key={p.profilo_id} si={round.risposto.includes(p.profilo_id)}>{p.nome}</Spunta>)}</div>
+              </div>
+            )}
+          </div>
+        ) : (!brano || esito) && <p className="sq-domanda">{testoRound(round)}</p>}
+        {!esito && tempo}
+        {round.opzioni && (
+          <ol className="sq-opzioni">
+            {round.opzioni.map((testo, i) => {
+              const giusta = esito && round.giusta === i + 1
+              return (
+                <li key={i} className={esito ? (giusta ? 'giusta' : 'spenta') : ''}>
+                  <Icona nome={giusta ? 'ok' : `lettera_${LETTERE[i]}`} lato={giusta ? 64 : 60} /><span>{testo}</span>
+                  {esito && <b className="sq-quanti">{esiti.filter((e) => e.scelta === i + 1).length || ''}</b>}
+                </li>
+              )
+            })}
+          </ol>
+        )}
+        {esito && round.tipo !== 'prezzo' && (
+          <div className="w98-incavo sq-esito">
+            {bravi.length ? (
+              <>
+                <div>
+                  <b>{bravi.length === 1 ? 'L\'ha presa solo' : `L'hanno presa in ${bravi.length}`}</b>
+                  <p>{bravi.map((e) => `${nome(e.p)}${!senzaPunti(round.anno) && e.punti > 0 ? ` +${e.punti}` : ''}`).join(', ')}</p>
+                </div>
+                <div className="destra"><p>Il più veloce</p><b>{nome(bravi[0].p)}, {secondiPrecisi(bravi[0].ms)}</b></div>
+              </>
+            ) : <div><b>Non l'ha azzeccata nessuno</b><p>Zero risposte giuste su {esiti.length}.</p></div>}
+          </div>
+        )}
+      </Finestra>
+    </Schermo98>
+  )
+}
+
+function EsitoPrezzo({ round, nome }: { round: Round; nome: (id: string) => string }) {
+  const giusto = Number(round.soluzione)
+  const scritti = (round.esiti ?? []).filter((e) => e.valore !== null).sort((a, b) => Math.abs(a.valore! - giusto) - Math.abs(b.valore! - giusto) || a.ms - b.ms)
+  const primi = scritti.slice(0, 5), altri = scritti.slice(5)
+  return (
+    <div>
+      <p className="sq-domanda">{round.testo}</p>
+      <p className="sq-costava">Costava <span className="w98-incavo">{soluzione(round)}</span></p>
+      {primi.length ? (
+        <div className="w98-elenco"><table>
+          <thead><tr><th>Chi c'è andato vicino</th><th className="destra">Ha scritto</th>{!senzaPunti(round.anno) && <th className="destra">Punti</th>}</tr></thead>
+          <tbody>{primi.map((e, i) => <tr key={e.p} className={i === 0 ? 'io' : ''}><td>{nome(e.p)}</td><td className="destra">{lire(e.valore!)}</td>{!senzaPunti(round.anno) && <td className="destra">{e.punti ? `+${e.punti}` : ''}</td>}</tr>)}</tbody>
+        </table></div>
+      ) : <p>Non ha scritto niente nessuno.</p>}
+      {altri.length > 0 && <p className="sq-altri">Gli altri: {altri.map((e) => `${nome(e.p)} ${lire(e.valore!)}`).join(', ')}</p>}
+    </div>
+  )
+}
+
+/** Fine della serie, in Televideo: tutti e dieci, poi i migliori per categoria. */
+function Fine({ anno, persone, nome }: { anno: number; persone: { profilo_id: string }[]; nome: (id: string) => string }) {
+  const righe = useClassificaAnno(anno, true)
+  const migliori = useMigliori(anno, true)
+  const [giro, setGiro] = useState(0)
+  useEffect(() => { const t = window.setInterval(() => setGiro((g) => g + 1), PAGINA_MS); return () => clearInterval(t) }, [])
+  // Tutti e dieci, anche chi non ha risposto a niente.
+  const tutti = righe && [...righe, ...persone.filter((p) => !righe.some((r) => r.p === p.profilo_id)).map((p) => ({ p: p.profilo_id, punti: 0, giuste: 0 }))]
+  const pagine = migliori.length ? 2 : 1, n = giro % pagine
+  return (
+    <Televideo pagina={319}>
+      <section className="sq-fine">
+        <h2 className="fascia"><span>SQUIZZ {nomeAnno(anno)}</span><span>{senzaPunti(anno) ? 'SENZA PUNTI' : `${n ? 'I MIGLIORI' : 'FINALE'} ${pagine > 1 ? `${n + 1}/${pagine}` : ''}`}</span></h2>
+        {n === 0 ? (
+          <ol className="righe sq-anno">
+            {tutti?.map((r, i) => <li key={r.p}><span className="verde">{i + 1}</span><span>{nome(r.p)}</span><span><span className="ciano">{r.giuste} giuste</span>{!senzaPunti(anno) && <span className="giallo"> {r.punti}</span>}</span></li>)}
+          </ol>
+        ) : migliori.map((m) => <p key={m.categoria} className="sq-migliore"><span className="ciano">{m.categoria}</span><br />{nome(m.p)} <span className="giallo">+{m.punti}</span></p>)}
+      </section>
+    </Televideo>
   )
 }

@@ -1,43 +1,133 @@
-/* Aspetto provvisorio dello Squizz, in attesa dei wireframe. Tutta la grafica del modulo sta qui e nei tre schermi. */
-.sq { display: grid; gap: 14px; align-content: start; }
-.sq p { margin: 0; }
-.sq-telefono { font-size: 1.4rem; }
-.sq-messaggio { margin: 0; padding: 12vh 16px; text-align: center; font-size: 1.4em; }
-.sq-domanda { padding: 0 14px; font-size: 1.25em; line-height: 1.15; text-wrap: balance; }
-.sq-tempo { position: relative; height: 1.5em; background: #222; text-align: center; }
-.sq-tempo div { position: absolute; inset: 0 auto 0 0; background: #0000e0; transition: width 0.2s linear; }
-.sq-tempo div.poco { background: var(--rosso); }
-.sq-tempo span { position: relative; line-height: 1.5em; }
-.sq-opzioni { list-style: none; margin: 0; padding: 0 12px; display: grid; gap: 10px; }
-.sq-opzioni > * { display: flex; gap: 12px; align-items: center; min-height: 60px; padding: 8px 14px; text-align: left; background: #333; line-height: 1.1; }
-.sq-opzioni > * > span:first-child { color: var(--ciano); }
-.sq-opzioni button:disabled { opacity: 1; }
-.sq-opzioni .scelta { background: var(--giallo); color: #000; }
-.sq-opzioni .giusta { background: var(--verde); color: #000; }
-.sq-opzioni .sbagliata { background: var(--rosso); color: #fff; }
-.sq-opzioni .spenta { opacity: 0.45; }
-.sq-opzioni :is(.scelta, .giusta, .sbagliata) > span:first-child { color: inherit; }
-.sq-quanti { margin-left: auto; }
-.sq-piede { min-height: 3.2em; padding: 0 14px; text-align: center; }
-.sq-prezzo { display: grid; gap: 10px; padding: 0 12px; }
-.sq-prezzo input { font-size: 2em; text-align: right; }
-.sq-prezzo .riga button { flex: 1; padding: 8px; }
-.sq-parole { min-height: 2.4em; line-height: 1.2; }
+/* Squizz in Windows 98. In TV misure fisse sul palco 1280x720, sul telefono la finestra riempie lo schermo. */
+.sq-cruscotto { display: flex; justify-content: space-between; align-items: center; flex: none; padding: 10px 16px; background: var(--grigio); box-shadow: var(--incavo); }
+.sq-cruscotto > span { display: flex; align-items: center; gap: 14px; }
+.sq-cruscotto small { font-size: 22px; line-height: 1.15; width: min-content; }
+.sq-cruscotto > :last-child small { text-align: right; }
+.sq-faccia { padding: 10px; background: var(--grigio); box-shadow: var(--rilievo); }
+.sq-domanda { font-weight: 700; text-wrap: balance; }
+.sq-lettore { background: var(--skin) center / 100% 100% no-repeat; image-rendering: pixelated; aspect-ratio: 275 / 116; }
+.sq-oggetto { display: block; object-fit: contain; image-rendering: pixelated; }
+.sq-mistero { display: grid; place-items: center; font-weight: 700; color: var(--blu); }
+.sq-opzioni { display: grid; gap: 10px; }
+.sq-opzioni > * { display: flex; align-items: center; gap: 14px; text-align: left; background: var(--grigio); box-shadow: var(--rilievo); line-height: 1.1; }
+.sq-opzioni > * > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.w98 .sq-opzioni .giusta { background: var(--blu); color: #fff; font-weight: 700; box-shadow: var(--incavo); text-shadow: none; }
+.w98 .sq-opzioni .spenta { color: #808080; text-shadow: 2px 2px 0 #fff; }
+.sq-opzioni .spenta img { filter: grayscale(1) opacity(0.5); }
 
-.sq-tv { gap: 3vh; height: 100%; }
-.sq-tv .sq-domanda { font-size: 1.5em; text-align: center; padding: 0 4vw; }
-.sq-tv .sq-opzioni { grid-template-columns: 1fr 1fr; gap: 2vh 2vw; padding: 0 3vw; }
-.sq-tv .sq-opzioni > * { min-height: 13vh; padding: 1vh 2vw; }
-.sq-tv .sq-tempo { margin: 0 3vw; }
-.sq-oggetto { justify-self: center; height: 34vh; image-rendering: pixelated; }
-.sq-mistero { font-size: 30vh; line-height: 34vh; color: var(--ciano); }
-.sq-esito { text-align: center; }
-.sq-esito ul { list-style: none; margin: 0; padding: 0 3vw; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3em 1.4em; }
-.sq-prezzo-giusto { font-size: 2.2em; }
+/* TV */
+.sq-avviso { width: 760px; }
+.sq-avviso .w98-corpo { padding: 28px 24px; }
+.sq-tv .sq-domanda { flex: 1; display: flex; align-items: center; padding: 0 14px; font-size: 44px; line-height: 1.22; }
+.sq-tv .sq-tempo { flex: none; margin-bottom: 12px; }
+.sq-tv .sq-opzioni { grid-template-columns: 1fr 1fr; gap: 12px; flex: none; font-size: 33px; }
+.sq-tv .sq-opzioni > * { height: 84px; padding: 0 20px; gap: 20px; }
+.sq-musica { flex: 1; min-height: 0; display: flex; gap: 18px; align-items: center; padding-bottom: 8px; }
+.sq-musica .sq-lettore { width: 825px; flex: none; }
+.sq-musica > div:last-child { flex: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: space-between; padding: 8px 0; }
+.sq-musica .sq-cruscotto { padding: 6px; }
+.sq-musica .sq-cruscotto small { display: none; }
+.sq-musica .sq-faccia { padding: 6px; }
+.sq-musica .sq-domanda { padding: 0; }
+.sq-musica + .sq-tempo { height: 28px; }
+.sq-prezzare { flex: 1; min-height: 0; display: flex; gap: 26px; align-items: center; padding: 0 10px; }
+.sq-prezzare > div:last-child { flex: 1; min-width: 0; display: grid; gap: 14px; }
+.sq-prezzare .sq-domanda { padding: 0; }
+.sq-tv .sq-oggetto { width: 344px; height: 344px; font-size: 264px; }
+.sq-tv:has(.sq-costava) .sq-oggetto { width: 264px; height: 264px; }
+.sq-tv:has(.sq-costava) .sq-domanda { font-size: 33px; font-weight: 400; }
+
+.sq-blu-piccolo { color: var(--blu); }
+.sq-detto { font-size: 44px; font-weight: 700; text-align: right; line-height: 1.1; overflow-wrap: anywhere; flex: none; }
+.sq-blu { color: var(--blu); font-size: 33px; }
+.sq-istruzioni { display: flex; align-items: center; gap: 16px; }
+.sq-presenti { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 14px; }
+.sq-costava { display: flex; align-items: center; gap: 16px; font-size: 33px; }
+.sq-costava span { font-size: 55px; font-weight: 700; line-height: 1.1; padding: 6px 18px; white-space: nowrap; }
+.sq-altri { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sq-tv .sq-esito { display: flex; flex: none; gap: 24px; margin-top: 12px; padding: 14px 20px; min-height: 104px; }
+.sq-esito > div { display: grid; gap: 6px; align-content: center; }
+.sq-esito > div:first-child { flex: 1; }
+.sq-esito b { font-size: 33px; line-height: 1.1; }
+.sq-esito .destra { text-align: right; white-space: nowrap; }
+.sq-fine { display: grid; gap: 1vh; }
+.sq-fine .righe { font-size: 5vh; gap: 0.4vh; }
+.sq-migliore { margin: 0.6em 1vw 0; }
+
+.sq-tv:has(.sq-musica) .sq-opzioni > * { height: 68px; }
+.sq-tv:has(.sq-musica) .sq-opzioni > * img { width: 48px; height: 48px; }
+
+/* Telefono */
+.sq-telefono { flex: 1; }
+.sq-telefono .w98-titolo h2 { display: flex; white-space: pre; }
+.sq-telefono h2 span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sq-telefono .w98-corpo { gap: 10px; }
+.sq-telefono .sq-cruscotto { padding: 5px 10px; }
+.sq-telefono .sq-faccia { padding: 7px; }
+.sq-telefono .sq-domanda { padding: 2px 4px; line-height: 1.18; font-size: 33px; }
+.sq-telefono .sq-domanda.media { font-size: 27.5px; }
+.sq-telefono .sq-domanda.lunga { font-size: 22px; }
+.sq-telefono .sq-tempo { flex: none; height: 28px; }
+.sq-telefono .sq-opzioni { flex: 1; grid-auto-rows: minmax(54px, 1fr); max-height: 440px; }
+.sq-telefono .sq-risultato ~ .sq-opzioni { grid-auto-rows: minmax(44px, 1fr); }
+.sq-telefono .sq-risultato ~ .sq-opzioni button { min-height: 44px; }
+.sq-telefono .sq-opzioni button { justify-content: flex-start; padding: 6px 12px; }
+.sq-telefono .sq-opzioni button:disabled:not(.giusta):not(.spenta) { color: #000; text-shadow: none; }
+.w98.telefono .sq-opzioni .scelta:not(.giusta):not(.sbagliata) { background: #ececec; font-weight: 700; box-shadow: var(--premuto); outline: 2px dotted #000; outline-offset: -10px; }
+.sq-telefono .sq-opzioni .sbagliata { color: #000; text-shadow: none; text-decoration: line-through; }
+.sq-telefono .sq-lettore { flex: none; margin: 0 -5px; }
+.sq-telefono .sq-risultato { display: flex; align-items: center; gap: 16px; padding: 12px 16px; flex: none; }
+.sq-risultato b { display: block; font-size: 33px; line-height: 1.1; }
+.sq-numeri { display: flex; gap: 8px; flex: none; }
+.sq-numeri > * { flex: 1; text-align: center; }
+.sq-numeri b { display: block; font-size: 33px; line-height: 1.1; }
+.sq-prezzo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+.sq-cosa { display: flex; align-items: center; gap: 12px; flex: none; }
+.sq-cosa > div:last-child { min-width: 0; }
+.sq-telefono .sq-oggetto { width: 84px; height: 84px; font-size: 66px; }
+.sq-telefono .sq-oggetto-riquadro { padding: 6px; flex: none; }
+.sq-schermo { background: #fff; box-shadow: var(--incavo); padding: 4px 12px 8px; flex: none; }
+.sq-schermo span { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+.sq-schermo input.sq-cifre { padding: 0; min-height: 50px; box-shadow: none; font-size: 44px; font-weight: 700; text-align: right; outline: none; }
+.sq-schermo input.sq-cifre.tante { font-size: 33px; }
+.sq-parole { text-align: right; color: var(--blu); min-height: 1.2em; }
+.sq-tastiera { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) 1.45fr; grid-auto-rows: minmax(42px, 1fr); gap: 7px; max-height: 270px; }
+.w98 .sq-tastiera button { min-height: 0; padding: 0; font-size: 33px; color: #0000c0; }
+.w98 .sq-tastiera .rosso { font-size: 22px; color: #d00000; }
+.w98 .sq-tastiera button:disabled { color: #808080; }
+.sq-tastiera .doppio { grid-column: span 2; }
+.w98 .sq-prezzo .w98-principale { min-height: 60px; flex: none; }
+/* Schermi bassi: prima via gli abbellimenti, mai le risposte. */
+@media (max-height: 760px) { .sq-telefono .sq-lettore { display: none; } }
+@media (max-height: 690px) {
+  .sq-telefono .w98-corpo { padding: 6px; gap: 7px; }
+  .sq-telefono .sq-oggetto { width: 56px; height: 56px; }
+  .sq-telefono .sq-prezzo-aperto .sq-cruscotto { display: none; }
+  .sq-telefono .sq-opzioni { gap: 7px; }
+  .sq-telefono .sq-risultato { padding: 8px 14px; }
+  .sq-telefono .sq-risultato img { width: 52px; height: 52px; }
+}
+@media (max-height: 590px) {
+  .sq-telefono .sq-domanda { font-size: 27.5px; }
+  .sq-telefono .sq-domanda.media { font-size: 22px; }
+  .sq-telefono .sq-cruscotto { display: none; }
+  .sq-telefono .sq-opzioni { grid-auto-rows: minmax(46px, 1fr); }
+  .sq-telefono .sq-risultato { padding: 6px 12px; }
+  .sq-telefono .sq-risultato img { width: 52px; height: 52px; }
+  .sq-telefono .sq-prezzo :is(.sq-oggetto-riquadro, .sq-blu-piccolo) { display: none; }
+  .sq-telefono .sq-schermo { padding: 0 10px 4px; }
+  .sq-telefono .sq-schermo input.sq-cifre { min-height: 40px; font-size: 33px; }
+  .sq-telefono .sq-tastiera { grid-auto-rows: minmax(36px, 1fr); }
+  .w98 .sq-prezzo .w98-principale { min-height: 50px; font-size: 27.5px; }
+  .w98 .sq-opzioni button { min-height: 44px; }
+  .sq-telefono .sq-numeri { display: none; }
+}
+
+/* Regia e accensione, ancora nell'aspetto provvisorio. */
+.sq-piede { min-height: 0; }
 .sq-tempi { align-items: center; }
 .sq-tempi > span { flex: 0 0 7.5em; }
 .sq-anni button { display: grid; justify-items: center; line-height: 1; min-width: 84px; }
 .sq-anni small { font-size: 0.9rem; min-height: 1em; }
 .sq-avvia { font-size: 1.8rem; padding: 8px 32px; }
 .sq-cartella { margin-top: 32px; max-width: 460px; font-size: 1.2rem; }
-.sq-migliore { margin: 0; font-size: 0.8em; }

@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
-import { mancano, testoPromemoria, useAdesso } from '../comune/orologio'
-import { Testata } from '../comune/Testata'
+import { mancano, useAdesso } from '../comune/orologio'
+import { Televideo } from './Televideo'
+import { Promemoria } from './Promemoria'
 import { Finale, inFinale } from '../comune/Finale'
 import { supabase } from '../comune/supabase'
 import { trovaModulo } from '../moduli/elenco'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { GachaUscito } from '../moduli/gadget/Uscita'
-import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
+import { PREPARATIVI_TV, SCHERMI_PROPRI, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
 import { useSottofondo } from './musica'
@@ -73,12 +74,11 @@ function Schermo() {
   const annuncio = serata.annuncio && serata.annuncio_scade_il && Date.parse(serata.annuncio_scade_il) > ora ? serata.annuncio : null
   return (
     <div className="tv">
-      <Testata pagina={modulo.pagina} anno={serata.anno} secondi />
-      <main><Contenuto /></main>
+      {SCHERMI_PROPRI.has(modulo.id) ? <Contenuto /> : <Televideo pagina={modulo.pagina}><Contenuto /></Televideo>}
       <MissioneSvelata ferma={modulo.musica === 'muta' || modulo.id === 'asta' || modulo.id === 'rota'} />
       <GachaUscito ferma={modulo.musica === 'muta' || modulo.id === 'asta'} />
       {annuncio && <p className="tv-annuncio">{annuncio}</p>}
-      {promemoria !== null && <p className="tv-promemoria">{testoPromemoria(promemoria)}</p>}
+      {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
     </div>
   )

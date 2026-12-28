@@ -1,5 +1,5 @@
 // Ruota, asta, missioni e regia in locale: TV, tablet e quattro telefoni.
-import { apri, esito, fine, foto, leggi, rpc, scheda, tasto } from './attrezzi.mjs'
+import { apri, daStart, esito, fine, foto, leggi, rpc, scheda, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
 const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
@@ -68,7 +68,7 @@ esito('pallina aperta e scambio riuscito', prima.every(Boolean) && dopo[0].profi
 await foto(tel[0], 'gadget-album')
 await regia.getByText("Vinti all'Antinatale").click()
 await regia.getByLabel('Profilo di reduce').selectOption({ label: 'P3' })
-await tasto(tel[2], 'Gacha').click(); await tel[2].getByText("dall'Antinatale").first().waitFor({ timeout: 12000 })
+await daStart(tel[2], 'I miei gacha'); await tel[2].getByText("dall'Antinatale").first().waitFor({ timeout: 12000 })
 esito('pezzi dell\'Antinatale nell\'album, fuori dal conto', (await leggi('palline?gioco=eq.antinatale')).length === 2 && !!(await premi.getByText(/70 su 72/).count()))
 await foto(tel[2], 'gadget-antinatale')
 // Faccia: la mette il telefono, poi la regia per un altro. Non è un volto, quindi serve l'ovale a mano.
@@ -113,7 +113,7 @@ await tasto(regia, 'Dai le missioni a tutti').click()
 await tasto(regia, 'Conto alla rovescia').click()
 await Promise.all(tel.map((p) => p.locator('.casa').waitFor({ timeout: 10000 })))
 await tasto(tel[0], 'Metti la tua faccia').waitFor({ timeout: 15000 }); await foto(tel[0], 'casa')
-await Promise.all(tel.map((p) => tasto(p, 'Missione').click()))
+await Promise.all(tel.map((p) => daStart(p, 'La mia missione')))
 const testo = await tel[0].locator('.mi-testo').innerText({ timeout: 10000 })
 await tasto(tel[0], 'Fatta!').click(); await tasto(tel[0], 'P2').click()
 await tel[1].getByText(testo.split('\n')[0]).first().waitFor({ timeout: 10000 })

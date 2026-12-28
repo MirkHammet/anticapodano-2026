@@ -17,3 +17,6 @@ export const SCHERMI_OSPITE: Record<string, ComponentType> = {
   asta: Asta,
   missioni: Missioni,
 }
+
+// Schermi già nella grafica definitiva. Gli altri stanno su fondo nero, in attesa della loro.
+export const SCHERMI_FATTI = new Set(['squizz'])

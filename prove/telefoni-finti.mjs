@@ -31,8 +31,8 @@ async function apri(pagina, codice, nome, viewport, lenta) {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 250, downloadThroughput: 1e5, uploadThroughput: 4e4 })
   }
   await p.goto(`${BASE}${pagina}?invito=${codice}`)
-  await p.getByLabel('Come ti chiami?').fill(nome)
-  await p.getByLabel('Scegli una password').fill(PASSWORD)
+  await p.getByLabel('Il tuo nome').fill(nome)
+  await p.getByLabel('Password').fill(PASSWORD)
   await p.getByRole('button', { name: 'Entra' }).click()
   return p
 }
@@ -51,7 +51,7 @@ const tv = await apri('tv.html', REGIA, `Prova regia ${giro}`, { width: 1920, he
 await tv.getByRole('button', { name: 'Accendi la TV' }).click()
 const telefoni = await Promise.all(Array.from({ length: N }, (_, i) =>
   apri('', INVITO, `Prova ${giro} ${i}`, { width: 375, height: 700 }, i !== 5)))
-await Promise.all(telefoni.map((p) => p.getByText('Ciao').waitFor({ timeout: 30000 })))
+await Promise.all(telefoni.map((p) => p.locator('.casa').waitFor({ timeout: 30000 })))
 esito(`${N} ospiti entrati`, true)
 await foto(telefoni[0], 'telefono-casa')
 
@@ -64,7 +64,6 @@ let t = Date.now()
 await regia.getByRole('button', { name: 'Classifica' }).click()
 const tempi = await Promise.all([tv, ...telefoni].map(async (p) => {
   await p.locator('main h2', { hasText: /CLASSIFICA/ }).first().waitFor({ timeout: 15000 })
-  await p.locator('.testata', { hasText: '200' }).waitFor({ timeout: 15000 })
   return Date.now() - t
 }))
 esito('cambio modulo ovunque', true, `TV ${tempi[0]} ms, telefoni max ${Math.max(...tempi.slice(1))} ms`)
@@ -151,7 +150,7 @@ await Promise.all([tv, ...telefoni].map((p) => p.getByText('BUON ANNO').waitFor(
 esito('arriva il 2000', true)
 await foto(tv, 'tv-duemila'); await foto(telefoni[0], 'telefono-duemila')
 await regia.getByRole('button', { name: 'Rimetti la mezzanotte vera' }).click()
-await telefoni[0].getByText('Ciao').waitFor({ timeout: 15000 })
+await telefoni[0].locator('.casa').waitFor({ timeout: 15000 })
 esito('mezzanotte vera ripristinata', true)
 await regia.getByRole('button', { name: 'Spegni il test' }).click()
 await regia.getByRole('button', { name: 'Sì', exact: true }).click()

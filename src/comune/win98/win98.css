@@ -1,0 +1,87 @@
+/* Kit Windows 98. Un pixel dell'epoca vale --u: sul telefono e in TV 2px, così bordi, icone e caratteri restano nitidi.
+   Grandezze buone per il carattere: 11 pixel per volta, quindi 16.5, 22, 27.5, 33, 44, 66px. */
+@font-face { font-family: Sans98; src: url('./font/sans98.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: Sans98; font-weight: 700; src: url('./font/sans98b.woff2') format('woff2'); font-display: block; }
+
+.w98 {
+  --u: 2px;
+  --grigio: #c0c0c0; --blu: #000080;
+  --rilievo: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #0a0a0a, inset var(--u) var(--u) 0 #fff, inset calc(var(--u) * -2) calc(var(--u) * -2) 0 #808080, inset calc(var(--u) * 2) calc(var(--u) * 2) 0 #dfdfdf;
+  --finestra: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #0a0a0a, inset var(--u) var(--u) 0 #dfdfdf, inset calc(var(--u) * -2) calc(var(--u) * -2) 0 #808080, inset calc(var(--u) * 2) calc(var(--u) * 2) 0 #fff;
+  --incavo: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #fff, inset var(--u) var(--u) 0 #808080, inset calc(var(--u) * -2) calc(var(--u) * -2) 0 #dfdfdf, inset calc(var(--u) * 2) calc(var(--u) * 2) 0 #0a0a0a;
+  --solco: inset calc(var(--u) * -1) calc(var(--u) * -1) 0 #fff, inset var(--u) var(--u) 0 #808080;
+  --premuto: inset 0 0 0 var(--u) #0a0a0a, inset 0 0 0 calc(var(--u) * 2) #808080;
+  font-family: Sans98, Arimo, Arial, sans-serif; font-size: 22px; line-height: 1.2; color: #000;
+}
+:where(.w98) :where(p, h1, h2, h3, ul, ol) { margin: 0; padding: 0; list-style: none; font-weight: 400; font-size: inherit; }
+.w98-scrivania { background: #008080; }
+.w98-icona { image-rendering: pixelated; flex: none; display: block; }
+.w98-incavo { background: #fff; box-shadow: var(--incavo); padding: 8px 10px; }
+.w98-solco { box-shadow: var(--solco); padding: 4px 8px 6px; }
+
+.w98-finestra { display: flex; flex-direction: column; background: var(--grigio); box-shadow: var(--finestra); padding: calc(var(--u) * 3); min-width: 0; min-height: 0; }
+.w98-titolo { display: flex; align-items: center; gap: 6px; flex: none; height: 36px; padding: 0 4px 0 6px; background: linear-gradient(90deg, #000080, #1084d0); color: #fff; }
+.w98-titolo h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.w98-comandi { display: flex; flex: none; }
+.w98-comandi i { display: grid; place-items: center; width: 32px; height: 28px; background: var(--grigio); box-shadow: var(--rilievo); }
+.w98-comandi i:last-child { margin-left: 4px; }
+.w98-comandi svg { width: 16px; height: 16px; }
+.w98-menu { display: flex; flex: none; padding: 4px 4px 6px; }
+.w98-menu span { padding: 0 12px; }
+.w98-menu span::first-letter { text-decoration: underline; }
+.w98-corpo { flex: 1; min-height: 0; padding: 10px; display: flex; flex-direction: column; overflow: auto; }
+.w98-stato { display: flex; gap: 4px; flex: none; margin-top: 4px; }
+.w98-stato > * { box-shadow: var(--solco); padding: 4px 8px 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w98-stato > :first-child { flex: 1; min-width: 0; }
+
+/* I tasti valgono ovunque dentro il kit: il tema Televideo li farebbe grigi e con la sua altezza. */
+.w98 button, .w98-tasto { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; border: 0; border-radius: 0; min-height: 48px; padding: 6px 14px; background: var(--grigio); color: #000; box-shadow: var(--rilievo); font: inherit; line-height: 1.15; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.w98 button:active:not(:disabled) { box-shadow: var(--premuto); }
+.w98 button:disabled { opacity: 1; color: #808080; text-shadow: 2px 2px 0 #fff; cursor: default; }
+.w98 button:focus-visible { outline: 2px dotted #000; outline-offset: -8px; }
+.w98 button.w98-principale { font-weight: 700; min-height: 72px; font-size: 33px;
+  outline: var(--u) solid #000; outline-offset: calc(var(--u) * -1);
+  box-shadow: inset calc(var(--u) * -2) calc(var(--u) * -2) 0 #0a0a0a, inset calc(var(--u) * 2) calc(var(--u) * 2) 0 #fff, inset calc(var(--u) * -3) calc(var(--u) * -3) 0 #808080, inset calc(var(--u) * 3) calc(var(--u) * 3) 0 #dfdfdf; }
+.w98 button.w98-principale:active:not(:disabled) { box-shadow: var(--premuto); }
+.w98 button.w98-piatto { background: none; box-shadow: none; }
+.w98 label { display: grid; gap: 6px; }
+.w98 input:where(:not([type='file'], [type='range'])) { width: 100%; min-height: 56px; padding: 6px 14px; border: 0; border-radius: 0; background: #fff; color: #000; box-shadow: var(--incavo); font: inherit; }
+.w98 :is(input, select, textarea):focus-visible { outline: 2px solid var(--blu); outline-offset: 2px; }
+
+/* Barra a blocchi, come nelle copie dei file. */
+.w98-blocchi { display: flex; gap: 4px; height: 36px; padding: 6px; background: var(--grigio); box-shadow: var(--solco); }
+.w98-blocchi span { flex: 1; }
+.w98-blocchi .pieno { background: var(--blu); }
+.w98-blocchi.poco .pieno { background: #d00000; }
+
+.w98-led { display: inline-flex; flex: none; background: #000; padding: 3px; box-shadow: var(--solco); }
+.w98-led svg { display: block; height: 100%; }
+
+.w98-elenco { background: #fff; box-shadow: var(--incavo); padding: 4px; border-collapse: collapse; }
+.w98-elenco table { width: 100%; border-collapse: collapse; }
+.w98-elenco th { background: var(--grigio); box-shadow: var(--rilievo); font-weight: 400; text-align: left; padding: 4px 8px 6px; }
+.w98-elenco td { padding: 6px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.w98-elenco :is(th, td).destra { text-align: right; }
+.w98-elenco .io { background: var(--blu); color: #fff; }
+
+.w98-spunta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.w98-spunta > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w98-spunta i { display: grid; place-items: center; flex: none; width: 26px; height: 26px; background: #fff; box-shadow: var(--incavo); }
+.w98-spunta svg { width: 14px; height: 14px; }
+
+.w98-barra { display: flex; align-items: center; gap: 6px; flex: none; min-height: 56px; padding: 4px 4px 0; background: var(--grigio); box-shadow: inset 0 var(--u) 0 #dfdfdf, inset 0 calc(var(--u) * 2) 0 #fff; }
+.w98-barra > * { height: 44px; }
+.w98-start { font-weight: 700; padding: 0 12px 0 8px; gap: 6px; display: flex; align-items: center; background: var(--grigio); box-shadow: var(--rilievo); }
+.w98-start svg { width: 32px; height: 28px; flex: none; }
+.w98-attivita { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 380px; padding: 0 12px; background: var(--grigio); box-shadow: var(--rilievo); white-space: nowrap; overflow: hidden; }
+.w98-attivita.attiva { background: #e4e4e4; box-shadow: var(--incavo); font-weight: 700; }
+.w98-vassoio { display: flex; align-items: center; gap: 10px; margin-left: auto; padding: 0 12px; box-shadow: var(--solco); white-space: nowrap; }
+
+/* TV: scrivania 1280x720 dentro <Palco>, con la barra in fondo. */
+.w98-tv { width: 1280px; height: 720px; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.w98-tv > .w98-finestra { flex: 1; }
+.w98-tv .centrato { flex: 1; min-height: 0; display: grid; place-items: center; }
+.w98-avviso { display: flex; align-items: center; gap: 22px; }
+.w98-avviso > div { flex: 1; min-width: 0; display: grid; gap: 10px; }
+.w98-avviso b { font-size: 33px; }
+.w98-ok { align-self: center; margin-top: 20px; min-width: 150px; }

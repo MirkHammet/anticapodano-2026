@@ -4,6 +4,8 @@ import { supabase } from './supabase'
 import { emailDaSlug, slugNome } from './slug'
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config'
 import type { Profilo } from './tipi'
+import { Avviso, Finestra, Icona } from './win98/Win98'
+import './accesso.css'
 
 type Contesto = { sessione: Session | null; profilo: Profilo | null; esci: () => Promise<void> }
 const ContestoSessione = createContext<Contesto | null>(null)
@@ -102,7 +104,7 @@ export function ProviderSessione({ children }: { children: ReactNode }) {
 }
 
 export function Attesa() {
-  return <div className="centro"><p className="ciano">Attendere, prego...</p></div>
+  return <div className="accesso w98 w98-scrivania"><Finestra titolo="Anticapodano" icona="computer" avviso><Avviso icona="orologio" titolo="Attendere, prego..." /></Finestra></div>
 }
 
 /** Mostra i figli solo a chi è entrato; con soloStaff, solo alla regia. */
@@ -112,11 +114,11 @@ export function Cancello({ soloStaff, sottotitolo, children }: { soloStaff?: boo
   if (!profilo) return <Attesa />
   if (soloStaff && profilo.ruolo !== 'staff') {
     return (
-      <div className="centro">
-        <div className="modulo-accesso">
-          <p className="giallo">Questa pagina è solo per la regia.</p>
-          <button onClick={esci}>Esci</button>
-        </div>
+      <div className="accesso w98 w98-scrivania">
+        <Finestra titolo="Accesso negato" icona="lucchetto" avviso>
+          <Avviso icona="no" titolo="Solo per la regia">Questa pagina non fa per te.</Avviso>
+          <button className="w98-ok" onClick={esci}>Esci</button>
+        </Finestra>
       </div>
     )
   }
@@ -139,26 +141,31 @@ function SchermoAccesso({ sottotitolo }: { sottotitolo?: string }) {
   }
 
   return (
-    <div className="centro">
-      <form className="modulo-accesso" onSubmit={invia}>
-        <h1 className="titolone">ANTICAPODANO</h1>
-        <p className="ciano sottotitolo">{sottotitolo ?? '31 dicembre 1999. Più o meno.'}</p>
-        <label>
-          Come ti chiami?
-          <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="username" maxLength={40} required />
-        </label>
-        <label>
-          Scegli una password
-          <span className="riga">
-            <input type={vedi ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password" autoCapitalize="none" minLength={6} required />
-            <button type="button" className="piccolo" onClick={() => setVedi(!vedi)}>{vedi ? 'Nascondi' : 'Mostra'}</button>
-          </span>
-        </label>
-        <p className="nota">Almeno 6 caratteri. Se sei già entrato, usa lo stesso nome e la stessa password.</p>
-        {errore && <p className="errore" role="alert">{errore}</p>}
-        <button className="tasto-verde" disabled={attesa}>{attesa ? 'Entro...' : 'Entra'}</button>
-      </form>
+    <div className="accesso w98 w98-scrivania">
+      <Finestra titolo="Benvenuto" icona="persona" avviso>
+        <form onSubmit={invia}>
+          <div className="accesso-testata">
+            <Icona nome="bicchiere" lato={64} />
+            <div><h1>Anticapodano 98</h1><p>{sottotitolo ?? 'Sei stato invitato.'}</p></div>
+          </div>
+          <p>Scegli come ti chiami e una password qualsiasi, di almeno 6 caratteri.</p>
+          <label>
+            Il tuo nome
+            <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="username" maxLength={40} required />
+          </label>
+          <label>
+            Password
+            <span className="accesso-riga">
+              <input type={vedi ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password" autoCapitalize="none" minLength={6} required />
+              <button type="button" onClick={() => setVedi(!vedi)}>{vedi ? 'Nascondi' : 'Mostra'}</button>
+            </span>
+          </label>
+          <p>Se cambi telefono rientri con lo stesso nome e la stessa password.</p>
+          {errore && <p className="accesso-errore" role="alert"><Icona nome="errore" />{errore}</p>}
+          <button className="w98-principale" disabled={attesa}>{attesa ? 'Entro...' : 'Entra'}</button>
+        </form>
+      </Finestra>
     </div>
   )
 }

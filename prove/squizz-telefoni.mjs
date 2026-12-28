@@ -27,8 +27,8 @@ async function apri(pagina, codice, nome, viewport, lenta) {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 250, downloadThroughput: 1e5, uploadThroughput: 4e4 })
   }
   await p.goto(`${BASE}${pagina}?invito=${codice}`)
-  await p.getByLabel('Come ti chiami?').fill(nome)
-  await p.getByLabel('Scegli una password').fill(PASSWORD)
+  await p.getByLabel('Il tuo nome').fill(nome)
+  await p.getByLabel('Password').fill(PASSWORD)
   await p.getByRole('button', { name: 'Entra' }).click()
   return p
 }
@@ -41,7 +41,7 @@ await regia.getByText('COSA FACCIAMO').waitFor()
 const tv = await apri('tv.html', REGIA, `Prova regia ${giro}`, { width: 1920, height: 1080 })
 await tasto(tv, 'Accendi la TV').click()
 const tel = await Promise.all(Array.from({ length: N }, (_, i) => apri('', INVITO, `Prova ${giro} ${i}`, { width: 375, height: 700 }, i !== 5)))
-await Promise.all(tel.map((p) => p.getByText('Ciao').waitFor({ timeout: 30000 })))
+await Promise.all(tel.map((p) => p.locator('.casa').waitFor({ timeout: 30000 })))
 try {
   await scheda('Squizz')
   await tasto(regia, `Squizz ${ANNO}`).click()
@@ -93,7 +93,7 @@ try {
   await scheda('Serata')
   await tasto(regia, ANNO, true).click()
   await tasto(regia, 'Conto alla rovescia', true).click()
-  await tel[0].getByText('Ciao').waitFor({ timeout: 10000 })
+  await tel[0].locator('.casa').waitFor({ timeout: 10000 })
   esito('anno azzerato e serata rimessa a posto', true)
 }
 esito('nessun errore in pagina', errori.length === 0, errori.join(' | '))

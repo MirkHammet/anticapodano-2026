@@ -1,17 +1,62 @@
-.telefono { min-height: 100dvh; display: flex; flex-direction: column; }
-.telefono main { flex: 1; padding: 20px 16px; width: min(560px, 100%); margin: 0 auto; }
-.telefono .testata-data { display: none; }
-.casa { display: grid; gap: 18px; font-size: 1.6rem; line-height: 1.15; }
-.casa p { margin: 0; }
-.casa .cifroni { width: 100%; }
-.casa .fascia { font-size: 1.7rem; }
-.chiamata { width: 100%; background: var(--giallo); color: #000; }
-/* Le voci hanno lunghezze diverse: ognuna prende lo spazio che le serve. */
-.tasti { position: sticky; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: auto; background: #000; padding-bottom: env(safe-area-inset-bottom); }
-.tasti button { border-radius: 0; min-height: 60px; padding: 8px 2px; font-size: clamp(1rem, 4.6vw, 1.35rem); }
-.tasti button[aria-pressed='true'] { box-shadow: inset 0 6px 0 #fff; }
-.classifica .righe { font-size: 1.8rem; }
-.conto { display: flex; justify-content: space-between; gap: 12px; margin: 0; padding: 4px 16px; background: #222; font-size: 1.6rem; }
-.conto b { font-weight: 400; font-size: 1.9rem; }
-.start { position: sticky; bottom: calc(60px + env(safe-area-inset-bottom)); z-index: 5; display: grid; gap: 2px; padding: 6px; background: #0000e0; }
-.start button { text-align: left; background: #111; }
+/* Il telefono è una scrivania di Windows 98: finestra in mezzo, barra sempre in fondo. */
+.telefono { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; padding-top: env(safe-area-inset-top); }
+.telefono > main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; width: min(560px, 100%); margin: 0 auto; }
+.telefono > main > .w98-finestra { flex: 1; }
+.telefono > .in-prova { margin: 0; text-align: center; font-weight: 700; padding: 2px 0 4px; flex: none; }
+.w98-mezzo { flex: 1; display: grid; align-content: center; padding: 8px; }
+.w98-mezzo .w98-corpo { padding: 20px 14px; }
+.telefono .avviso { display: flex; align-items: center; gap: 10px; padding: 6px 12px; background: #ffffe1; box-shadow: inset 0 0 0 2px #000; text-align: left; font-size: 22px; flex: none; }
+.w98.telefono .chiamata { justify-content: flex-start; background: #ffffe1; box-shadow: inset 0 0 0 2px #000; text-align: left; font-weight: 700; flex: none; }
+.novita { background: #ff0000; color: #fff; font-style: normal; font-weight: 700; line-height: 1; padding: 2px 7px 4px; }
+.lire { color: #007000; }
+
+.telefono .w98-barra { position: relative; z-index: 6; padding-bottom: env(safe-area-inset-bottom); min-height: calc(56px + env(safe-area-inset-bottom)); }
+.w98 .w98-barra button { min-height: 0; height: 44px; }
+.w98 .w98-barra .w98-start { padding: 0 10px 0 6px; gap: 6px; flex: none; }
+.w98 .w98-barra .w98-start[aria-expanded='true'] { box-shadow: var(--incavo); }
+.w98 .w98-barra .w98-attivita { flex: 0 1 auto; justify-content: flex-start; padding: 0 8px; }
+.w98 .w98-barra .w98-attivita.attiva { box-shadow: var(--incavo); }
+.w98-attivita > span { overflow: hidden; text-overflow: ellipsis; }
+.telefono .conto { flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px; padding: 0 8px; font-size: 16.5px; line-height: 1.15; flex: none; }
+
+.start-dietro { position: fixed; inset: 0; z-index: 5; }
+.start { position: fixed; left: 2px; bottom: calc(54px + env(safe-area-inset-bottom)); z-index: 6; width: min(318px, calc(100vw - 4px)); max-height: calc(100dvh - 60px); display: flex; padding: 4px; background: var(--grigio); box-shadow: var(--rilievo); }
+.start .start-fianco { flex: none; width: 38px; background: linear-gradient(#1084d0, #000080); color: #fff; writing-mode: vertical-rl; transform: rotate(180deg); font-size: 27.5px; font-weight: 700; line-height: 38px; padding: 10px 0; white-space: nowrap; overflow: hidden; }
+.start > div { flex: 1; min-width: 0; overflow-y: auto; }
+.start .start-conto { padding: 8px 10px 10px; }
+.w98 .start button { width: 100%; justify-content: flex-start; gap: 12px; min-height: 50px; padding: 4px 10px; background: none; box-shadow: none; text-align: left; }
+.start button > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.w98 .start button:is(:active, [aria-current]) { background: var(--blu); color: #fff; box-shadow: none; }
+.start hr { height: 2px; margin: 6px 4px 8px; border: 0; background: #808080; box-shadow: 0 2px 0 #fff; }
+
+.casa { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.casa > .w98-finestra { flex: none; }
+.casa-conto { display: grid; grid-template-columns: 1fr 1.45fr; gap: 8px; }
+.casa-conto b { display: block; font-size: 44px; line-height: 1.1; color: var(--blu); white-space: nowrap; }
+.casa-conto .lire { color: #000; }
+.casa-conto .lire b { color: #007000; font-size: clamp(27.5px, 11vw, 44px); }
+.casa-riga { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.casa-riga > span { display: flex; align-items: center; gap: 8px; }
+.casa-icone { flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-content: space-evenly; gap: 6px; }
+.w98 .casa-icone button { flex-direction: column; justify-content: flex-start; gap: 6px; padding: 8px 2px; color: #fff; line-height: 1.1; }
+.casa-disegno { position: relative; }
+.casa-disegno .novita { position: absolute; right: -14px; top: -8px; border: 2px solid #fff; }
+.w98 .casa-fumetto { display: flex; align-items: center; justify-content: flex-start; gap: 14px; padding: 12px; background: #ffffe1; box-shadow: inset 0 0 0 2px #000; text-align: left; flex: none; }
+.casa-fumetto b { display: block; }
+
+
+.faccia .w98-corpo { gap: 14px; }
+.faccia .facce { justify-content: center; }
+.faccia .facce > * { background: #fff; box-shadow: var(--incavo); padding: 6px; width: 140px; height: 140px; }
+.w98 .tasto-foto { background: var(--grigio); color: #000; box-shadow: var(--rilievo); font-size: 33px; font-weight: 700; min-height: 72px; }
+
+/* Schermi che aspettano la loro grafica: fondo nero e caratteri del Televideo. */
+.provvisorio { background: #000; color: #fff; font-family: 'VT323', ui-monospace, Menlo, monospace; font-size: 1.4rem; padding: 16px; max-width: none; }
+.telefono > main.provvisorio { width: 100%; }
+.w98 .provvisorio button { background: #444; color: #fff; box-shadow: none; text-shadow: none; }
+.w98 .provvisorio button:disabled { opacity: 0.5; color: #fff; }
+.w98 .provvisorio .tasto-rosso { background: var(--rosso); }
+.w98 .provvisorio :is(.tasto-verde, .giusta) { background: var(--verde); color: #000; }
+.w98 .provvisorio .tasto-giallo { background: var(--giallo); color: #000; }
+.w98 .provvisorio .tasto-blu { background: #0000e0; }
+.w98 .provvisorio :is(input, select, textarea) { background: #111; color: #fff; box-shadow: none; border: 2px solid #fff; }

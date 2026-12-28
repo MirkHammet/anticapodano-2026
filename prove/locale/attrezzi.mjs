@@ -46,6 +46,8 @@ export async function apri(pagina, n, viewport) {
 }
 export const foto = (p, n) => FOTO && p.screenshot({ path: `${FOTO}/${n}.png` })
 export const tasto = (p, name) => p.getByRole('button', { name })
+/** Dal telefono: apre Start e tocca una voce. */
+export const daStart = async (p, voce) => { await tasto(p, 'Start').click(); await p.getByRole('menuitem', { name: voce }).click() }
 /** Chiama una funzione del server come regia. */
 export const rpc = async (funzione, corpo, chi = 0) => {
   const r = await fetch(`${API}/rpc/${funzione}`, {

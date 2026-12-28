@@ -31,6 +31,14 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - L'ultimo minuto (`Finale`) prende da solo tutti gli schermi.
 - Lo schema `bozze`, non esposto, contiene il materiale segreto dei giochi prima dell'uso.
 
+## Grafica
+
+- `src/comune/win98/`: kit Windows 98 (`Finestra`, `Icona`, `Blocchi`, `Led`, `Avviso`, classi `w98-*`) dentro un contenitore `w98`. Misure in pixel dell'epoca, 1 = 2px; caratteri a multipli di 11.
+  Icone e skin sono disegnate da noi. Mai loghi o personaggi veri, mai immagini dei gacha o facce nel repository.
+- TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra, `Televideo` = pagina di Televideo. Chi disegna da sé tutto lo schermo sta in `SCHERMI_PROPRI`.
+- Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`. Chi non è in `SCHERMI_FATTI` sta su fondo nero (`provvisorio`).
+- Le schermate devono stare in 360x560 senza nascondere risposte o tasti: prima spariscono gli abbellimenti.
+
 ## Modalità test (`serata.prova`)
 
 - `prova_regia('accendi' | 'azzera' | 'spegni')`, dalla scheda Serata. All'accensione i risultati della festa vanno in `private.festa_salvata`, allo spegnimento tornano.
@@ -46,7 +54,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Squizz (`src/moduli/squizz/`)
 
-- `motore.ts` è tutta la logica dei client; `Ospite`, `Tv`, `Regia` e `squizz.css` sono solo aspetto, provvisorio.
+- `motore.ts` è tutta la logica dei client; `Ospite`, `Tv`, `Regia` e `squizz.css` sono solo aspetto.
 - Il server fa i conti: `squizz_avanza()` guarda l'ora e apre o chiude le domande. La chiama la TV; se tace, i telefoni.
 - Una domanda = una riga di `squizz_round`, soluzione ed esiti compresi, scritti solo alla chiusura. Niente ricariche.
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
