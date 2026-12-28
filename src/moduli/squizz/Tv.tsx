@@ -51,7 +51,7 @@ export default function Tv() {
 
   return (
     <Schermo98 attivita={{ icona: iconaRound(round), nome: titoloRound(round) }}>
-      <Finestra className="sq-tv" icona={iconaRound(round)} menu={MENU} stato={[piede, ...(round.anno_vero ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) ? ['Senza punti'] : [])]}
+      <Finestra className="sq-tv" icona={iconaRound(round)} menu={MENU} stato={[piede, ...((round.anno_vero ?? 0) > 1 ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) || round.tipo === 'videogioco' ? ['Senza punti'] : [])]}
         titolo={`${titoloRound(round)} - ${nomePosizione(round.posizione, round.anno)}${quante ? ` di ${quante}` : ''}`}>
         {brano && !esito ? (
           <div className="sq-musica"><Lettore round={round} /><div>{cruscotto}<p className="sq-domanda">{round.testo}</p><p>Si sente solo dalla TV. Rispondi dal telefono.</p></div></div>

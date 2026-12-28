@@ -31,7 +31,7 @@ export default function Ospite() {
   if (aperta !== null && !svelata) {
     return <section className="ps1 ps1-telefono ga-apre" role="status"><Cromo k="s" come="h2">La macchina dei gacha</Cromo><Palla trema /><Cromo>Si apre...</Cromo></section>
   }
-  const { g, chiuse, aperte, io } = m
+  const { g, chiuse, aperte, io, inCoda } = m
   const manda = async (funzione: string, valori: Record<string, unknown>) => {
     setInvio(true)
     const e = await chiama(funzione, valori)
@@ -141,6 +141,7 @@ export default function Ospite() {
             <button type="button" className="ga-tasto rosso" disabled={invio} onClick={apri}>Apri il gacha</button>
           </div>
         )}
+        {inCoda > 0 && <p className="ga-nota">{inCoda === 1 ? 'Hai vinto un gacha' : `Hai vinto ${inCoda} gacha`}: si apre quando la regia dà il via.</p>}
         <div className="ga-album">
           {caselle.map((c) => {
             const n = c.normali + c.oro

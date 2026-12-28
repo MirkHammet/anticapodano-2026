@@ -30,7 +30,11 @@ for (let giro = 1; giro <= 2 && !vinto; giro++) {
   vinto = g.esito === 'gadget'
 }
 await foto(tv, 'rota-esito'); await foto(tel[0], 'rota-esito-telefono'); await foto(regia, 'regia-rota')
-if (vinto) await tv.getByText('P1 vince!').waitFor({ timeout: 8000 })
+if (vinto) {
+  await tv.getByText('P1 vince!').waitFor({ timeout: 8000 })
+  esito('il gacha vinto aspetta la regia', !(await tel[0].getByText('Hai un gacha da aprire').count()))
+  await rpc('gacha_regia', { azione: 'consegna', valori: { ids: (await leggi('palline?consegnata_il=is.null')).map((p) => p.id) } })
+}
 else {
   await tasto(tel[0], 'Mi fermo qui').click({ timeout: 8000 }); await tv.getByText('P1 si ritira').waitFor({ timeout: 8000 })
   await rpc('gacha_regia', { azione: 'dai', valori: { chi: ['00000000-0000-0000-0000-000000000001'], richiesta: 'prova' } })
@@ -105,7 +109,8 @@ await tv.getByText('E UNO...').waitFor({ timeout: 12000 })
 await tv.getByText('E DUE...').waitFor({ timeout: 4000 })
 await tv.getByText('AGGIUDICATO!').waitFor({ timeout: 4000 })
 await tel[2].getByText('Va a te').waitFor({ timeout: 8000 })
-esito('e uno, e due, aggiudicato', (await leggi('palline?gioco=eq.asta')).length === 1)
+const [comprato] = await leggi('palline?gioco=eq.asta')
+esito('e uno, e due, aggiudicato: il pezzo va in coda', !!comprato && !comprato.consegnata_il)
 
 // ---------- Missioni
 await scheda(regia, 'Missioni')

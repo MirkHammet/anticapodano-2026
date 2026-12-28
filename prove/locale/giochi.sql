@@ -65,7 +65,7 @@ begin
   assert pg_temp.rifiuta('select public.squizz_regia(''videogiochi'', ''{"quanti":5}'')'), 'videogiochi senza estratti';
   perform public.squizz_regia('brani', '{"pronti":true}');
   select sum(punti) into n from public.punti;
-  assert (select restano from public.squizz_scorte() where anno = 1) = 3 and (select restano from public.squizz_scorte() where anno = 1991) = 2, 'scorte';
+  assert (select restano from public.squizz_scorte() where anno = 1) = 3 and (select restano from public.squizz_scorte() where anno = 1991 and categoria = 'hit') = 2, 'scorte';
   perform public.squizz_regia('videogiochi', '{"quanti":10}');
   for i in 1..5 loop
     update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
@@ -81,7 +81,39 @@ begin
     update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
   end loop;
   assert (select array_agg(posizione order by posizione) = array[33, 58]::smallint[] from public.squizz_round where anno = 1991 and posizione > 30), 'scorta con i buchi';
-  assert not exists (select 1 from public.squizz_scorte() where anno = 1991), 'scorta finita';
+  assert not exists (select 1 from public.squizz_scorte() where anno = 1991 and categoria = 'hit'), 'scorta finita';
+
+  -- Fuori serie: solo le categorie scelte, dall'anno scelto, prima le riserve. Valgono per l'anno; i videogiochi non danno punti.
+  insert into bozze.squizz_videogiochi (posizione, gioco, alternative, file) values (6, 'Gioco finto 6', '{x,y,z}', '00000106.mp3');
+  insert into bozze.houston_prezzi (anno, posizione, oggetto, prezzo_lire, tolleranza_perc) select 1991, 20 + g, 'Cosa finta ' || g, 1000, 10 from generate_series(1, 2) g;
+  assert pg_temp.rifiuta('select public.squizz_regia(''scelte'', ''{"anno":1991,"quanti":5,"categorie":["cartoni"]}'')')
+    and pg_temp.rifiuta('select public.squizz_regia(''scelte'', ''{"anno":1991,"quanti":5,"categorie":["hit"]}'')'), 'categoria vuota';
+  perform public.squizz_regia('scelte', '{"anno":1991,"quanti":2,"categorie":["cultura"]}');
+  for i in 1..3 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select count(*) = 2 and bool_and(tipo = 'domanda' and usata > 25 and posizione in (61, 62)) from public.squizz_round where anno = 1991 and posizione > 60), 'solo cultura';
+  assert (select categorie is null and extra is null and not attivo from public.squizz_stato), 'fuori serie finito';
+  perform public.squizz_regia('scelte', '{"anno":1991,"quanti":9,"categorie":["prezzi","videogiochi","cartoni"]}');
+  for i in 1..9 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    select * into r from public.squizz_round order by id desc limit 1;
+    if r.stato = 'aperto' and r.tipo = 'videogioco' then perform public.squizz_rispondi(r.id, (select giusta from private.squizz_soluzioni where round_id = r.id)); end if;
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select bool_and(tipo in ('prezzo', 'videogioco')) and count(*) filter (where tipo = 'videogioco') = 1 and array_agg(usata) filter (where tipo = 'prezzo') @> '{21,22}' from public.squizz_round where anno = 1991 and posizione > 62), 'prezzi e videogiochi';
+  assert (select (esiti -> 0 ->> 'punti')::int = 0 and (esiti -> 0 ->> 'ok')::boolean from public.squizz_round where anno = 1991 and tipo = 'videogioco'), 'videogioco senza punti';
+  -- Da tutti gli anni: mai domande di serie di un anno ancora da giocare.
+  assert (select restano from public.squizz_scorte() where anno = 0 and categoria = 'cultura') < (select sum(restano) from public.squizz_scorte() where anno > 1 and categoria = 'cultura'), 'anni da giocare protetti';
+  perform public.squizz_regia('scelte', '{"quanti":3,"categorie":["cultura"]}');
+  for i in 1..4 loop
+    update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
+    update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
+  end loop;
+  assert (select count(*) = 3 and bool_and(tipo = 'domanda' and (usata > 25 or anno_vero < (select max(anno) from public.squizz_round))) from (select * from public.squizz_round where anno = 0 order by id desc limit 3) x), 'cultura da tutti gli anni';
+  -- Come prima di queste prove: il resto del file parte da qui.
+  delete from public.squizz_round where anno = 1991 and posizione > 60; delete from bozze.houston_prezzi where oggetto like 'Cosa finta %';
 end $$;
 
 -- ---------------------------------------------------------------- Ruota del Bucio de culo
@@ -109,7 +141,7 @@ begin
       perform pg_temp.fermo();
       visti := visti || g.esito;
     end loop;
-    assert (select count(*) from public.palline where profilo_id = pg_temp.id(i) and gioco = 'rota' and aperta_il is null and serie is not null) = 1, 'pallina del turno';
+    assert (select count(*) from public.palline where profilo_id = pg_temp.id(i) and gioco = 'rota' and aperta_il is null and serie is not null and consegnata_il is null) = 1, 'pallina del turno';
   end loop;
   assert (select min(lire) >= 0 from public.portafogli), 'portafoglio sotto zero';
   assert (select count(*) from public.palline where gioco = 'rota') = 10, 'dieci palline';
@@ -290,6 +322,17 @@ begin
   assert (select array_agg(gioco) from public.palline) = array['squizz'], 'automatici spenti';
   perform public.gacha_regia('anno', '{"anno":1992}'); perform public.gacha_regia('anno', '{"anno":1992}');
   assert (select count(*) = 2 and bool_and(profilo_id = pg_temp.id(case gioco when 'squizz' then 2 else 3 end)) from public.palline), 'palline dell''anno';
+  -- In coda finché la regia non consegna: non si apre, e se il vincitore cambia passa a quello giusto. Dopo, resta dov'è.
+  assert (select bool_and(consegnata_il is null) from public.palline), 'premi in coda';
+  select * into p from public.palline where gioco = 'squizz';
+  perform pg_temp.sono(2); assert pg_temp.rifiuta(format('select public.pallina_apri(%s)', p.id)), 'aperta prima della consegna'; perform pg_temp.sono(0);
+  update public.squizz_round set stato = 'annullato' where anno = 1992 and posizione = 1; perform private.palline_anno(1992, null);
+  assert (select profilo_id = pg_temp.id(3) from public.palline where id = p.id), 'il premio segue il vincitore';
+  perform public.gacha_regia('consegna', jsonb_build_object('ids', jsonb_build_array(p.id)));
+  update public.squizz_round set stato = 'chiuso' where anno = 1992 and posizione = 1; perform private.palline_anno(1992, null);
+  assert (select profilo_id = pg_temp.id(3) and consegnata_il is not null from public.palline where id = p.id)
+    and (select count(*) from public.palline where consegnata_il is null) = 1, 'consegnato';
+  perform pg_temp.sono(3); perform public.pallina_apri(p.id); perform pg_temp.sono(0);
   -- La prima missione riuscita ne dà una; annullata, sparisce.
   insert into public.missioni (profilo_id, origine, difficolta, titolo, testo, riuscita) values (pg_temp.id(5), 90, 1, 'x', 'x', 'x');
   update public.missioni set stato = 'riuscita' where profilo_id = pg_temp.id(5);
@@ -370,7 +413,7 @@ begin
   assert (select count(*) from public.rota_spicchi where attivo) = 24, 'spicchi tutti dentro';
   for i in 1..8 loop
     select private.pallina_dai(pg_temp.id(1), 'x', 'x', 's' || i, now() - interval '1 s', 2::smallint) into n;
-    if i % 2 = 0 then perform pg_temp.sono(1); perform public.pallina_apri(n); end if;
+    if i % 2 = 0 then perform pg_temp.sono(0); perform public.gacha_regia('consegna', jsonb_build_object('ids', jsonb_build_array(n))); perform pg_temp.sono(1); perform public.pallina_apri(n); end if;
   end loop;
   perform pg_temp.sono(0);
   select private.palline_libere(2::smallint) into n;
