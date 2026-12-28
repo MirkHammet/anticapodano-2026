@@ -21,6 +21,7 @@
 .ga-uscita img { width: 200px; height: 200px; object-fit: contain; justify-self: center; }
 .ga-striscia { display: flex; align-items: center; gap: 1.5vw; }
 .ga-striscia img { height: 12vh; }
+.ga-rifiuta small { display: block; font-size: 1rem; }
 .ga-foil { font-size: 2rem; }
 .ga-uscita.ga-oro, .ga-striscia.ga-oro { animation: foil 0.9s steps(4) infinite; }
 @keyframes foil { 0% { background: #000; } 50% { background: #7a5c00; } 75% { background: #b58900; } }

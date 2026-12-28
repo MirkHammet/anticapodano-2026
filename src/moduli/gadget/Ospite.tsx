@@ -4,6 +4,8 @@ import { usePersone } from '../../comune/persone'
 import { album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
 import './gadget.css'
 
+const ATTESA_MS = 2_500
+
 export default function Ospite() {
   const m = useMieiGadget()
   const { nome } = usePersone()
@@ -11,10 +13,15 @@ export default function Ospite() {
   const [invio, setInvio] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
   const [aperta, setAperta] = useState<number | null>(null)
+  const [svelata, setSvelata] = useState(false)
   const [mia, setMia] = useState('')
   const [sua, setSua] = useState('')
   if (!m) return <p className="ciano">Attendere, prego...</p>
-  const { g, chiuse, aperte } = m
+  // Finché il gacha si sta aprendo, niente in pagina deve tradire cosa c'è dentro: né il nome, né l'album, né che è foil.
+  const siApre = aperta !== null && !svelata
+  const g = siApre ? { ...m.g, palline: m.g.palline.filter((p) => p.id !== aperta) } : m.g
+  const chiuse = siApre ? m.chiuse.filter((p) => p.id !== aperta) : m.chiuse
+  const aperte = siApre ? m.aperte.filter((p) => p.id !== aperta) : m.aperte
   const manda = async (funzione: string, valori: Record<string, unknown>) => {
     setInvio(true)
     const e = await chiama(funzione, valori)
@@ -46,13 +53,17 @@ export default function Ospite() {
           {quanti(uscita) > 1 && <p className="ciano">Doppione: buono da scambiare</p>}
         </div>
       )}
-      {chiuse.length > 0 && (
+      {siApre && <div className="ga-uscita" role="status"><p className="giallo ga-nome">Si apre...</p></div>}
+      {!siApre && chiuse.length > 0 && (
         <div className="ga-chiuse">
           <p>{chiuse.length === 1 ? 'Hai un gacha da aprire' : `Hai ${chiuse.length} gacha da aprire`}</p>
           <p className="ciano">{chiuse[0].motivo}</p>
           <button className="tasto-verde" disabled={invio} onClick={async () => {
             const id = chiuse[0].id
-            if (await manda('pallina_apri', { pallina: id })) setAperta(id)
+            setSvelata(false)
+            setAperta(id)
+            if (await manda('pallina_apri', { pallina: id })) window.setTimeout(() => setSvelata(true), ATTESA_MS)
+            else setAperta(null)
           }}>Apri il gacha</button>
         </div>
       )}
@@ -61,7 +72,7 @@ export default function Ospite() {
           <p>{nome(s.da)} ti dà <span className="giallo">{g.pezzo(s.da_pallina)}</span> e vuole <span className="giallo">{g.pezzo(s.a_pallina)}</span></p>
           <div className="riga">
             <button className="tasto-verde" disabled={invio} onClick={() => scambio('accetta', { scambio: s.id })}>Scambio!</button>
-            <button disabled={invio} onClick={() => scambio('rifiuta', { scambio: s.id })}>No, grazie</button>
+            <button disabled={invio} onClick={() => scambio('rifiuta', { scambio: s.id })} className="ga-rifiuta">Mavvattanaffanculo<small>per cortesia</small></button>
           </div>
         </div>
       ))}
