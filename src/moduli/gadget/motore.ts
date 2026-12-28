@@ -64,6 +64,9 @@ export function useMieiGadget() {
   }
 }
 
+/** Scelto da Mirko: un foil esce come pezzo normale, poi trema e dopo questo tempo si rivela. */
+export const FOIL_MS = 3_500
+
 /** Immagini dei modelli: "4" è il modello 4, "4f" la sua versione foil. Stanno nel database e si scaricano una volta sola. */
 export const chiaveImmagine = (gadget: number | null, oro: boolean | null) => `${gadget}${oro ? 'f' : ''}`
 let immagini: Promise<Record<string, string>> | null = null

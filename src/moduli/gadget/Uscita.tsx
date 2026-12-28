@@ -6,7 +6,7 @@ import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import macchina from '../../comune/ps1/scene/macchina.webp'
 import sipario from '../../comune/ps1/scene/sipario.webp'
 import { Palla } from './Palla'
-import { chiaveImmagine, useGadget, useImmagini } from './motore'
+import { FOIL_MS, chiaveImmagine, useGadget, useImmagini } from './motore'
 import './gadget.css'
 
 const VECCHIA_MS = 3 * 60_000
@@ -24,25 +24,28 @@ export function GachaUscito({ ferma, piena }: { ferma: boolean; piena: boolean }
   const { nome } = usePersone()
   const [mostrate, setMostrate] = useState<number[]>([])
   const [svelata, setSvelata] = useState<number | null>(null)
+  const [foil, setFoil] = useState<number | null>(null)
   const prossima = ferma ? undefined : g?.palline
     .filter((p) => p.aperta_il && p.gioco !== 'asta' && !mostrate.includes(p.id) && adesso() - Date.parse(p.aperta_il) < VECCHIA_MS)
     .sort((a, b) => a.aperta_il!.localeCompare(b.aperta_il!))[0]
   const id = prossima?.id
   const durata = prossima?.oro ? DURATA_FOIL_MS : DURATA_MS
   const immagini = useImmagini()
-  const immagine = prossima && immagini[chiaveImmagine(prossima.gadget_id, prossima.oro)]
   useEffect(() => {
     if (!id) return
     const apri = window.setTimeout(() => setSvelata(id), ATTESA_MS)
+    const f = window.setTimeout(() => setFoil(id), ATTESA_MS + FOIL_MS)
     const t = window.setTimeout(() => setMostrate((v) => [...v, id]), durata)
-    return () => { clearTimeout(apri); clearTimeout(t) }
+    return () => { clearTimeout(apri); clearTimeout(f); clearTimeout(t) }
   }, [id, durata])
   if (!prossima) return null
   const fuori = svelata === prossima.id
-  const premio = fuori && <><Cromo className="giallo">{g!.gadget.find((x) => x.id === prossima.gadget_id)?.nome}</Cromo>{prossima.oro && <Cromo k="r" className="ga-foil">FOIL! FOIL! FOIL!</Cromo>}</>
+  const oro = !!prossima.oro && foil === prossima.id
+  const immagine = immagini[chiaveImmagine(prossima.gadget_id, oro)] ?? immagini[chiaveImmagine(prossima.gadget_id, !!prossima.oro)]
+  const premio = fuori && <><Cromo className="giallo">{g!.gadget.find((x) => x.id === prossima.gadget_id)?.nome}</Cromo>{oro && <Cromo k="r" className="ga-foil">FOIL! FOIL! FOIL!</Cromo>}</>
   return (
     <SchermoPs1 sopra fondale={piena ? sipario : undefined} className={piena ? 'ga-tv' : 'ga-tv piccolo'}>
-      <aside className={`ga-striscia ${fuori && prossima.oro ? 'ga-oro' : ''}`} key={`${prossima.id}${fuori}`}>
+      <aside className={`ga-striscia ${oro ? 'ga-oro' : fuori && prossima.oro ? 'ga-trema' : ''}`} key={`${prossima.id}${fuori}${oro}`}>
         {piena && <img className="ga-macchina" src={macchina} alt="" />}
         <div className="ga-mostra">{fuori ? <><i />{immagine && <img src={immagine} alt="" />}</> : <Palla trema />}</div>
         <Riquadro><p>{nome(prossima.profilo_id)} apre il gacha{fuori ? ':' : '...'}</p>{premio}</Riquadro>

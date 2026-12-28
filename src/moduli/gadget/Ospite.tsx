@@ -5,7 +5,7 @@ import { usePersone } from '../../comune/persone'
 import { Cromo } from '../../comune/ps1/Ps1'
 import { Figurina } from './Figurina'
 import { Palla } from './Palla'
-import { album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
+import { FOIL_MS, album, chiaveImmagine, useImmagini, useMieiGadget, type Pallina } from './motore'
 import './gadget.css'
 
 const ATTESA_MS = 2_500
@@ -20,6 +20,7 @@ export default function Ospite() {
   const [errore, setErrore] = useState<string | null>(null)
   const [aperta, setAperta] = useState<number | null>(null)
   const [svelata, setSvelata] = useState(false)
+  const [foil, setFoil] = useState(false)
   const [vista, setVista] = useState<Vista>('album')
   const [rimandati, setRimandati] = useState<number[]>([])
   // Modello e versione voluti, chi ce l'ha, e la mia pallina da dare.
@@ -43,9 +44,12 @@ export default function Ospite() {
   const scambio = (azione: string, valori: Record<string, unknown>) => manda('scambio', { azione, valori })
   const apri = async () => {
     setSvelata(false)
+    setFoil(false)
     setAperta(chiuse[0].id)
-    if (await manda('pallina_apri', { pallina: chiuse[0].id })) window.setTimeout(() => { setSvelata(true); setVista('uscita') }, ATTESA_MS)
-    else setAperta(null)
+    if (await manda('pallina_apri', { pallina: chiuse[0].id })) {
+      window.setTimeout(() => { setSvelata(true); setVista('uscita') }, ATTESA_MS)
+      window.setTimeout(() => setFoil(true), ATTESA_MS + FOIL_MS)
+    } else setAperta(null)
   }
   const modello = (p?: Pallina) => g.gadget.find((x) => x.id === p?.gadget_id)
   const chiave = (p: Pallina) => chiaveImmagine(p.gadget_id, p.oro)
@@ -55,12 +59,17 @@ export default function Ospite() {
 
   const uscita = vista === 'uscita' ? aperte.find((p) => p.id === aperta) : undefined
   if (uscita) {
+    const oro = !!uscita.oro && foil
+    const normale = immagini[chiaveImmagine(uscita.gadget_id, false)]
+    const immagine = oro || !normale ? immagini[chiave(uscita)] : normale
+    // Finché è in dubbio si dice quello che si direbbe di un pezzo normale.
+    const doppione = aperte.some((p) => p.id !== uscita.id && p.gadget_id === uscita.gadget_id && !p.oro)
     return (
-      <section className={`ps1 ps1-telefono ga-uscita ${uscita.oro ? 'ga-oro' : ''}`} key={uscita.id} role="status">
+      <section className={`ps1 ps1-telefono ga-uscita ${oro ? 'ga-oro' : uscita.oro ? 'ga-trema' : ''}`} key={`${uscita.id}${oro}`} role="status">
         <p>È uscito</p>
-        <div className="ga-quadro"><i />{immagini[chiave(uscita)] && <img src={immagini[chiave(uscita)]} alt="" />}</div>
+        <div className="ga-quadro"><i />{immagine && <img src={immagine} alt="" />}</div>
         <Cromo come="h2">{modello(uscita)?.nome}</Cromo>
-        {uscita.oro ? <Cromo k="r" className="ga-foil">FOIL! Unico al mondo!</Cromo> : <p>{quanti(uscita) > 1 ? 'Doppione: buono da scambiare' : 'Questo ti mancava!'}</p>}
+        {oro ? <Cromo k="r" className="ga-foil">FOIL! Unico al mondo!</Cromo> : <p>{doppione ? 'Doppione: buono da scambiare' : 'Questo ti mancava!'}</p>}
         <div className="ga-due">
           {chiuse.length > 0 && <button className="rosso" disabled={invio} onClick={apri}>Apri il prossimo</button>}
           <button className="blu" onClick={() => setVista('album')}>Album</button>
