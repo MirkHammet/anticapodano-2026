@@ -32,7 +32,7 @@ esito('ospite non comanda la musica', negato(await rest('musica_stato?id=eq.1', 
 esito('ospite non cambia le playlist', negato(await rest('musica_playlist', t, { method: 'POST', body: '{"anno":0,"uri":"spotify:playlist:provaprova"}' })))
 esito('ospite non legge i brani', negato(await rest('squizz_brani?select=*', t, { headers: { 'Accept-Profile': 'bozze' } })))
 esito('ospite non vede lo stato della TV', negato(await rest('tv_stato?select=*', t)))
-for (const tab of ['squizz_videogiochi', 'missioni', 'houston_prezzi']) esito(`ospite non legge bozze.${tab}`, negato(await rest(`${tab}?select=*`, t, { headers: { 'Accept-Profile': 'bozze' } })))
+for (const tab of ['squizz_videogiochi', 'squizz_cartoni', 'missioni', 'houston_prezzi']) esito(`ospite non legge bozze.${tab}`, negato(await rest(`${tab}?select=*`, t, { headers: { 'Accept-Profile': 'bozze' } })))
 for (const f of ['squizz_regia', 'rota_regia', 'asta_regia', 'missioni_regia', 'gacha_regia', 'anni_regia', 'icone_regia']) esito(`ospite non usa ${f}`, negato(await rest(`rpc/${f}`, t, { method: 'POST', body: '{"azione":"azzera","valori":{"anno":1990}}' })))
 for (const tab of ['rota_penitenze', 'missioni_decisioni']) esito(`ospite non legge ${tab}`, negato(await rest(`${tab}?select=*`, t)))
 for (const f of ['missioni_elenco', 'squizz_scorte']) esito(`ospite: ${f} non dice niente`, !JSON.stringify((await rest(`rpc/${f}`, t, { method: 'POST', body: '{}' })).corpo).match(/"restano":[1-9]|"stato"/))

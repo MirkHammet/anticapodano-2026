@@ -44,7 +44,7 @@ export default function Tv() {
     : manca ? 'Estratto non trovato: la regia può annullare la domanda'
       : fase === 'pronti' ? 'Leggete bene, si risponde tra un attimo'
         : fase === 'conti' ? 'Tempo scaduto' : mancano.length ? `Mancano: ${mancano.join(', ')}` : 'Hanno risposto tutti'
-  const brano = round.tipo === 'brano' || round.tipo === 'videogioco'
+  const brano = ['brano', 'cartone', 'videogioco'].includes(round.tipo)
   const cruscotto = <Cruscotto risposte={esito ? bravi.length : round.risposto.length} secondi={esito ? prossima : fase === 'pronti' ? stato.tempo_s : secondi} fase={fase} bene={bravi.length > 0} alto={66}
     didascalie={esito ? ['l\'hanno presa', prossima === null ? '' : 'prossima domanda'] : ['hanno risposto', 'secondi rimasti']} />
   const tempo = <Blocchi className="sq-tempo" resta={fase === 'pronti' ? 1 : resta} quanti={26} poco={fase === 'rispondi' && secondi <= 5} />

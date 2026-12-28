@@ -13,7 +13,7 @@ export type Round = {
   posizione: number
   /** Solo nel misto (anno 0): l'anno da cui arriva la domanda. */
   anno_vero: number | null
-  tipo: 'domanda' | 'prezzo' | 'brano' | 'videogioco'
+  tipo: 'domanda' | 'prezzo' | 'brano' | 'cartone' | 'videogioco'
   testo: string
   opzioni: string[] | null
   file: string | null
@@ -283,4 +283,4 @@ export const senzaPunti = (anno: number | null) => anno === 1989 || anno === 1
 /** Dentro un anno: brani di scorta dalla posizione 31, domande fuori serie dalla 61. */
 export const nomePosizione = (n: number, anno?: number) => (n > 30 && !(anno !== undefined && anno < 1989) ? n > 60 ? `Domanda extra ${n - 60}` : `Brano extra ${n - 30}` : `Domanda ${n}`)
 export const nomeAnno = (anno: number | null) => (anno === 0 ? 'FUORI SERIE' : anno === 1 ? 'VIDEOGIOCHI' : String(anno ?? ''))
-export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?', videogioco: 'CHE VIDEOGIOCO È?' } as const
+export const titoloTipo = { domanda: 'SQUIZZ', prezzo: 'OGAY, IL PREZZO È HOUSTON', brano: 'CHE CANZONE È?', cartone: 'CHE CARTONE È?', videogioco: 'CHE VIDEOGIOCO È?' } as const

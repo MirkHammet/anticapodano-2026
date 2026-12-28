@@ -119,7 +119,7 @@ await foto(tv2, 'tv-prezzo-esito')
 // Fuori serie: servono gli estratti, quindi si finge che la TV li abbia.
 await tasto(regia, 'Ferma dopo questa').click()
 await rpc('squizz_regia', { azione: 'brani', valori: { pronti: true } })
-await tasto(regia, /^Hit/).click({ timeout: 25000 }); await tasto(regia, /^Cultura/).click(); esito('cartoni previsti ma spenti', await tasto(regia, /^Cartoni/).isDisabled()); await regia.getByRole('button', { name: '5', exact: true }).click(); await tasto(regia, 'Via: 5 di Cultura, Hit').click()
+await tasto(regia, /^Hit/).click({ timeout: 25000 }); await tasto(regia, /^Cultura/).click(); esito('cartoni finiti, quindi spenti', await tasto(regia, /^Cartoni/).isDisabled()); await regia.getByRole('button', { name: '5', exact: true }).click(); await tasto(regia, 'Via: 5 di Cultura, Hit').click()
 await tel[0].locator('.sq-telefono h2 span:last-child', { hasText: 'extra 1' }).waitFor({ timeout: 25000 })
 await foto(regia, 'regia-extra')
 esito('fuori serie con le categorie scelte', (await leggi('squizz_stato'))[0].categorie?.join() === 'cultura,hit')
