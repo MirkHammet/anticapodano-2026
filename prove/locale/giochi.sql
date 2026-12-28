@@ -113,7 +113,7 @@ begin
     update public.squizz_stato set prossimo_il = now() - interval '1 s' where prossimo_il is not null; perform public.squizz_avanza();
     select * into r from public.squizz_round order by id desc limit 1;
     if r.stato = 'aperto' then
-      assert r.opzioni @> array['Cartone finto ' || r.usata, 'x', 'y', 'z'] and r.file = '0000030' || r.usata || '.mp3' and r.testo = 'Di che cartone è la sigla?', 'sigla';
+      assert r.opzioni @> array['Cartone finto ' || r.usata, 'x', 'y', 'z'] and r.file = '0000030' || r.usata || '.mp3' and r.testo = 'Di che cartone è questa musica?', 'sigla';
       perform public.squizz_rispondi(r.id, (select giusta from private.squizz_soluzioni where round_id = r.id));
     end if;
     update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();

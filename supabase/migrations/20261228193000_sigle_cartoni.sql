@@ -72,7 +72,7 @@ begin
     select * into c from materiale.squizz_cartoni x where x.anno = a and x.posizione = q;
     testi := c.cartone || c.alternative;
   elsif t = ''brano'' then'),
-    ('squizz_crea', 'when ''videogioco'' then ''Che videogioco è?''', 'when ''cartone'' then ''Di che cartone è la sigla?'' when ''videogioco'' then ''Che videogioco è?'''),
+    ('squizz_crea', 'when ''videogioco'' then ''Che videogioco è?''', 'when ''cartone'' then ''Di che cartone è questa musica?'' when ''videogioco'' then ''Che videogioco è?'''),
     ('squizz_crea', 'when ''videogioco'' then v.file', 'when ''cartone'' then c.file when ''videogioco'' then v.file'),
     ('bozze_carica', 'when ''squizz_brani'' then ''anno, posizione''', 'when ''squizz_brani'' then ''anno, posizione'' when ''squizz_cartoni'' then ''anno, posizione'''),
     ('prova_materiale', '(''Videogiochi'',', '(''Sigle dei cartoni'', (select count(*) from bozze.squizz_cartoni), (select count(*) from bozze_test.squizz_cartoni)),
