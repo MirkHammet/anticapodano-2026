@@ -102,6 +102,8 @@ export function useMieMissioni() {
   }
 }
 
+export type MieMissioni = NonNullable<ReturnType<typeof useMieMissioni>>
+
 /** Azioni del telefono, con il messaggio d'errore da mostrare. */
 export function useAzione(ricarica: () => void) {
   const [errore, setErrore] = useState<string | null>(null)

@@ -1,19 +1,104 @@
-/* Aspetto provvisorio delle missioni, in attesa dei wireframe. */
-.missioni { display: grid; gap: 14px; font-size: 1.45rem; line-height: 1.15; }
-.missioni p { margin: 0; }
-.missioni .fascia { margin: 0; }
-.mi-testo { display: grid; gap: 8px; border: 2px solid #666; padding: 12px; }
-.mi-urgente { display: grid; gap: 12px; border: 3px solid var(--giallo); padding: 12px; }
-.missioni .riga button { flex: 1; }
-.mi-accusa { display: grid; gap: 10px; }
-.mi-svelata summary { padding: 10px 0; cursor: pointer; }
-.mi-svelata[open] { display: grid; gap: 10px; }
-.mi-tv { display: grid; gap: 2vh; align-content: start; height: 100%; }
-.mi-tv ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.6vh; }
-.mi-tv p { margin: 0; }
-.mi-piccolo { font-size: 0.75em; }
-.mi-riquadro { position: fixed; right: 4vw; bottom: 6vh; width: 56vw; background: #000; border: 0.6vh solid var(--giallo); padding: 2.4vh 2vw; animation: entra 0.4s steps(6); }
-.mi-riquadro p { margin: 0 0 1vh; }
-.tasti .avvisa::after { content: ' !'; color: var(--giallo); }
-.mi-tv table { width: 100%; border-collapse: collapse; line-height: 1.25; }
-.mi-tv th { font-weight: normal; text-align: left; color: var(--ciano); }
+/* Missioni segrete, sulla radio militare di src/comune/radio. */
+.missioni .mi-corpo { flex: 1; min-height: 96px; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.mi-forte { font-size: 25px; font-weight: 700; line-height: 1.22; }
+.mi-nota { color: var(--r3); }
+.radio p.mi-forte + .mi-nota { margin-top: 8px; }
+.mi-centro { text-align: center; }
+.mi-titolo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex: none; }
+.mi-titolo > span { color: var(--r3); }
+.radio .oro { color: var(--oro); font-size: 25px; }
+.radio .male { color: var(--rosso); }
+.radio .bene { color: var(--oro); }
+.radio .verde { color: var(--r4); }
+.radio .zero { color: var(--r2); text-shadow: none; }
+.missioni textarea { flex: none; }
+.missioni .mi-lungo .mi-forte { font-size: 22px; }
+.missioni > button, .mi-tasti, .mi-due { flex: none; }
+.mi-tasti, .mi-due { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.mi-nomi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex: none; }
+.mi-tasti > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+.radio .mi-nomi > button { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 4px; }
+.radio .mi-fondo { margin-top: auto; }
+.mi-coperta { text-align: center; }
+.missioni .mi-coperta { justify-content: center; }
+.mi-coperta b { font-size: 34px; }
+.mi-attesa { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: none; }
+.mi-attesa button { flex: none; }
+.radio .mi-errore { position: absolute; left: 12px; right: 12px; bottom: 12px; background: #7a1010; border: 3px solid #ff7050; color: #fff; padding: 10px 12px; }
+
+.mi-esito { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 10px; text-align: center; }
+.mi-esito h2 { font-size: 34px; line-height: 1.1; }
+.mi-esito p { color: var(--r3); }
+.radio .mi-timbro { font-size: 72px; font-weight: 700; line-height: 1; color: var(--oro); border: 5px solid; padding: 4px 22px 10px; transform: rotate(-4deg); }
+.mi-esito.male { border-color: #ff7050; background: rgb(90 16 16 / 85%); }
+.mi-esito.male :is(h2, p) { color: #ffd0c0; }
+.mi-esito.male .mi-timbro { color: var(--rosso); border: 0; transform: none; }
+.mi-finite { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; align-self: stretch; }
+.mi-finite > div { border: 3px solid; padding: 6px 4px 8px; font-size: 24px; line-height: 1.1; }
+
+.mi-allarme { display: flex; align-items: center; justify-content: center; gap: 14px; flex: none; }
+.mi-allarme i { font: 700 74px/0.9 Saira, sans-serif; color: #ff4030; text-shadow: 0 0 20px rgb(255 60 40 / 70%); animation: radio-allarme 1.6s steps(6) infinite; }
+.mi-allarme h2 { font-size: 30px; }
+
+.mi-accusa { display: contents; }
+.mi-penali { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 18px; color: var(--r3); }
+.mi-penali > div { border: 3px solid var(--r2); background: rgb(6 30 18 / 82%); padding: 2px 2px 6px; }
+.mi-penali b { display: block; font-size: 28px; line-height: 1.15; color: var(--r4); }
+.radio .mi-penali .male { border-color: #ff7050; background: #5a1010; color: #ffd0c0; }
+.mi-penali .male b { color: #ffd0c0; }
+
+.mi-elenco { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.mi-svelata { flex: none; }
+.mi-svelata summary { display: flex; justify-content: space-between; gap: 10px; cursor: pointer; list-style: none; min-height: 30px; align-items: center; }
+.mi-svelata[open] > * + * { margin-top: 10px; }
+.mi-svelata button { width: 100%; }
+.mi-svelata form { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+
+/* Televisione: 1280x720 */
+.mi-tv-testa { display: flex; justify-content: space-between; align-items: center; gap: 30px; flex: none; }
+.mi-tv-testa h2 { font-size: 66px; line-height: 1; }
+.mi-tv-testa .radio-frequenza { width: 420px; gap: 18px; }
+.mi-recap { flex: 1; display: flex; flex-direction: column; }
+.radio-tv .mi-recap { padding: 8px 0 0; }
+.mi-recap > div { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr 1.3fr; align-items: center; text-align: center; padding: 0 24px; border-top: 2px solid var(--r2); font-size: 34px; line-height: 1; }
+.mi-recap > div > :first-child { text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.mi-recap > div:first-child { flex: none; border: 0; font-size: 27px; color: var(--r3); padding-bottom: 8px; }
+.mi-recap .oro { font-size: inherit; }
+.mi-tv-piede { display: flex; justify-content: space-between; color: var(--r3); flex: none; }
+.mi-tre { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, 1fr); gap: 14px; }
+.mi-tre > div { display: flex; align-items: center; gap: 24px; min-height: 0; }
+.radio-tv .mi-tre > div { padding: 10px 24px 10px 10px; }
+.mi-tre .radio-ritratto { width: 128px; height: 132px; }
+.mi-tre > div > div:nth-child(2) { flex: 1; min-width: 0; }
+.mi-tre .mi-forte { font-size: 28px; line-height: 1.18; }
+.mi-esito-tv { flex: none; border: 6px solid var(--r5); padding: 8px 20px 12px; text-align: center; transform: rotate(-4deg); max-width: 260px; font-size: 40px; line-height: 1.08; }
+.mi-esito-tv b { display: block; }
+.mi-esito-tv b::first-letter { text-transform: uppercase; }
+.mi-esito-tv span { color: var(--oro); font-weight: 700; font-size: 30px; }
+.radio .mi-esito-tv.male { border-color: #ff7050; }
+.mi-tv-svelata { display: flex; gap: 26px; height: 256px; flex: none; }
+.mi-tv-svelata .radio-ritratto { width: 208px; }
+.mi-tv-svelata .radio-ritratto > b { font-size: 170px; }
+.mi-tv-svelata > div:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.mi-tv-svelata .radio-riquadro:last-child { flex: 1; display: flex; justify-content: space-between; align-items: center; color: var(--r3); }
+.mi-tv-svelata .radio-frequenza { gap: 20px; padding: 14px 20px; }
+.mi-tv-svelata h2 { font-size: 40px; color: var(--r5); }
+.mi-tv-testo { flex: 1; min-height: 0; display: flex; align-items: center; gap: 34px; }
+.radio-tv .mi-tv-testo { padding: 18px 30px; }
+.mi-tv-testo > div:first-child { flex: 1; }
+.mi-tv-testo .mi-forte { font-size: 42px; margin-top: 8px; }
+.mi-tv-testo .mi-esito-tv { font-size: 60px; max-width: 360px; }
+.mi-tv-testo .mi-esito-tv span { font-size: 42px; }
+
+@media (max-height: 640px) {
+  .radio:not(.radio-tv) .mi-allarme i { font-size: 52px; }
+  .mi-esito h2 { font-size: 30px; }
+  .radio .mi-timbro { font-size: 56px; }
+  .missioni .mi-forte { font-size: 23px; }
+  .missioni .mi-lungo .mi-forte { font-size: 21px; }
+  .mi-tasti { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  .radio .mi-tasti > :last-child { grid-column: auto; }
+  .radio .mi-tasti button { font-size: 18px; line-height: 1; padding: 2px; }
+  .mi-nomi { gap: 6px; }
+  .missioni .mi-nomi button { font-size: 18px; }
+}

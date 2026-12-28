@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react'
 import { usePersone } from '../../comune/persone'
-import { comeAndata, useMissioni } from './motore'
+import { Palco } from '../../comune/Palco'
+import { Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
+import { useSerata } from '../../comune/serata'
+import { useMissioni } from './motore'
+import { Esito } from './Tv'
 import './missioni.css'
 
 const CASSETTO = 'missioni-mostrate'
 const VECCHIA_MS = 30 * 60_000
 const DURATA_MS = 14_000
 
-/** Riquadro in TV quando una missione viene svelata. Se il gioco in corso ha i suoi tempi (`ferma`), aspetta che finisca. */
+/** Tutta la TV per qualche secondo quando una missione viene svelata. Se il gioco in corso ha i suoi tempi (`ferma`), aspetta che finisca. */
 export function MissioneSvelata({ ferma }: { ferma: boolean }) {
   const g = useMissioni()
   const { nome } = usePersone()
+  const { serata } = useSerata()
   const [mostrate, setMostrate] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem(CASSETTO) ?? '[]') } catch { return [] } })
   // Al gran finale si svela tutto insieme e c'è già la sua pagina.
   const prossima = ferma || !g?.stato.attive ? undefined
@@ -27,10 +32,20 @@ export function MissioneSvelata({ ferma }: { ferma: boolean }) {
   }, [id])
   if (!prossima) return null
   const sgamato = g!.accuse.find((a) => a.missione_id === prossima.id && a.stato === 'giusta')
+  const chi = nome(prossima.profilo_id)
+  const testimone = prossima.stato === 'riuscita' && prossima.testimone_id
   return (
-    <aside className="mi-riquadro">
-      <p className="giallo">Missione di {nome(prossima.profilo_id)} {comeAndata(prossima)}{sgamato && ` da ${nome(sgamato.da)}`}</p>
-      <p>{prossima.testo}</p>
-    </aside>
+    <Palco className="sopra">
+      <Radio tv>
+        {serata?.prova && <p className="in-prova">MODALITÀ TEST</p>}
+        <header className="mi-tv-svelata">
+          <Ritratto chi={prossima.profilo_id} nome={chi} />
+          <div><Frequenza testo="500.04" alto={84} doppia /><div className="radio-riquadro"><h2>Missione svelata</h2><span>{g!.missioni.filter((m) => m.svelata_il).length} finora</span></div></div>
+          <Ritratto nome="Comando" />
+        </header>
+        <div className="radio-riquadro mi-tv-testo"><div><p className="mi-nota">{chi} doveva:</p><p className="mi-forte">{prossima.testo}</p></div><Esito m={prossima} punti={g!.stato.punti_riuscita} /></div>
+        <footer className="mi-tv-piede"><span>{sgamato ? `L'ha sgamata ${nome(sgamato.da)}` : testimone ? `Confermata da ${nome(testimone)}` : ''}</span><span>Da contestare entro {g!.stato.contesta_min} minuti, dal telefono</span></footer>
+      </Radio>
+    </Palco>
   )
 }

@@ -49,8 +49,8 @@ export function Blocchi({ resta, quanti, poco, className = '' }: { resta: number
   return <div className={`w98-blocchi ${poco ? 'poco' : ''} ${className}`} aria-hidden>{Array.from({ length: quanti }, (_, i) => <span key={i} className={i < pieni ? 'pieno' : ''} />)}</div>
 }
 
-const SEGMENTI: Record<string, string> = { a: 'M2 1h9l-3 3h-3z', b: 'M12 2v9l-3-2v-4z', c: 'M12 13v9l-3-3v-4z', d: 'M2 23h9l-3-3h-3z', e: 'M1 13v9l3-3v-4z', f: 'M1 2v9l3-2v-4z', g: 'M3 12l2-1.500h3l2 1.500-2 1.500h-3z' }
-const ACCESI: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' }
+export const SEGMENTI: Record<string, string> = { a: 'M2 1h9l-3 3h-3z', b: 'M12 2v9l-3-2v-4z', c: 'M12 13v9l-3-3v-4z', d: 'M2 23h9l-3-3h-3z', e: 'M1 13v9l3-3v-4z', f: 'M1 2v9l3-2v-4z', g: 'M3 12l2-1.500h3l2 1.500-2 1.500h-3z' }
+export const ACCESI: Record<string, string> = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg', '-': 'g' }
 
 /** Cifre rosse da campo minato. */
 export function Led({ testo, alto = 66, verde, nome }: { testo: string; alto?: number; verde?: boolean; nome?: string }) {

@@ -36,6 +36,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `src/comune/win98/`: kit Windows 98 (`Finestra`, `Icona`, `Blocchi`, `Led`, `Avviso`, classi `w98-*`) dentro un contenitore `w98`. Misure in pixel dell'epoca, 1 = 2px; caratteri a multipli di 11.
   Icone e skin sono disegnate da noi. Mai loghi o personaggi veri, mai immagini dei gacha o facce nel repository.
 - `src/comune/televideo/Teletext.tsx`: pagine a griglia (`T` testo, `Fondo`, `Quadretti`, `Cifre`), 40x25 in TV con `PaginaTv`. I nomi si tagliano con `entro()`.
+- `src/comune/radio/Radio.tsx`: radio militare delle missioni (`Radio`, `Contatto`, `Ritratto`, `Frequenza`). Il ritratto è l'avatar tinto di verde.
 - Mezzanotte: `src/tv/Finale.tsx` e `src/ospiti/Finale.tsx`. I bicchieri pieni passano solo dalla diretta (`bicchieri.ts`), senza tabelle.
 - TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra, `Televideo` = vecchia pagina provvisoria. Chi disegna da sé tutto lo schermo sta in `SCHERMI_PROPRI`.
 - Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`. Chi non è in `SCHERMI_FATTI` sta su fondo nero (`provvisorio`).

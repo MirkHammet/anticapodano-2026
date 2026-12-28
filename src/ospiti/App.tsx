@@ -58,7 +58,7 @@ function Telefono() {
   const adesso = Schermo ? { nome: modulo.nome, icona: ICONE[modulo.id] ?? 'punto' } : null
   const mostra: Pagina = pagina === 'ora' && !Schermo ? 'casa' : pagina
   const vai = (p: Pagina) => { setPagina(p); setStart(false) }
-  const fatto = mostra === 'casa' || mostra === 'classifica' || mostra === 'faccia' || (mostra === 'ora' && SCHERMI_FATTI.has(modulo.id))
+  const fatto = mostra === 'casa' || mostra === 'classifica' || mostra === 'missioni' || mostra === 'faccia' || (mostra === 'ora' && SCHERMI_FATTI.has(modulo.id))
   return (
     <div className="telefono w98 w98-scrivania">
       {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
