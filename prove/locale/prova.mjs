@@ -1,5 +1,5 @@
 // Modalità test, anno in TV e scontro tra icone in locale: TV, tablet e quattro telefoni.
-import { apri, cambia, esito, fine, foto, leggi, rpc, scheda, tasto } from './attrezzi.mjs'
+import { apri, cambia, esito, fine, foto, leggi, manda, rpc, scheda, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
 const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
@@ -10,7 +10,7 @@ const io = '00000000-0000-0000-0000-000000000001'
 await rpc('gacha_regia', { azione: 'dai', valori: { chi: [io], richiesta: 'festa' } })
 await tel[0].getByText('Hai un gacha da aprire').waitFor({ timeout: 10000 })
 
-await tasto(regia, 'Accendi il test').click(); await tasto(regia, 'Sì').click()
+await scheda(regia, 'Facce, test'); await tasto(regia, 'Accendi il test').click(); await tasto(regia, 'Sì').click()
 await Promise.all(tutti.map((p) => p.getByText('MODALITÀ TEST', { exact: true }).first().waitFor({ timeout: 15000 })))
 await Promise.all([tv, ...tel].map((p) => p.locator('.in-prova').waitFor({ timeout: 15000 })))
 esito('la scritta di test è su tutti gli schermi', true)
@@ -21,16 +21,13 @@ await foto(regia, 'prova-regia'); await foto(tel[0], 'prova-telefono')
 
 // ---------- anno in TV
 // L'anno zero viene prima degli altri.
-await tasto(regia, /^1989$/).click()
-await scheda(regia, 'L\'anno in TV')
+await scheda(regia, 'Anni'); await tasto(regia, /^1989$/).click()
 await tasto(regia, 'Avvia il 1989').click()
 await tv.getByText('Apertura finta').waitFor({ timeout: 10000 }); await tv.waitForTimeout(400); await foto(tv, 'anni-zero')
 await tasto(regia, 'Avanti').click({ timeout: 10000 }); await tv.getByText('Titolo lungo di una pagina').waitFor({ timeout: 10000 })
 await foto(tv, 'anni-zero-pagina')
 esito('si parte dal 1989', (await leggi('anni_stato'))[0].anno === 1989)
-await scheda(regia, 'Serata')
 await tasto(regia, /^1991$/).click()
-await scheda(regia, 'L\'anno in TV')
 await tasto(regia, 'Avvia il 1991').click()
 await tv.getByText('Apertura finta').waitFor({ timeout: 10000 }); await foto(tv, 'anni-apertura'); await foto(tel[0], 'anni-telefono')
 await tv.getByText('1/3').waitFor({ timeout: 15000 })
@@ -60,7 +57,7 @@ await tasto(regia, 'Chiudi il voto').click()
 await tv.locator('.icone-vincitrice', { hasText: 'Icona di prova col nome lungo 3' }).waitFor({ timeout: 10000 })
 await foto(tv, 'icone-esito'); await foto(tel[0], 'icone-esito-telefono')
 esito('tre voti a zero, cambio idea compreso', (await leggi('icone_scontri?order=id.desc&limit=1'))[0].voti_a === 3)
-await tasto(regia, /^Conto alla rovescia$/).click()
+await manda(regia, 'Conto alla rovescia')
 await scheda(regia, 'Serata'); await tasto(regia, /^1992$/).click(); await scheda(regia, 'Icone')
 await rpc('icone_regia', { azione: 'imposta', valori: { voto_s: 6 } })
 await tasto(regia, 'Avvia le icone del 1992').click()
@@ -70,7 +67,7 @@ esito('dopo le sfidanti arriva la campionessa, senza toccare niente', true)
 await foto(tel[0], 'icone-campionessa')
 
 // ---------- annuncio, sopra il conto alla rovescia
-await tasto(regia, /^Conto alla rovescia$/).click(); await scheda(regia, 'Serata')
+await manda(regia, 'Conto alla rovescia'); await scheda(regia, 'Annunci')
 await tasto(regia, 'A TAVOLA!').click()
 await tv.locator('.tv-annuncio', { hasText: 'Si riparte da qui.' }).waitFor({ timeout: 10000 }); await tv.waitForTimeout(600)
 await foto(tv, 'tv-annuncio')
@@ -83,7 +80,7 @@ esito('missioni di prova', (await leggi('missioni?select=titolo')).every((m) => 
 await cambia('serata?id=eq.1', { mezzanotte: new Date(Date.now() + 40_000).toISOString() })
 await tel[1].locator('.finale .in-prova').waitFor({ timeout: 20000 })
 esito('anche l\'ultimo minuto dice che è un test', true)
-await scheda(regia, 'Serata')
+await scheda(regia, 'Facce, test')
 await tasto(regia, 'Spegni il test').click(); await tasto(regia, 'Sì').click()
 await Promise.all([tv, ...tel].map((p) => p.locator('.in-prova').waitFor({ state: 'detached', timeout: 15000 })))
 await tel[0].getByText('Hai un gacha da aprire').waitFor({ timeout: 10000 })

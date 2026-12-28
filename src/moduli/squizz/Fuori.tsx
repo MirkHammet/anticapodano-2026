@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Icona } from '../../comune/win98/Win98'
 import { Gruppo, Scelta } from '../../regia/Pezzi'
+import type { Categoria } from './motore'
 
-export type Scorta = { anno: number; categoria: string; restano: number }
+export type Scorta = { anno: number; categoria: Categoria; restano: number }
 
 /** I Cartoni si vedono già, spenti finché il server non ne ha. */
-const CATEGORIE = [
+const CATEGORIE: { id: Categoria; nome: string; icona: string; musica: boolean }[] = [
   { id: 'cultura', nome: 'Cultura', icona: 'punto', musica: false },
   { id: 'prezzi', nome: 'Ogay', icona: 'monete', musica: false },
   { id: 'hit', nome: 'Hit', icona: 'nota', musica: true },
@@ -14,8 +15,8 @@ const CATEGORIE = [
 ]
 
 /** Domande fuori serie: si sceglie da dove pescare, quali categorie (anche una sola) e quante. */
-export function Fuori({ anno, scorte, brani, avvia }: { anno: number | null; scorte: Scorta[]; brani: boolean; avvia: (valori: { anno: number; quanti: number; categorie: string[] }) => void }) {
-  const [prese, setPrese] = useState<string[]>([])
+export function Fuori({ anno, scorte, brani, avvia }: { anno: number | null; scorte: Scorta[]; brani: boolean; avvia: (valori: { anno: number; quanti: number; categorie: Categoria[] }) => void }) {
+  const [prese, setPrese] = useState<Categoria[]>([])
   const [quanti, setQuanti] = useState(10)
   const [tutti, setTutti] = useState(false)
   // Il 1989 è l'anno di prova: non ha domande di scorta.

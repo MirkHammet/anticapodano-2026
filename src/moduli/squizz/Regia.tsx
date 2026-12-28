@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useClassifica, useSerata } from '../../comune/serata'
-import { useDiretta } from '../../comune/diretta'
+import { chiama, useDiretta } from '../../comune/diretta'
 import { supabase } from '../../comune/supabase'
 import { Conferma } from '../../regia/Conferma'
 import { Led, due } from '../../comune/win98/Win98'
 import { Attendi, Errore, Gruppo, Luce, Scelta } from '../../regia/Pezzi'
 import { Fuori, type Scorta } from './Fuori'
-import { comandaSquizz, nomeAnno, nomePosizione, useSquizz, type Uscita } from './motore'
+import { nomeAnno, nomePosizione, useSquizz, type Uscita } from './motore'
 
 const FASI = {
   fermo: 'Pronto a partire', pronti: 'Domanda in arrivo', rispondi: 'Si risponde', conti: 'Tempo scaduto', esito: 'Risultato in TV',
@@ -20,7 +20,7 @@ export default function Regia() {
   const { stato, round, fase, secondi } = useSquizz(null)
   const persone = useClassifica()
   const [scelto, setScelto] = useState<number | null>(null)
-  const [errore, setErrore] = useState(false)
+  const [errore, setErrore] = useState<string | null>(null)
   // Solo numeri: di ogni domanda uscita si leggono anno, posizione e se è annullata.
   const [uscite, ricarica] = useDiretta(['squizz_round'], async () => {
     const [r, s] = await Promise.all([
@@ -36,7 +36,7 @@ export default function Regia() {
   if (!stato || !uscite) return <Attendi />
 
   const comanda = async (azione: string, valori?: Record<string, unknown>) => {
-    setErrore(!(await comandaSquizz(azione, valori)))
+    setErrore(await chiama('squizz_regia', { azione, valori: valori ?? {} }))
     ricarica()
   }
   const fatte = (a: number): Uscita[] => uscite.fatte.filter((u) => u.anno === a).map((u) => ({ posizione: u.posizione, annullata: u.stato === 'annullato' }))
@@ -46,6 +46,7 @@ export default function Regia() {
   const inGioco = stato.anno !== null && round?.anno === stato.anno ? round : null
   const vivo = stato.attivo || (inGioco && ['pronti', 'rispondi', 'conti', 'esito'].includes(fase))
   const nomeRound = inGioco ? nomePosizione(inGioco.posizione, inGioco.anno) : ''
+  const sigla = (n: number) => (anno! <= 1 || n <= 30 ? String(n) : n > 60 ? `E${n - 60}` : `B${n - 30}`)
   const mancano = inGioco && fase === 'rispondi' ? persone?.filter((p) => !inGioco.risposto.includes(p.profilo_id)).length ?? 0 : null
   const tempi = (
     <>
@@ -55,10 +56,10 @@ export default function Regia() {
   )
   return (
     <>
-      <Errore testo={errore ? 'Comando non arrivato. Riprova.' : null} />
+      <Errore testo={errore} />
       {vivo ? (
         <>
-          <Gruppo titolo={`${nomeAnno(stato.anno)}: ${nomeRound || 'si parte'}`} className="sq-comandi" spiega="Lo Squizz va avanti da solo. Avanti chiude subito questa fase. Ferma dopo questa lascia finire la domanda, poi puoi fare altro e riprendere.">
+          <Gruppo titolo={`${nomeAnno(stato.anno)}${stato.categorie ? ', fuori serie' : ''}: ${nomeRound || 'si parte'}`} className="sq-comandi" spiega="Lo Squizz va avanti da solo. Avanti chiude subito questa fase. Ferma dopo questa lascia finire la domanda, poi puoi fare altro e riprendere.">
             <div className="riga">
               <Led testo={due(fase === 'rispondi' ? secondi : null)} alto={66} nome="Secondi" />
               <p className="cresce"><b>{FASI[fase]}{!stato.attivo && ', poi si ferma'}</b>
@@ -101,13 +102,13 @@ export default function Regia() {
       )}
       {vivo && <Gruppo titolo="Tempi" largo className="sq-tempi" spiega="Valgono dalla prossima domanda.">{tempi}</Gruppo>}
       {anno !== null && fatte(anno).length > 0 && (
-        <Gruppo largo titolo={`Domanda sbagliata? Annullala, ${nomeAnno(anno).toLowerCase()}`} spiega="Tocca il numero: non vale più per nessuno e i punti tornano indietro. Quelle premute sono già annullate: toccale per rimetterle.">
+        <Gruppo largo titolo={`Domanda sbagliata? Annullala, ${nomeAnno(anno).toLowerCase()}`} spiega="Tocca il numero: non vale più per nessuno e i punti tornano indietro. Quelle premute sono già annullate: toccale per rimetterle. E sono le domande fuori serie.">
           <div className="scelte sq-errori">
             {fatte(anno).map((u) => {
               const nome = nomePosizione(u.posizione, anno)
               return u.annullata
-                ? <button key={u.posizione} aria-pressed aria-label={`${nome}, annullata`} onClick={() => comanda('ripristina', { anno, posizione: u.posizione })}>{u.posizione}</button>
-                : <Conferma key={u.posizione} testo={u.posizione > 30 && anno > 1 ? `E${u.posizione - 30}` : String(u.posizione)} domanda={`Annullo: ${nome}?`} fai={() => comanda('annulla', { anno, posizione: u.posizione })} />
+                ? <button key={u.posizione} aria-pressed aria-label={`${nome}, annullata`} onClick={() => comanda('ripristina', { anno, posizione: u.posizione })}>{sigla(u.posizione)}</button>
+                : <Conferma key={u.posizione} testo={sigla(u.posizione)} domanda={`Annullo: ${nome}?`} fai={() => comanda('annulla', { anno, posizione: u.posizione })} />
             })}
           </div>
           {!vivo && <Conferma className="pericolo" testo={anno > 1 ? `Rigioca il ${anno} da capo` : `Azzera ${nomeAnno(anno).toLowerCase()}`} domanda="Cancello domande fatte e punti di questo Squizz?" fai={() => comanda('azzera', { anno })} />}

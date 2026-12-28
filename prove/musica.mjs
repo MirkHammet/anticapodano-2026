@@ -56,7 +56,10 @@ await regia.goto(`${BASE}regia.html?invito=${REGIA}`)
 await regia.getByLabel('Il tuo nome').fill(nome)
 await regia.getByLabel('Password').fill(PASSWORD)
 await regia.getByRole('button', { name: 'Entra' }).click()
-const musica = regia.locator('section', { has: regia.getByRole('heading', { name: 'MUSICA' }) })
+const scheda = (nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
+const manda = async (modulo) => { await regia.getByRole('button', { name: /^In onda/ }).click(); await regia.getByRole('menuitem', { name: modulo }).click() }
+const musica = regia.locator('.scheda-musica')
+await scheda('Musica')
 await musica.waitFor()
 // Le playlist vere non si toccano: la prova parte solo se non ce ne sono.
 if (!(await musica.getByText('Playlist degli anni: 0').count())) { console.log('Ci sono già playlist salvate: prova non eseguita'); process.exit(1) }
@@ -69,12 +72,11 @@ await tv.getByText('Spotify collegato').waitFor()
 esito('collegamento riuscito, codice usato una volta', s.scambi === 1 && !tv.url().includes('code='))
 
 const salva = async (anno, id) => {
-  await musica.getByLabel('Anno della playlist').selectOption(String(anno))
+  await musica.getByRole('button', { name: anno ? String(anno) : 'Generale', exact: true }).click()
   await musica.getByLabel('Link della playlist').fill(`https://open.spotify.com/intl-it/playlist/${id}?si=x`)
   await musica.getByRole('button', { name: 'Salva' }).click()
   await musica.getByText('Salvata', { exact: true }).waitFor()
 }
-await musica.locator('summary').click()
 await musica.getByLabel('Link della playlist').fill('ciao')
 await musica.getByRole('button', { name: 'Salva' }).click()
 esito('link sbagliato rifiutato', await musica.getByText('Incolla il link').isVisible())
@@ -87,11 +89,11 @@ esito('senza Spotify aperto sul Mac la regia lo dice', !s.suona)
 s.computer = true
 await fino('parte la playlist generale sul Mac', () => s.suona && s.playlist === 'spotify:playlist:provaGenerale00')
 esito('mai sul telefono', !s.comandi.some((c) => c.includes('device_id=tel')))
-await regia.getByRole('button', { name: '1994', exact: true }).click()
+await scheda('Serata'); await regia.getByRole('button', { name: '1994', exact: true }).click(); await scheda('Musica')
 await fino("cambia con l'anno", () => s.playlist === 'spotify:playlist:provaNovanta400')
 await musica.getByText('Brano finto').waitFor()
 if (FOTO) await musica.screenshot({ path: `${FOTO}/musica.png` })
-await regia.getByRole('button', { name: 'Classifica' }).click()
+await manda('Classifica')
 await new Promise((k) => setTimeout(k, 3000))
 esito('un altro modulo col sottofondo non fa ripartire la playlist', s.comandi.filter((c) => c.includes('provaNovanta400')).length === 1)
 await musica.getByRole('button', { name: 'Salta brano' }).click()
@@ -106,16 +108,16 @@ s.suona = false
 await new Promise((k) => setTimeout(k, 9000))
 esito("la pausa fatta dall'app di Spotify resta", !s.suona)
 s.suona = true
-await regia.getByRole('button', { name: /Prova: mezzanotte/ }).click()
+await scheda('Annunci'); await regia.getByRole('button', { name: /Prova: mezzanotte/ }).click()
 await fino("tace nell'ultimo minuto", () => !s.suona, 20_000)
-await regia.getByRole('button', { name: 'Rimetti la mezzanotte vera' }).click()
+await regia.getByRole('button', { name: 'Rimetti la mezzanotte vera' }).click(); await scheda('Musica')
 await fino('torna dopo il finale', () => s.suona)
 esito('permesso rinnovato', s.rinnovi >= 1, `${s.rinnovi}`)
 
 // Si rimette tutto com'era
 await musica.getByLabel('Alza il volume').click()
-await regia.getByRole('button', { name: '1994', exact: true }).click()
-await regia.getByRole('button', { name: 'Conto alla rovescia' }).click()
+await scheda('Serata'); await regia.getByRole('button', { name: '1994', exact: true }).click(); await scheda('Musica')
+await manda('Conto alla rovescia')
 await tv.close()
 const tolte = await regia.evaluate(async () => {
   const { access_token } = JSON.parse(localStorage.getItem('anticapodano-2026-sessione'))

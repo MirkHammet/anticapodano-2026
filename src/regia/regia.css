@@ -27,7 +27,7 @@
 .regia .nota { color: #404040; }
 .regia .male { color: #b00000; font-weight: 700; }
 .regia-errore { padding: 8px 12px; background: #fff; box-shadow: var(--incavo); color: #b00000; font-weight: 700; }
-.regia .in-prova { font-size: 22px; text-align: center; padding: 2px 8px; }
+.regia .in-prova { display: flex; margin-bottom: 10px; justify-content: center; gap: 12px; font-size: 22px; padding: 2px 8px; }
 .cresce { flex: 1; min-width: 0; }
 
 .regia button[aria-pressed='true'] { background: #fff; box-shadow: var(--incavo); font-weight: 700; }

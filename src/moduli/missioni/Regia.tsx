@@ -74,7 +74,7 @@ export default function Regia() {
             {!svelate.length && <li>Nessuna.</li>}
           </ul>
         </Gruppo>
-        <Gruppo largo titolo={`Lire: ${spese.length} acquisti`} spiega="Cambi e missioni extra pagati in lire. Rimborsa restituisce i soldi.">
+        <Gruppo largo titolo={`Lire: ${spese.length} ${spese.length === 1 ? 'acquisto' : 'acquisti'}`} spiega="Cambi e missioni extra pagati in lire. Rimborsa restituisce i soldi.">
           <ul className="regia-lista">
             {spese.map((s) => <li key={s.id}><span className="cresce">{s.motivo}, {lire(-s.lire)}</span><button onClick={() => comanda('rimborsa', { spesa: s.id })}>Rimborsa</button></li>)}
             {!spese.length && <li>Nessuno.</li>}

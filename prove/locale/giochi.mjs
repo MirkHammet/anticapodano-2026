@@ -1,5 +1,5 @@
 // Ruota, asta, missioni e regia in locale: TV, tablet e quattro telefoni.
-import { apri, daStart, esito, fine, foto, leggi, rpc, scheda, tasto } from './attrezzi.mjs'
+import { apri, daStart, esito, fine, foto, leggi, manda, rpc, scheda, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
 const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
@@ -9,7 +9,7 @@ const largo = (p) => p.evaluate(() => document.documentElement.scrollWidth <= in
 await foto(regia, 'regia-serata')
 
 // ---------- Rota
-await scheda(regia, 'Bucio de culo')
+await scheda(regia, 'Ruota')
 await regia.locator('main').getByRole('button', { name: 'P1' }).click()
 await tel[0].getByText('Tocca a te').waitFor({ timeout: 10000 })
 await tv.getByText('Tocca a P1').waitFor({ timeout: 10000 })
@@ -53,9 +53,9 @@ const suspenseTv = !(await tv.locator('.ga-striscia .giallo, .ga-striscia img, .
 await tv.locator('.ga-striscia .giallo').waitFor({ timeout: 8000 })
 esito('il gacha si svela solo all\'apertura', suspenseTel && suspenseTv)
 await foto(tv, 'gadget-tv')
-await scheda(regia, 'Punti e premi')
-const premi = regia.locator('section', { hasText: 'da vincere' })
-await premi.locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
+await scheda(regia, 'Gacha')
+const premi = regia.locator('main')
+await premi.locator('.regia-persone').getByRole('button', { name: /^P2/ }).click()
 await tasto(regia, 'Dai il gacha').click()
 await tasto(tel[1], 'Hai un gacha da aprire').click({ timeout: 15000 })
 await tasto(tel[1], 'Apri il gacha').click(); await tel[1].getByText('È uscito').waitFor({ timeout: 8000 })
@@ -81,7 +81,7 @@ await tasto(tel[3], 'Start').click(); await foto(tel[3], 'start'); await tel[3].
 const immagine = { name: 'faccia.png', mimeType: 'image/png', buffer: await tel[0].screenshot() }
 await tel[3].locator('input[type=file]').setInputFiles(immagine)
 await tel[3].getByText('Il tuo personaggio arriva tra poco').waitFor({ timeout: 20000 }); await foto(tel[3], 'faccia-telefono')
-await scheda(regia, 'Salute')
+await scheda(regia, 'Facce, test')
 await regia.locator('li', { hasText: 'P2: manca' }).locator('input[type=file]').setInputFiles(immagine)
 await regia.locator('li', { hasText: 'P2: manca' }).waitFor({ state: 'detached', timeout: 20000 })
 await tasto(regia, 'Fai avatar').first().click({ timeout: 10000 })
@@ -92,7 +92,7 @@ await regia.getByAltText('Avatar di P2').waitFor({ timeout: 30000 })
 esito('facce dal telefono e dalla regia, avatar con l\'ovale', (await leggi('facce')).filter((f) => f.faccia.length < 150000).length === 2 && (await leggi('facce')).filter((f) => f.avatar).length === 1)
 await foto(regia, 'regia-facce')
 esito('punti e lire sempre in vista', (await Promise.all(tel.map((p) => p.locator('.conto').isVisible()))).every(Boolean))
-await scheda(regia, 'Punti e premi')
+await scheda(regia, 'Gacha')
 await foto(regia, 'regia-gadget')
 
 // ---------- Asta
@@ -116,7 +116,7 @@ esito('e uno, e due, aggiudicato: il pezzo va in coda', !!comprato && !comprato.
 await scheda(regia, 'Missioni')
 await tasto(regia, 'Dai le missioni a tutti').click()
 // Al cambio di modulo i telefoni tornano su "Adesso": prima si cambia, poi si apre la missione.
-await tasto(regia, 'Conto alla rovescia').click()
+await manda(regia, 'Conto alla rovescia')
 await Promise.all(tel.map((p) => p.locator('.casa').waitFor({ timeout: 10000 })))
 await tasto(tel[0], 'Metti la tua faccia').waitFor({ timeout: 15000 }); await foto(tel[0], 'casa')
 await Promise.all(tel.map((p) => daStart(p, 'La mia missione')))
@@ -141,8 +141,7 @@ await foto(regia, 'regia-missioni')
 await tasto(tel[2], 'Non vale').click({ timeout: 10000 })
 await tel[2].getByRole('button', { name: /^Svelate/ }).click()
 await tel[2].getByText('contestata, non vale').waitFor({ timeout: 1000 }).then(() => esito('il voto aspetta tutti', false), () => esito('il voto aspetta tutti', true))
-await regia.getByText('Ultime decisioni').click()
-await regia.locator('details li', { hasText: 'al voto' }).getByRole('button', { name: 'Annulla' }).click()
+await regia.locator('.regia-lista li', { hasText: 'al voto' }).getByRole('button', { name: 'Annulla' }).click()
 await tasto(regia, 'Vale').first().click({ timeout: 8000 })
 esito('annullo e giudizio della regia', true)
 // Accusa infondata.
@@ -165,14 +164,14 @@ await tasto(tel[1], 'Paga 10.000 lire').click(); await tel[1].getByText('Ti cost
 esito('secondo cambio pagato', (await leggi('lire?riferimento=like.cambio:*')).map((x) => x.lire).join() === '-10000')
 await tasto(regia, 'Recap in TV').click()
 await tv.getByText('Bruciate').first().waitFor({ timeout: 10000 }); await foto(tv, 'missioni-recap')
-esito('recap senza svelare niente', !/Testo segreto/.test(await tv.locator('.radio').innerText()))
-await regia.getByText(/^Lire: /).click(); await foto(regia, 'regia-missioni-lire')
+esito('recap senza svelare niente', !/Testo segreto/.test(await tv.locator('.radio').first().innerText()))
+await regia.locator('.regia-chi').getByRole('button', { name: /^P2/ }).click(); await foto(regia, 'regia-missioni-scheda')
 await tasto(regia, 'Rimborsa').click(); await regia.getByText('Lire: 0 acquisti').waitFor({ timeout: 8000 })
 
 // ---------- Punti, gacha, salute, mini regia
-await scheda(regia, 'Punti e premi')
-await regia.locator('section', { hasText: 'giocatori' }).locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
-await regia.getByLabel('Quanti punti').fill('17'); await regia.getByText('È il totale giusto').click()
+await scheda(regia, 'Punti')
+await regia.locator('main').locator('.punti-persone').getByRole('button', { name: /^P2/ }).click()
+await regia.getByLabel('Quanti punti').fill('17'); await regia.getByLabel('È il totale giusto').click()
 await tasto(regia, 'Correggi').click()
 await regia.locator('.punti-persone').getByRole('button', { name: 'P2 17' }).waitFor({ timeout: 35000 })
 esito('totale corretto a mano', (await leggi('classifica?nome=eq.P2'))[0].totale === 17)

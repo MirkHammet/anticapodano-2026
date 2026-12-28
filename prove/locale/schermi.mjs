@@ -1,5 +1,5 @@
 // Squizz in locale: TV, regia e quattro telefoni.
-import { apri, cambia, esito, fine, foto, leggi, rpc, scheda, senzaRete, tasto } from './attrezzi.mjs'
+import { apri, cambia, esito, fine, foto, leggi, manda, rpc, scheda, senzaRete, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
 const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
@@ -65,7 +65,6 @@ esito('poi si riparte', !(await promemoria.isVisible()))
 // Errore scoperto dopo: si annulla la domanda 1 mentre è uscita la 3, poi ci si ripensa.
 const punti1 = async () => (await leggi('punti?riferimento=eq.anno:1994&select=punti')).reduce((s, x) => s + x.punti, 0)
 const prima = await punti1()
-await tasto(regia, "C'era un errore in una domanda passata?").click()
 const uno = regia.getByRole('button', { name: '1', exact: true })
 await uno.click()
 await foto(regia, 'regia-annulla')
@@ -84,7 +83,7 @@ await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { 
 esito('senza TV il gioco va avanti lo stesso', true)
 
 // Pausa cambiando modulo e ripresa.
-await tasto(regia, 'Classifica').click()
+await manda(regia, 'Classifica')
 await tel[0].locator('.classifica').waitFor({ timeout: 10000 })
 await tasto(regia, /Riprendi il 1994|Continua/).click({ timeout: 25000 })
 await Promise.all(tel.map((p) => p.locator('.sq-telefono h2 span:last-child', { hasText: /^6$/ }).waitFor({ timeout: 45000 })))
@@ -117,10 +116,10 @@ await tv2.locator('.sq-contanti img').first().waitFor({ timeout: 5000 }); await 
 esito('il prezzo si paga in lire vere', await tv2.locator('.sq-contanti img').evaluateAll((i) => i.length > 0 && i.every((x) => x.naturalWidth > 0)))
 await foto(tv2, 'tv-prezzo-esito')
 
-// Altri brani: servono gli estratti, quindi si finge che la TV li abbia.
+// Fuori serie: servono gli estratti, quindi si finge che la TV li abbia.
 await tasto(regia, 'Ferma dopo questa').click()
 await rpc('squizz_regia', { azione: 'brani', valori: { pronti: true } })
-await tasto(regia, 'Altri 5 brani del 1997').click({ timeout: 25000 })
+await tasto(regia, /^Hit/).click({ timeout: 25000 }); await regia.getByRole('button', { name: '5', exact: true }).click(); await tasto(regia, /^Via: .* di Hit$/).click()
 await tel[0].locator('.sq-telefono h2 span:last-child', { hasText: 'extra 1' }).waitFor({ timeout: 25000 })
 await foto(regia, 'regia-extra')
 esito('altri brani a richiesta', true)

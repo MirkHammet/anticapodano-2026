@@ -52,7 +52,9 @@ function Regia() {
   const salute = useSalute()
   const missioni = useMissioni()
   const coda = useCoda()
-  const [scheda, setScheda] = useState<Scheda>('serata')
+  // Al cambio di modalità test la pagina riparte da zero: la scheda aperta resta quella.
+  const [scheda, setAperta] = useState<Scheda>(() => SCHEDE.find(([id]) => id === sessionStorage.getItem('regia-scheda'))?.[0] ?? 'serata')
+  const setScheda = (id: Scheda) => { sessionStorage.setItem('regia-scheda', id); setAperta(id) }
   const [aiuto, setAiuto] = useState(() => localStorage.getItem('regia-aiuto') !== 'no')
   if (!serata) return <Attesa />
   const [, , icona, titolo] = SCHEDE.find(([id]) => id === scheda)!
@@ -76,7 +78,7 @@ function Regia() {
           <Finestra titolo={`Regia - ${titolo}`} icona={icona} className="regia-finestra">
             {!collegato && <Errore testo="Rete assente. Ci riprovo da solo..." />}
             <Errore testo={errore} />
-            {serata.prova && <p className="in-prova">MODALITÀ TEST: niente di quello che fai adesso conta</p>}
+            {serata.prova && <p className="in-prova"><b>MODALITÀ TEST</b><span>niente di quello che fai adesso conta</span></p>}
             <div className={`regia-scheda scheda-${scheda}`} key={scheda}>
               {scheda === 'serata' && <><InOnda serata={serata} comanda={comanda} grandi apri={PANNELLI_REGIA[serata.modulo] && (() => setScheda(serata.modulo as Scheda))} /><Anno serata={serata} comanda={comanda} /></>}
               {Gioco && <Gioco />}

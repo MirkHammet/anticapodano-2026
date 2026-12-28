@@ -41,7 +41,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Annunci (`src/tv/Annuncio.tsx`): a tutto schermo, solo una riga in basso durante i giochi.
 - Mezzanotte: `src/tv/Finale.tsx` e `src/ospiti/Finale.tsx`. I bicchieri pieni passano solo dalla diretta (`bicchieri.ts`), senza tabelle.
 - TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra. Ogni modulo disegna da sé tutto lo schermo.
-- Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`. Solo la mini regia sta ancora su fondo nero (`provvisorio`).
+- Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`.
 - Le schermate devono stare in 360x560 senza nascondere risposte o tasti: prima spariscono gli abbellimenti.
 
 ## Modalità test (`serata.prova`)
@@ -115,8 +115,13 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Regia (`src/regia/`)
 
-Una scheda per gioco, musica e modulo in onda sempre a destra; riferimento Galaxy Tab S10 FE in orizzontale. `Mini.tsx` è la regia sul
-telefono di chi ha il ruolo: solo musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
+Stile Windows 98 (scelto da Mirko; quello da RPG PS1 si riproverà come alternativa). Riferimento Galaxy Tab S10 FE in orizzontale, 1280x720 utili.
+Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Gruppo` (`Pezzi.tsx`), barra in basso con musica, menu "In onda" e ora.
+- Ogni `Gruppo` ha `spiega`, la riga che dice a cosa serve: si accende e spegne col "?" nel titolo. Mirko le vuole ovunque.
+- Tasto premuto = `aria-pressed`, principale = `w98-principale`, rosso = `pericolo`. Ciò che toglie o azzera passa da `Conferma`.
+- `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia. In TV `src/tv/GachaInCoda.tsx`, mai sopra una domanda, un lotto o un voto.
+- Missioni: un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi.
+- `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
 ## Aggiungere un modulo
 

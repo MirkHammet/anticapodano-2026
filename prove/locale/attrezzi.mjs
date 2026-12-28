@@ -59,6 +59,8 @@ export const rpc = async (funzione, corpo, chi = 0) => {
 export const cambia = (percorso, corpo) => fetch(`${API}/${percorso}`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` }, body: JSON.stringify(corpo) })
 export const leggi = async (percorso) => (await fetch(`${API}/${percorso}`, { headers: { authorization: `Bearer ${gettone('00000000-0000-0000-0000-000000000000')}` } })).json()
 export const scheda = (regia, nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
+/** Manda un modulo in onda dal menu in basso, da qualunque scheda. */
+export const manda = async (regia, modulo) => { await tasto(regia, /^In onda/).click(); await regia.getByRole('menuitem', { name: modulo }).click() }
 export async function fine() {
   esito('nessun errore in pagina', errori.length === 0, errori.join(' | '))
   await browser.close()
