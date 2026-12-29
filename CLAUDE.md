@@ -148,7 +148,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Installazione
 
-- `public/manifest.webmanifest` (ospiti) e `regia.webmanifest`: schermo intero, `id` con il percorso completo perché il dominio è lo stesso dell'Antinatale. Icone in `public/icone/`: quella degli ospiti è la pagina di Televideo scelta da Mirko, quella della regia è provvisoria.
+- `public/manifest.webmanifest` (ospiti) e `regia.webmanifest`: schermo intero, `id` con il percorso completo perché il dominio è lo stesso dell'Antinatale. Icone in `public/icone/`: quella degli ospiti è il logo AC98 (bandiera in stile Windows 98 con le lettere, su azzurro) voluto da Mirko, col nome AC98 sul telefono, quella della regia è provvisoria.
 - `src/comune/Installa.tsx`: striscia nel Desktop e in regia (Serata), voce nel menu Start. Niente service worker: Chrome non lo chiede più.
 
 ## Facce e avatar

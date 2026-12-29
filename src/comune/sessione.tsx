@@ -146,7 +146,7 @@ function SchermoAccesso({ sottotitolo }: { sottotitolo?: string }) {
         <form onSubmit={invia}>
           <div className="accesso-testata">
             <Icona nome="bicchiere" lato={64} />
-            <div><h1>Anticapodano 98</h1><p>{sottotitolo ?? 'Sei stato invitato.'}</p></div>
+            <div><h1>AC98</h1><p>{sottotitolo ?? 'Sei stato invitato.'}</p></div>
           </div>
           <p>Scegli come ti chiami e una password qualsiasi, di almeno 6 caratteri.</p>
           <label>

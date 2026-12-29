@@ -1,7 +1,7 @@
 {
   "id": "/anticapodano-2026/",
-  "name": "Anticapodano 98",
-  "short_name": "Anticapodano",
+  "name": "AC98",
+  "short_name": "AC98",
   "description": "L'app della festa.",
   "lang": "it",
   "start_url": "./",
@@ -12,7 +12,7 @@
     "standalone"
   ],
   "orientation": "portrait",
-  "background_color": "#008080",
+  "background_color": "#3a9be8",
   "theme_color": "#000000",
   "icons": [
     {

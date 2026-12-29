@@ -31,7 +31,7 @@ export function Barra({ pagina, adesso, aperto, setAperto, vai, voci, conto }: B
         <>
           <div className="start-dietro" onClick={() => setAperto(false)} />
           <div className="start" role="menu" aria-label="Menu Start">
-            <p className="start-fianco" aria-hidden>Anticapodano 98</p>
+            <p className="start-fianco" aria-hidden>AC98</p>
             <div>
               <p className="start-conto"><b>{conto.punti ?? '...'} punti{conto.posto && `, ${conto.posto}°`}</b><br /><b className="lire">{conto.lire ?? '...'} lire</b></p>
               {voci.map((v) => (
