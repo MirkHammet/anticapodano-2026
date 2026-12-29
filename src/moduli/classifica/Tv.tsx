@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Fondo, T, entro, type Tinta } from '../../comune/televideo/Teletext'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { migliaia } from '../squizz/motore'
+import { useTombola } from '../tombola/motore'
+import { Riepilogo } from '../tombola/Tv'
 import { useStatistiche, type Riga } from './statistiche'
 
 const PAGINA_MS = 9_000
@@ -23,6 +25,8 @@ type Pagina = {
 }
 const segno = (n: number) => n > 0 ? `+${n}` : String(n)
 const verso = (n: number): Tinta => n > 0 ? 'verde' : n < 0 ? 'rosso' : 'bianco'
+/** Disegnata dal suo modulo: salta finché non è successo niente. */
+const TOMBOLA: Pagina = { titolo: 'TOMBOLA SEGRETA', nome: 10, colonne: [], nota: '' }
 /** Una pagina si salta finché nessuno ha dati. Per un gioco nuovo basta aggiungere una voce. */
 const PAGINE: Pagina[] = [
   { titolo: 'CLASSIFICA', nome: 16, nota: 'Posti e punti dell\'ultima ora', colonne: [
@@ -54,12 +58,14 @@ const PAGINE: Pagina[] = [
     { fine: 27, titolo: 'Modelli', cella: (r) => [r.gadget.modelli, 'giallo'] },
     { fine: 33, titolo: 'Pezzi', cella: (r) => [r.gadget.pezzi, 'ciano'] },
     { fine: 39, titolo: 'Foil', cella: (r) => [r.gadget.oro, r.gadget.oro ? 'magenta' : 'bianco'] }] },
+  TOMBOLA,
   { titolo: 'PRIMATI DELLA SERATA', nome: 11, piena: (r) => r.primato !== null, colonne: [], nota: 'Si aggiornano da soli' },
 ]
 const COLORI_PRIMATI: Tinta[] = ['giallo', 'ciano', 'verde', 'magenta']
 
 export default function Tv() {
   const righe = useStatistiche()
+  const [tombola] = useTombola()
   const [giro, setGiro] = useState(0)
   const [spiega, setSpiega] = useState(0)
   useEffect(() => {
@@ -68,8 +74,9 @@ export default function Tv() {
     return () => { clearInterval(t); clearInterval(s) }
   }, [])
   if (!righe) return <PaginaTv pagina={200}><T r={11} centro tinta="ciano" doppia>Attendere, prego...</T></PaginaTv>
-  const pagine = PAGINE.filter((p) => !p.piena || righe.some(p.piena))
+  const pagine = PAGINE.filter((p) => p === TOMBOLA ? !!tombola?.chiamate.length : !p.piena || righe.some(p.piena))
   const n = giro % pagine.length
+  if (pagine[n] === TOMBOLA) return <Riepilogo t={tombola!} pagina={200} conto={`${n + 1}/${pagine.length}`} />
   const { titolo, colonne, ordine, nome, nota } = pagine[n]
   const primati = colonne.length === 0
   const inOrdine = (ordine ? [...righe].sort((a, b) => ordine(b) - ordine(a)) : righe).slice(0, 10)

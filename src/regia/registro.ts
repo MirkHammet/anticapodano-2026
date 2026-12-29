@@ -6,6 +6,7 @@ import Rota from '../moduli/rota/Regia'
 import Asta from '../moduli/asta/Regia'
 import Fotten from '../moduli/fotten/Regia'
 import Missioni from '../moduli/missioni/Regia'
+import Tombola from '../moduli/tombola/Regia'
 
 // Comandi di regia per ogni modulo: ognuno ha la sua scheda, sempre raggiungibile. Mirko gioca e tiene la regia:
 // questi pannelli non devono mai mostrare domande in arrivo, risposte, titoli dei brani o missioni segrete.
@@ -17,4 +18,5 @@ export const PANNELLI_REGIA: Record<string, ComponentType> = {
   asta: Asta,
   fotten: Fotten,
   missioni: Missioni,
+  tombola: Tombola,
 }

@@ -4,6 +4,7 @@ import { Musica } from './Musica'
 import { Annuncio, InOnda } from './Serata'
 import { DaConsegnare, useCoda } from './Coda'
 import { Errore } from './Pezzi'
+import { DaConfermare } from '../moduli/tombola/Regia'
 import './regia.css'
 
 /** Regia tascabile, sul telefono di chi ha il ruolo: solo i comandi che servono quando il tablet è lontano. */
@@ -16,6 +17,7 @@ export default function Mini() {
     <div className="regia mini-regia">
       <Errore testo={errore} />
       <DaConsegnare coda={coda} />
+      <DaConfermare breve />
       <Musica breve />
       <InOnda serata={serata} comanda={comanda} />
       <Annuncio serata={serata} comanda={comanda} />

@@ -3,13 +3,14 @@ import { Bandierina, Icona } from '../comune/win98/Win98'
 import { VoceInstalla } from '../comune/Installa'
 import type { Conto } from './Conto'
 
-export type Pagina = 'ora' | 'casa' | 'missioni' | 'gadget' | 'classifica' | 'faccia' | 'regia'
+export type Pagina = 'ora' | 'casa' | 'tombola' | 'missioni' | 'gadget' | 'classifica' | 'faccia' | 'regia'
 type Voce = { pagina: Pagina; nome: string; icona: string; novita?: number }
 
 /** Le pagine che si aprono dalla casa e dal menu Start. */
-export function useVoci(missioni: number, gacha: number): Voce[] {
+export function useVoci(missioni: number, gacha: number, tombola: number): Voce[] {
   const { profilo } = useSessione()
   return [
+    { pagina: 'tombola', nome: 'La mia tombola', icona: 'tombola', novita: tombola },
     { pagina: 'missioni', nome: 'La mia missione', icona: 'busta', novita: missioni },
     { pagina: 'gadget', nome: 'I miei gacha', icona: 'pallina', novita: gacha },
     { pagina: 'classifica', nome: 'Classifica', icona: 'coppa' },

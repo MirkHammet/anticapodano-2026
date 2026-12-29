@@ -113,9 +113,21 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Il telefono fa da controller con la pagina del gioco dentro l'app, girata di lato. `profili.sigla` è il nome corto sulle barre.
 - Punti approvati da Mirko: 3 a vittoria, 1 a pareggio, solo nel torneo. Li rifà da capo `private.fotten_punti()`. Un gacha a chi vince, dalla regia.
 
+## Tombola segreta (`src/moduli/tombola/`)
+
+- Va avanti da sola tutta la sera, come le missioni: in onda servono solo consegna e recap. Cartella da 15 eventi, tre file da cinque.
+- Il segreto lo tiene il server: di una casella coperta non ancora chiamata `tombola_vedi()` dice solo che c'è. Cartelle ed eventi stanno in `private`: nessuno legge quelle degli altri, nemmeno la regia.
+- Eventi in `bozze.tombola_voci` (`posizione`, `testo` fino a 40 caratteri, meglio 36, `provocabile`), caricati con `bozze_carica`. Coperte le caselle `provocabile`: chi è alla festa potrebbe farle succedere apposta.
+  Entrano in gioco 40 eventi a caso, con la stessa parte di coperte per tutti. L'elenco comune, `tombola_elenco()`, non dice chi ha cosa né quali sono coperti.
+- Regole di Mirko: segnalano tutti, conferma solo la regia (anche dalla mini regia). Un premio va al primo che ci arriva, a pari chiamata a tutti. Un solo gacha a cartella, col primo premio.
+- `private.tombola_conti()` rifà da capo premi, punti, lire e gacha non consegnati a ogni chiamata, annullo o cambio di regole. Mai scriverli a mano.
+- Chi arriva tardi riceve la sua da `tombola_azione('avanza')`, con le chiamate già segnate, e vince solo da lì in poi.
+- Se la tombola non esce, 12 minuti prima della mezzanotte `avanza` la dà a chi ha più caselle (`tavolino`). La spinge la TV; se tace, i telefoni. Riaperta a mano, non si richiude da sola.
+- In TV `Sopra.tsx` mostra ogni evento 8 secondi, poi chi ha vinto. Aspetta `useOccupata()`, promemoria, annunci, missioni svelate e gacha.
+
 ## Gadget (`src/moduli/gadget/`)
 
-- Ogni vincita (Squizz, prezzi, missioni, Ruota, asta, podio) entra in coda: `palline.consegnata_il` vuota finché la regia non fa `gacha_regia('consegna', {ids})`.
+- Ogni vincita (Squizz, prezzi, missioni, Ruota, asta, tombola, podio) entra in coda: `palline.consegnata_il` vuota finché la regia non fa `gacha_regia('consegna', {ids})`.
   Regola di Mirko: conferma sempre lui, e lo avvisa solo la regia: in TV niente avvisi fissi. Nascono consegnati solo i regali a mano. `useGadget()` separa `coda` e `palline`.
 - Come un distributore a palline: `gadget` ha le copie per modello (`copie`, `copie_oro`), `palline` una riga per ogni vincita. Regola di Mirko:
   l'estrazione è solo caso, senza limiti a testa né controlli sui doppioni.
@@ -127,7 +139,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - In TV l'apertura (`Uscita.tsx`) prende sempre tutto lo schermo: macchina, gacha chiuso, pezzo. Per l'asta parte alla consegna. Se `useOccupata()` (domanda, lotto, ruota che gira, voto, pagine di un anno) aspetta fino a 15 minuti.
 - In TV il pezzo si mostra con `Pezzo.tsx`: modello 3D che gira (three, `scena3d.js`), immagine se manca. I modelli stanno in `gadget_modelli`, mai nel repository, e li carica la regia con `gacha_modello()`.
   `useModello(id)` chiamato prima lo scarica in anticipo. Mai importarli dall'app dei telefoni: three pesa.
-- Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, podio e regali dalla regia.
+- Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, primo premio della tombola, podio e regali dalla regia.
 - Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
 
 ## Installazione
@@ -153,7 +165,7 @@ Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Grup
 - Tutto deve stare in 1280x720 senza scorrere, anche con striscia, spiegazioni e modalità test: comandi fermi, scorrono solo gli elenchi (`scorre` dentro `Gruppo` con `riempie`; `regia-colonna` impila più gruppi).
 - `Salute` si apre dal tasto accanto all'ora.
 - Missioni: comandi e contestazioni da decidere a sinistra, a destra chi fa cosa. Un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi; storico e prezzi hanno la loro pagina.
-- `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
+- `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, segnalazioni della tombola, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
 ## Aggiungere un modulo
 
@@ -168,7 +180,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e icone, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con
   uno Spotify finto. I codici

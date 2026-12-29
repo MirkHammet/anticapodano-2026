@@ -7,6 +7,7 @@ import Rota from '../moduli/rota/Ospite'
 import Asta from '../moduli/asta/Ospite'
 import Fotten from '../moduli/fotten/Ospite'
 import Missioni from '../moduli/missioni/Ospite'
+import Tombola from '../moduli/tombola/Ospite'
 
 // Schermo del telefono per ogni modulo. Chi non è in elenco mostra la pagina iniziale.
 export const SCHERMI_OSPITE: Record<string, ComponentType> = {
@@ -18,4 +19,5 @@ export const SCHERMI_OSPITE: Record<string, ComponentType> = {
   asta: Asta,
   fotten: Fotten,
   missioni: Missioni,
+  tombola: Tombola,
 }

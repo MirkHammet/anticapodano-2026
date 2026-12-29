@@ -46,4 +46,8 @@ esito('ospite non si dà una pallina', negato(await rest('palline', t, { method:
 esito('ospite legge i gadget', (await rest('gadget?select=id', t)).corpo?.length === 18)
 esito('senza accesso niente comandi', negato(await rest('rpc/squizz_avanza', null, { method: 'POST', body: '{}' })) && negato(await rest('rpc/missioni_azione', null, { method: 'POST', body: '{"azione":"avanza"}' })))
 for (const tab of ['serata', 'profili', 'punti', 'classifica', 'impostazioni', 'gadget', 'missioni', 'rota_giri', 'asta_lotti', 'portafogli', 'palline', 'scambi', 'gacha_stato', 'antinatale_gacha', 'gadget_immagini', 'facce', 'anni_stato', 'icone_stato', 'icone_scontri', 'fotten_stato', 'fotten_incontri']) esito(`senza accesso non si legge ${tab}`, negato(await rest(`${tab}?select=*`)))
+// Tombola: eventi e cartelle li dà solo tombola_vedi(), e di una casella coperta dice solo che c'è.
+for (const [schema, tab] of [['bozze', 'tombola_voci'], ['private', 'tombola_eventi'], ['private', 'tombola_cartelle']]) esito(`ospite non legge ${schema}.${tab}`, negato(await rest(`${tab}?select=*`, t, { headers: { 'Accept-Profile': schema } })))
+esito('ospite non comanda la tombola', negato(await rest('rpc/tombola_regia', t, { method: 'POST', body: '{"azione":"azzera"}' })))
+for (const tab of ['tombola_stato', 'tombola_partita', 'tombola_chiamate', 'tombola_segnalazioni', 'tombola_premi']) esito(`senza accesso non si legge ${tab}`, negato(await rest(`${tab}?select=*`)))
 process.exit(falliti ? 1 : 0)

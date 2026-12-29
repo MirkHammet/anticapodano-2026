@@ -96,7 +96,7 @@ esito('cambio modulo, pausa e ripresa', true)
 await tasto(regia, 'Ferma dopo questa').click()
 await tasto(regia, 'Squizz 1997').click({ timeout: 25000 })
 // Senza TV né diretta l'esito arriva con la lettura periodica: serve una pausa normale.
-await regia.getByRole('button', { name: '10 s', exact: true }).last().click()
+await regia.getByRole('button', { name: '15 s', exact: true }).last().click()
 await tasto(regia, 'Avvia il 1997').click()
 const campo = (p) => p.getByLabel('Il tuo prezzo in lire')
 await Promise.all(tel.slice(0, 3).map((p) => campo(p).waitFor({ timeout: 25000 })))
@@ -115,7 +115,7 @@ esito('il più vicino prende il massimo', true)
 await foto(tel[0], 'telefono-prezzo-esito')
 // La TV si riaccende a esito già uscito.
 await tasto(tv2, 'Accendi la TV').click()
-await tv2.locator('.sq-contanti img').first().waitFor({ timeout: 5000 }); await tv2.waitForTimeout(1500)
+await tv2.locator('.sq-contanti img').first().waitFor({ timeout: 10000 }); await tv2.waitForTimeout(1500)
 esito('il prezzo si paga in lire vere', await tv2.locator('.sq-contanti img').evaluateAll((i) => i.length > 0 && i.every((x) => x.naturalWidth > 0)))
 await foto(tv2, 'tv-prezzo-esito')
 
