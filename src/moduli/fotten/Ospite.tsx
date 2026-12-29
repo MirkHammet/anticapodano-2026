@@ -44,17 +44,22 @@ export default function Ospite() {
       {libera ? (
         <div className="ft-chiamata">
           <h3>Partita libera</h3>
+          <p className="ft-contro">Prendi il controller vero e guarda la TV.</p>
           <p>Entra chi vuole. Non dà punti, solo mazzate.</p>
-          <button className="ft-si" onClick={() => setLibero(true)}>Gioca col telefono</button>
-          <p className="ft-piccolo">Col controller vero basta prenderlo in mano.</p>
+          <Beta testo="Gioca col telefono" fai={() => setLibero(true)} />
         </div>
       ) : mio ? (
         <div className="ft-chiamata">
           <h3>{inGioco ? 'Si combatte' : 'Tocca a te'}</h3>
           <p className="ft-contro">contro <b>{nome(altro)}</b></p>
-          {pronto === 'controller' && <p>{inGioco ? 'Prendi il controller e guarda la TV.' : altroPronto ? 'Si parte!' : `Prendi il controller. Aspettiamo ${nome(altro)}.`}</p>}
-          <button className={pronto === 'controller' ? '' : 'ft-si'} onClick={() => rispondi('telefono')}>{pronto === 'telefono' ? 'Riapri il controller' : 'Uso il telefono'}</button>
-          {pronto !== 'controller' && <button onClick={() => rispondi('controller')}>Uso il controller vero</button>}
+          {pronto === 'telefono' ? <>
+            <button className="ft-si" onClick={() => rispondi('telefono')}>Riapri il controller sul telefono</button>
+            <button onClick={() => rispondi('controller')}>Uso il controller vero</button>
+          </> : <>
+            <p>{pronto && !inGioco ? (altroPronto ? 'Si parte!' : `Prendi il controller vero. Aspettiamo ${nome(altro)}.`) : inGioco ? 'Prendi il controller vero e guarda la TV.' : 'Si gioca col controller vero, davanti alla TV.'}</p>
+            {!pronto && <button className="ft-si ft-grande" onClick={() => rispondi('controller')}>Sono pronto</button>}
+            <Beta testo="Usa il telefono" fai={() => rispondi('telefono')} />
+          </>}
         </div>
       ) : t.finito ? (
         <div className="ft-chiamata"><h3>{t.primi.length === 1 ? (t.primi[0].id === io ? 'Hai vinto tu!' : `Vince ${t.primi[0].nome}`) : 'Pari merito'}</h3><p>{t.primi.length > 1 ? `${t.primi.map((p) => p.nome).join(' e ')}: ci vuole lo spareggio.` : 'Il torneo è finito.'}</p></div>
@@ -71,6 +76,9 @@ export default function Ospite() {
     </section>
   )
 }
+
+/** Il telefono come controller: c'è, ma in piccolo e segnato come funzione beta. */
+const Beta = ({ testo, fai }: { testo: string; fai: () => void }) => <p className="ft-beta"><span>Niente controller?</span><button onClick={fai}>{testo} <em>beta</em></button></p>
 
 function Classifica({ t, io }: { t: Torneo; io: string }) {
   return (

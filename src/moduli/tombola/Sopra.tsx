@@ -18,10 +18,10 @@ const EVENTO_MS = 8_000
 const PREMIO_MS = 11_000
 
 type Cosa = { chiave: string; il: string; chiamata?: Chiamata; premi?: Premio[] }
-/** In ordine: ogni evento e, subito dopo, i premi che ha fatto vincere. Chi fa terno dopo il primo sta già nell'annuncio dell'evento. */
+/** In ordine: ogni evento e, subito dopo, i premi che ha fatto vincere. Le consolazioni non si annunciano: il gacha del terno sta già nell'annuncio dell'evento. */
 function cose(t: Tombola): Cosa[] {
   return t.chiamate.flatMap((c) => [{ chiave: `c${c.id}`, il: c.il, chiamata: c }, ...LIVELLI.flatMap((l): Cosa[] => {
-    const p = t.premi.filter((x) => x.livello === l && x.chiamata === c.id && (x.primo || l === 5))
+    const p = t.premi.filter((x) => x.livello === l && x.chiamata === c.id && x.primo)
     return p.length ? [{ chiave: `p${c.id}-${l}`, il: p[0].il, premi: p }] : []
   })])
 }
@@ -77,7 +77,7 @@ function Vinto({ t, premi }: { t: Tombola; premi: Premio[] }) {
         {premi.map((p, i) => { const f = facce?.[p.chi]; return <Riquadro key={p.id}>{f ? <img src={f.avatar ?? f.faccia} alt="" /> : <b>{nomi[i].charAt(0)}</b>}{tanti && <span>{nomi[i]}</span>}</Riquadro> })}
       </div>
       <Riquadro className="to-piede">
-        <p>{premi[0].primo ? 'Tombola segreta' : 'Cartella piena anche qui: consolazione'}</p>
+        <p>Tombola segreta</p>
         <Cromo k="s" className={nomi.join().length > 26 ? 'lungo' : ''}>{tanti ? `In ${premi.length} a pari merito` : insieme(nomi)}</Cromo>
         <p className="to-vinto">{vale(t.stato, premi[0], tutti)}{premi.length > 1 && ' a testa'}</p>
       </Riquadro>

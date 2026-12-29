@@ -99,14 +99,15 @@ begin
   perform pg_temp.regia('imposta', '{"gacha":false}');
   assert not exists (select 1 from public.palline where gioco = 'tombola') and not exists (select 1 from public.tombola_premi where gacha), 'gacha spenti';
   perform pg_temp.regia('imposta', '{"gacha":true}');
-  -- Terno dopo il primo: niente punti né lire, ma il gacha sì. A T1 non ne tocca un altro.
+  -- Terno dopo il primo: metà premio di consolazione, e il gacha. A T1 non ne tocca un altro.
   perform pg_temp.chiama(4);
-  assert pg_temp.vince(2) = 'T1' and pg_temp.dopo(2) = 'T3' and pg_temp.punti(3) = 1 and pg_temp.lire(3) = 5000, 'terno dopo il primo';
+  assert pg_temp.vince(2) = 'T1' and pg_temp.dopo(2) = 'T3' and pg_temp.punti(3) = 2 and pg_temp.lire(3) = 10000, 'terno dopo il primo';
   assert pg_temp.vince(3) = 'T1' and pg_temp.gacha(1) = 1 and pg_temp.gacha(3) = 1 and (select array_agg(p.nome || q.livello order by p.nome) filter (where q.gacha) = '{T12,T32}' from public.tombola_premi q join public.profili p on p.id = q.profilo_id), 'un gacha a cartella';
   assert (select count(*) = 1 from jsonb_array_elements(public.tombola_vedi() -> 'premi') q where q ->> 'primo' = 'false' and q ->> 'gacha' = 'true'), 'gli schermi sanno chi è arrivato dopo';
-  -- Col premio del terno spento il gacha resta.
+  assert exists (select 1 from public.punti where profilo_id = pg_temp.chi(3) and motivo = 'Terno alla tombola segreta, consolazione'), 'la consolazione si legge';
+  -- Col premio del terno spento il gacha resta, la consolazione no.
   perform pg_temp.regia('imposta', '{"attivi":[true,false,true,true,true]}');
-  assert pg_temp.vince(2) is null and pg_temp.dopo(2) = 'T1,T3' and pg_temp.punti(1) = 4 and pg_temp.gacha(1) + pg_temp.gacha(3) = 2, 'terno spento';
+  assert pg_temp.vince(2) is null and pg_temp.dopo(2) = 'T1,T3' and pg_temp.punti(1) = 4 and pg_temp.punti(3) = 1 and pg_temp.lire(3) = 5000 and pg_temp.gacha(1) + pg_temp.gacha(3) = 2, 'terno spento';
   perform pg_temp.regia('imposta', '{"attivi":[true,true,true,true,true]}');
   select id into b from public.tombola_chiamate where evento_id = 4;
   perform pg_temp.regia('annulla', jsonb_build_object('chiamata', b));
@@ -139,18 +140,18 @@ begin
   for i in 4..15 loop perform pg_temp.chiama(i); end loop;
   assert pg_temp.vince(4) = 'T1' and pg_temp.vince(5) = 'T1' and pg_temp.punti(1) = 16 and pg_temp.lire(1) = 80000, 'tombola';
   assert (select chiamata_id = (select id from public.tombola_chiamate where evento_id = 15) from public.tombola_premi where livello = 5), 'con l''ultima';
-  -- La cartella piena dopo il primo: solo i punti di consolazione, e si va avanti.
+  -- Tutti i premi dopo il primo: metà ciascuno, punti per eccesso (1, 1, 2, 2, 3), una volta per livello.
   for i in 16..30 loop perform pg_temp.chiama(i); end loop;
-  assert pg_temp.vince(5) = 'T1' and pg_temp.dopo(5) = 'T2' and pg_temp.punti(2) = 3 and pg_temp.lire(2) = 0 and pg_temp.gacha(2) = 1 and pg_temp.punti(1) = 16, 'consolazione';
-  perform pg_temp.regia('imposta', '{"dopo":0}'); assert pg_temp.punti(2) = 0 and pg_temp.dopo(5) = 'T2', 'consolazione a zero';
-  perform pg_temp.regia('imposta', '{"dopo":5}'); assert pg_temp.punti(2) = 5, 'consolazione cambiata';
-  perform pg_temp.regia('imposta', '{"dopo":3}');
+  assert pg_temp.vince(5) = 'T1' and pg_temp.dopo(5) = 'T2' and pg_temp.punti(2) = 9 and pg_temp.lire(2) = 40000
+    and (select array_agg(punti order by riferimento) = '{1,1,2,2,3}' from public.punti where gioco = 'tombola' and profilo_id = pg_temp.chi(2)) and pg_temp.gacha(2) = 1 and pg_temp.punti(1) = 16, 'consolazione';
+  perform pg_temp.regia('imposta', '{"punti":[0,2,3,4,10]}'); assert pg_temp.punti(2) = 10 and pg_temp.dopo(5) = 'T2', 'la metà segue i valori impostati';
+  perform pg_temp.regia('imposta', '{"punti":[1,2,3,4,6]}');
   -- Annullata l'ultima del primo, la tombola passa a chi l'aveva fatta dopo.
   select id into b from public.tombola_chiamate where evento_id = 15 and annullata_il is null;
   perform pg_temp.regia('annulla', jsonb_build_object('chiamata', b));
-  assert pg_temp.vince(5) = 'T2' and pg_temp.dopo(5) is null and pg_temp.punti(2) = 6 and pg_temp.lire(2) = 30000, 'passa al secondo';
+  assert pg_temp.vince(5) = 'T2' and pg_temp.dopo(5) is null and pg_temp.punti(2) = 12 and pg_temp.lire(2) = 55000, 'passa al secondo';
   perform pg_temp.chiama(15);
-  assert pg_temp.vince(5) = 'T2' and pg_temp.dopo(5) = 'T1' and pg_temp.punti(1) = 13 and pg_temp.lire(1) = 50000, 'e il primo diventa secondo';
+  assert pg_temp.vince(5) = 'T2' and pg_temp.dopo(5) = 'T1' and pg_temp.punti(1) = 13 and pg_temp.lire(1) = 65000, 'e il primo diventa secondo';
   for i in 16..30 loop perform pg_temp.regia('annulla', (select jsonb_build_object('chiamata', c.id) from public.tombola_chiamate c where c.evento_id = i and c.annullata_il is null)); end loop;
   assert pg_temp.vince(5) = 'T1' and pg_temp.punti(1) = 16 and pg_temp.punti(2) = 0 and pg_temp.gacha(2) = 0, 'come prima';
   -- Punti cambiati e livello spento: si rifanno anche quelli già dati.

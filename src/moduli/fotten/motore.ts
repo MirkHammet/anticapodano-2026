@@ -20,7 +20,9 @@ export type StatoFotten = {
   /** tabellone = schermo dell'app e musica di sottofondo; gioco = schermo e audio sono di Fotten. */
   fase: 'tabellone' | 'gioco'
   libera: boolean; incontro_id: string | null; torna_il: string | null; stanza: string | null
-  volume: number; a_testa: number; punti_vittoria: number; punti_pari: number; pausa_s: number; ricarica: number
+  volume: number; a_testa: number; pausa_s: number; ricarica: number
+  /** Vittoria 2-0, vittoria 2-1, pareggio. */
+  punti_vittoria: number; punti_vittoria_stretta: number; punti_pari: number
 }
 /** Posto in classifica: a parità di tutto, stesso posto. */
 export type RigaTorneo = { id: string; nome: string; posto: number; giocate: number; totali: number; vinte: number; pari: number; round: number; punti: number }
@@ -33,16 +35,21 @@ const torneo = creaFonte<{ stato: StatoFotten; incontri: Incontro[] }>(['fotten_
   return s.data && i.data ? { stato: s.data as StatoFotten, incontri: i.data as Incontro[] } : null
 }, { ogniMs: 2_500 })
 
+/** Chi ha perso ha vinto un round: 2-1. Come `private.fotten_punti` sul server. */
+const stretta = (i: Incontro) => ((i.vincitore === i.a ? i.round_b : i.round_a) ?? 0) > 0
+
 /** Punti, poi vittorie, poi differenza round, poi lo scontro diretto quando sono in due. */
 export function classifica(incontri: Incontro[], stato: StatoFotten, nome: (id: string) => string): RigaTorneo[] {
   const validi = incontri.filter((i) => i.stato !== 'saltato')
   const righe = [...new Set(validi.flatMap((i) => [i.a, i.b]))].map((id): RigaTorneo => {
     const miei = validi.filter((i) => i.a === id || i.b === id)
     const fatti = miei.filter((i) => i.stato === 'fatto')
-    const vinte = fatti.filter((i) => i.vincitore === id).length
+    const vittorie = fatti.filter((i) => i.vincitore === id)
+    const vinte = vittorie.length
+    const strette = vittorie.filter(stretta).length
     const pari = fatti.filter((i) => !i.vincitore).length
     const round = fatti.reduce((s, i) => s + ((i.round_a ?? 0) - (i.round_b ?? 0)) * (i.a === id ? 1 : -1), 0)
-    return { id, nome: nome(id), posto: 0, giocate: fatti.length, totali: miei.length, vinte, pari, round, punti: vinte * stato.punti_vittoria + pari * stato.punti_pari }
+    return { id, nome: nome(id), posto: 0, giocate: fatti.length, totali: miei.length, vinte, pari, round, punti: (vinte - strette) * stato.punti_vittoria + strette * stato.punti_vittoria_stretta + pari * stato.punti_pari }
   })
   const distanza = (x: RigaTorneo, y: RigaTorneo) => y.punti - x.punti || y.vinte - x.vinte || y.round - x.round
   const diretto = (x: RigaTorneo, y: RigaTorneo) => {

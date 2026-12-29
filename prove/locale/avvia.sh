@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prova di tutti i giochi in locale, con materiale finto: motori SQL, poi TV, regia e telefoni veri nel browser.
 # Uso: PG=postgresql://postgres@localhost:5432 POSTGREST=/percorso/postgrest prove/locale/avvia.sh [schermi|giochi|prova|catena|fotten|tombola]   (dopo npm run build)
-# schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). prova = modalità test, anni in TV e icone (circa 90 s).
+# schermi = Squizz (circa 100 s), giochi = Ruota, asta, missioni e regia (circa 180 s). prova = modalità test, anni in TV, tutorial e film (circa 90 s).
 # catena = un anno intero che va avanti da solo (circa 100 s).
 # fotten = torneo con un gioco finto (circa 70 s).
 # tombola = tombola segreta (circa 150 s).
@@ -13,17 +13,17 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 q() { psql "$1" -v ON_ERROR_STOP=1 -q "${@:2}"; }
 # Le copie di un giro interrotto tengono occupati i ruoli.
-for d in squizz schermi giochi prova catena fotten tombola avatar motore_prova motore_icone motore_fotten motore_tombola; do q "$PG/postgres" -c "drop database if exists prova_$d" 2>/dev/null; done
+for d in squizz schermi giochi prova catena fotten tombola avatar motore_prova motore_catena motore_fotten motore_tombola; do q "$PG/postgres" -c "drop database if exists prova_$d" 2>/dev/null; done
 q "$PG/postgres" -c 'create database prova_squizz'
 q "$PG/postgres" -c 'drop role if exists anon' -c 'drop role if exists authenticated' -c 'drop role if exists service_role'
 DB="$PG/prova_squizz"
 q "$DB" -f prove/locale/finto-supabase.sql 2>/dev/null
 for f in supabase/migrations/*.sql; do q "$DB" -f "$f"; done
-for m in prova icone fotten tombola; do
+for m in prova catena fotten tombola; do
   q "$PG/postgres" -c "drop database if exists prova_motore_$m" -c "create database prova_motore_$m template prova_squizz"
   q "$PG/prova_motore_$m" -f "prove/locale/$m.sql" >/dev/null
 done
-echo 'ok   modalità test, icone, presentazioni, torneo di Fotten e tombola'
+echo 'ok   modalità test, anni, catena, tutorial, torneo di Fotten e tombola'
 q "$DB" -f prove/locale/squizz.sql >/dev/null
 echo 'ok   motore dello Squizz'
 q "$DB" -f prove/locale/giochi.sql >/dev/null

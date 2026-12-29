@@ -16,23 +16,28 @@ export type Pallina = {
   consegnata_il: string | null
 }
 export type Scambio = { id: number; da: string; a: string; da_pallina: number; a_pallina: number }
+export type Serie = { id: number; nome: string; colore: string }
 export type Casella = { gadget: Gadget; normali: number; oro: number; antinatale: boolean }
 
 /** I modelli in palio. */
 export const catalogo = creaFonte(['gadget'], async () =>
   (await supabase.from('gadget').select('id, nome, etichetta, copie, copie_oro, serie').order('id')).data as Gadget[] | null, { ogniMs: 20_000 })
 const serie = creaFonte(['gadget_serie'], async () =>
-  (await supabase.from('gadget_serie').select('id, colore')).data as { id: number; colore: string }[] | null, { ogniMs: 60_000 })
+  (await supabase.from('gadget_serie').select('id, nome, colore').order('id')).data as Serie[] | null, { ogniMs: 60_000 })
 const vincite = creaFonte(['palline'], async () =>
   (await supabase.from('palline').select('id, profilo_id, gioco, motivo, gadget_id, oro, vinta_il, aperta_il, consegnata_il').order('id')).data as Pallina[] | null, { ogniMs: 6_000 })
 const proposte = creaFonte(['scambi'], async () =>
   (await supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'proposto').order('id')).data as Scambio[] | null, { ogniMs: 10_000 })
-const ricarica = () => { vincite.ricarica(); proposte.ricarica() }
+/** Gli scambi conclusi, dal primo all'ultimo: dicono da chi è arrivato un pezzo. */
+const conclusi = creaFonte(['scambi'], async () =>
+  (await supabase.from('scambi').select('id, da, a, da_pallina, a_pallina').eq('stato', 'fatto').order('id')).data as Scambio[] | null, { ogniMs: 20_000 })
+const ricarica = () => { vincite.ricarica(); proposte.ricarica(); conclusi.ricarica() }
 
 export function useGadget() {
   const [gadget] = useFonte(catalogo)
   const [tutte] = useFonte(vincite)
   const [scambi] = useFonte(proposte)
+  const [fatti] = useFonte(conclusi)
   const [colori] = useFonte(serie)
   const ora = useAdesso(1_000)
   if (!gadget || !tutte || !scambi) return null
@@ -46,9 +51,32 @@ export function useGadget() {
   }
   /** Il colore della serie, come nella macchina: vale anche per i foil, che si riconoscono solo da aperti. */
   const colore = (modello: number | null | undefined) => colori?.find((c) => c.id === gadget.find((x) => x.id === modello)?.serie)?.colore
-  return { gadget, scambi, palline, colore, /** Vinti e non ancora consegnati, dal più vecchio. */ coda: vinte.filter((p) => !p.consegnata_il), pezzo, ricarica }
+  /** Chi l'ha dato in scambio a chi ce l'ha adesso, se è arrivato così. */
+  const avutoDa = (p: Pallina): string | null => {
+    const s = fatti?.filter((x) => x.da_pallina === p.id || x.a_pallina === p.id).at(-1)
+    if (!s) return null
+    const [diede, ebbe] = s.da_pallina === p.id ? [s.da, s.a] : [s.a, s.da]
+    return ebbe === p.profilo_id ? diede : null
+  }
+  return { gadget, scambi, palline, colore, serie: colori ?? [], avutoDa, /** Vinti e non ancora consegnati, dal più vecchio. */ coda: vinte.filter((p) => !p.consegnata_il), pezzo, ricarica }
 }
 export type Gacha = NonNullable<ReturnType<typeof useGadget>>
+
+/**
+ * Quanti pezzi restano nella macchina, per modello: stampati meno usciti. Quelli dell'Antinatale non venivano da qui.
+ * `chiusi` = già vinti ma non aperti: pescheranno tra questi.
+ */
+export function rimasti(g: Gacha) {
+  const vinti = [...g.palline, ...g.coda].filter((p) => p.gioco !== 'antinatale')
+  const usciti = (id: number, oro: boolean) => vinti.filter((p) => p.gadget_id === id && !!p.oro === oro).length
+  const modelli = g.gadget.map((x) => ({ gadget: x, normali: x.copie - usciti(x.id, false), foil: x.copie_oro - usciti(x.id, true) }))
+  const somma = (chi: typeof modelli) => ({ modelli: chi, restano: chi.reduce((s, x) => s + x.normali + x.foil, 0), copie: chi.reduce((s, x) => s + x.gadget.copie + x.gadget.copie_oro, 0) })
+  const senza = modelli.filter((x) => !g.serie.some((s) => s.id === x.gadget.serie))
+  return {
+    ...somma(modelli), chiusi: vinti.filter((p) => !p.gadget_id).length,
+    serie: [...g.serie.map((s) => ({ ...s, ...somma(modelli.filter((x) => x.gadget.serie === s.id)) })), { id: 0, nome: 'Altri', colore: '#808080', ...somma(senza) }].filter((s) => s.modelli.length),
+  }
+}
 
 /** La raccolta di una persona: una casella per modello, anche vuota. */
 export const album = (g: Gacha, chi: string): Casella[] => g.gadget.map((gadget) => {

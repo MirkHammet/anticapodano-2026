@@ -91,7 +91,7 @@ begin
   assert (select battuta = 'Altra' from bozze.squizz_citazioni where anno = 1990) and not exists (select 1 from public.squizz_doppioni()), 'niente più doppioni';
   delete from bozze.squizz_colonne; delete from bozze.squizz_citazioni;
   begin perform public.squizz_risposte('squizz_domande', '[]'); assert false, 'riscrive altro'; exception when raise_exception then null; end;
-  assert (select count(*) from public.prova_materiale()) = 11, 'conteggi';
+  assert (select count(*) from public.prova_materiale()) = 10, 'conteggi';
 end $$;
 set role authenticated;
 do $$ begin

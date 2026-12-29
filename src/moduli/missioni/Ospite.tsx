@@ -28,7 +28,7 @@ export default function Ospite() {
   const schermo = accusa ? (
     <>
       <Allarme grande>Ti hanno visto</Allarme>
-      <Contatto chi={accusa.da} nome={nome(accusa.da)} detto="Dice di te:" frequenza="500.05" />
+      <Contatto nome={nome(accusa.da)} detto="Dice di te:" frequenza="500.05" />
       <div className="radio-riquadro mi-corpo"><p className="mi-forte">«{accusa.frase}»</p>
         <p className="mi-nota">Se ha capito lo scopo, devi ammetterlo. La frase resta scritta e si vedrà quando la missione viene svelata.</p></div>
       <button className="si grande" disabled={invio} onClick={() => manda('rispondi', { accusa: accusa.id, vero: true })}>Beccato</button>
@@ -37,7 +37,7 @@ export default function Ospite() {
   ) : daConfermare ? (
     <>
       <Allarme>Chiamata in arrivo</Allarme>
-      <Contatto chi={daConfermare.profilo_id} nome={nome(daConfermare.profilo_id)} detto="Dice di avercela fatta." frequenza="500.02" />
+      <Contatto nome={nome(daConfermare.profilo_id)} detto="Dice di avercela fatta." frequenza="500.02" />
       <Testo m={daConfermare} prima="Doveva:"><p className="mi-nota">È successo davvero?</p></Testo>
       <button className="si grande" disabled={invio} onClick={() => manda('conferma', { missione: daConfermare.id, vero: true })}>Sì, confermo</button>
       <button className="no" disabled={invio} onClick={() => manda('conferma', { missione: daConfermare.id, vero: false })}>No</button>
@@ -45,7 +45,7 @@ export default function Ospite() {
   ) : daVotare ? <Voto c={daVotare} {...comune} />
     : novita ? (
       <>
-        <Contatto chi={novita.chi} nome={novita.chi && nome(novita.chi)} detto={novita.detto} frequenza="500.01" />
+        <Contatto nome={novita.chi && nome(novita.chi)} detto={novita.detto} frequenza="500.01" />
         <div className={`radio-riquadro mi-esito ${novita.bene ? '' : 'male'}`}>
           <h2>{novita.titolo}</h2>
           {novita.punti !== 0 && <p className="mi-timbro">{segno(novita.punti)}</p>}

@@ -9,7 +9,7 @@ import { Gruppo } from './Pezzi'
 
 export type Parte = { serata: Serata; comanda: Comando }
 
-export const ICONE_MODULI: Record<string, string> = { attesa: 'orologio', anni: 'tv', squizz: 'punto', icone: 'spada', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta', tombola: 'tombola', classifica: 'coppa' }
+export const ICONE_MODULI: Record<string, string> = { attesa: 'orologio', anni: 'tv', squizz: 'punto', tutorial: 'info', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta', tombola: 'tombola', classifica: 'coppa' }
 
 /** Cosa sta succedendo: lo stesso modulo va in TV e su tutti i telefoni. `apri` porta ai comandi del gioco, se ne ha. */
 export function InOnda({ serata, comanda, grandi, apri }: Parte & { grandi?: boolean; apri?: () => void }) {
@@ -30,7 +30,7 @@ const ANNI = Array.from({ length: 12 }, (_, i) => 1989 + i)
 
 export function Anno({ serata, comanda }: Parte) {
   return (
-    <Gruppo titolo="Anno in corso" className="regia-anno" spiega="L'anno che state ripercorrendo. Lo seguono musica, Squizz, icone e L'anno in TV. Toccalo di nuovo per toglierlo.">
+    <Gruppo titolo="Anno in corso" className="regia-anno" spiega="L'anno che state ripercorrendo. Lo seguono musica, Squizz e L'anno in TV. Toccalo di nuovo per toglierlo.">
       <b className="regia-annone">{serata.anno ?? 'Nessuno'}</b>
       <div className="regia-anni">
         {ANNI.map((a) => (

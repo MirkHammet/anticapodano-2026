@@ -203,7 +203,7 @@ const libera = (st) => {
   st.r.dispose()
   st.r.forceContextLoss()
 }
-/** Mezzo busto su sfondo colorato, 256x256. */
+/** Mezzo busto di fronte su sfondo colorato, 256x256: testa, corpo e camera guardano dritto. */
 export function ritratto(s, sfondo, scuro) {
   luci()
   const st = new Stage(64, 64, 24, 4)
@@ -216,7 +216,9 @@ export function ritratto(s, sfondo, scuro) {
       x.fillRect(0, 0, w, h)
     })
     const h = corpo(s, { testa: 0.8 })
-    h.te.rotation.y = s.yaw > 0 ? -0.28 : 0.28
+    h.tutto.rotation.y = 0
+    h.bust.rotation.y = 0
+    h.te.rotation.y = 0
     st.s.add(h)
     st.cam.position.set(0, 2.62, 3.4)
     st.cam.lookAt(0, 2.6, 0)

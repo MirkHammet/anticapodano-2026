@@ -117,7 +117,7 @@ esito('asta: aggiudicato', true)
 await foto(tv, 'tv-asta')
 await manda('Conto alla rovescia')
 
-// Anno in TV, poi le icone: votano tutti insieme, anche dai telefoni lenti.
+// Anno in TV, poi il tutorial.
 await scheda('Anni')
 await regia.getByRole('button', { name: '1990', exact: true }).click()
 await regia.getByRole('button', { name: 'Avvia il 1990' }).click()
@@ -125,13 +125,11 @@ await tv.locator('.anni-apertura').waitFor({ timeout: 10000 }); await foto(tv, '
 await regia.getByRole('button', { name: 'Avanti' }).click({ timeout: 10000 })
 await tv.locator('.anni-numero').waitFor({ timeout: 10000 }); await foto(tv, 'tv-anno')
 esito('anno in TV', true)
-await scheda('Icone')
-await regia.getByRole('button', { name: 'Avvia le icone del 1990' }).click()
-await Promise.all(telefoni.map(async (p, i) => { await p.locator('.icone-telefono button').nth(i % 3 ? 0 : 1).click({ timeout: 15000 }); await p.getByText('Votato!').waitFor({ timeout: 10000 }) }))
-await tv.getByText(`Vota dal telefono: ${N}`).waitFor({ timeout: 8000 })
-await foto(tv, 'tv-icone'); await foto(telefoni[0], 'telefono-icone')
-await tv.locator('.icone-vincitrice').waitFor({ timeout: 40000 }); await foto(tv, 'tv-icone-esito')
-esito('icone: dieci voti insieme', true)
+await scheda('Tutorial')
+await regia.getByRole('button', { name: 'Apri in TV dalla prima' }).click()
+await tv.getByText('1/8').waitFor({ timeout: 10000 }); await regia.getByRole('button', { name: 'Avanti', exact: true }).click()
+await tv.getByText('2/8').waitFor({ timeout: 10000 }); await foto(tv, 'tv-tutorial')
+esito('tutorial in TV', true)
 await manda('Conto alla rovescia')
 
 // Rete che cade su un telefono proprio mentre parte il finale

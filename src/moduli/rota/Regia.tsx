@@ -34,13 +34,13 @@ export default function Regia() {
         </div>
         {com && <Conferma className="pericolo" testo="Annulla il giro" domanda="Tolgo punti e premio di questo giro?" fai={() => comanda('annulla', { giro: giro!.id })} />}
       </Gruppo>
-      <Gruppo titolo="Chi gira" spiega={`Tocca un nome per dargli la Ruota. Al massimo ${stato.max_premi} gacha a testa.`}>
+      <Gruppo titolo="Chi gira" spiega={`Tocca un nome per dargli la Ruota. Al massimo ${stato.max_premi} gacha a testa: chi li ha già gira lo stesso, per punti e lire.`}>
         <div className="regia-persone">
           {persone.map((p) => <button key={p.id} aria-pressed={!!turno?.aperto && turno.profilo_id === p.id} onClick={() => comanda('turno', { anno: serata.anno, profilo_id: p.id })}>{p.nome}</button>)}
         </div>
         <label className="spunta">
           <input type="checkbox" checked={stato.libera} onChange={(e) => comanda('libera', { attiva: e.target.checked })} />
-          Ruota libera: gira chi vuole, senza gacha
+          Ruota libera: gira chi vuole, coi gacha in palio
         </label>
       </Gruppo>
     </>

@@ -34,13 +34,13 @@ export default function Ospite() {
       {possoTirare && !ancora ? <Leva attiva={!leva.invio} tira={leva.tira} />
         : vinto ? <div className="rota-scena"><img src={macchina} alt="" /></div>
           : com ? <div className="rota-scena"><Tabellone key={giro!.id} righe={[esitoCorto(giro!)]} tinta={male ? '#c00820' : '#0a6a2a'} /></div>
-            : <div className="rota-scena"><Ruota spicchi={r.spicchi} serie={r.serie} libera={giro ? turno!.libera : stato.libera} giro={giro} /></div>}
+            : <div className="rota-scena"><Ruota spicchi={r.spicchi} serie={r.serie} giro={giro} /></div>}
       {fase === 'gira' && <Riquadro><Cromo>{mioGiro ? 'Gira! Guarda la TV' : `Gira ${nome(giro!.profilo_id)}`}</Cromo></Riquadro>}
       {com && !r.puoLibera && !(possoTirare && !ancora) && <Riquadro tinta={male ? 'rosso' : 'blu'}><Cromo>{vinto && mioGiro ? 'Hai vinto un gacha!' : com.titolo}</Cromo><p>{com.testo}</p></Riquadro>}
       {possoTirare && !ancora && (
         <Riquadro>
           <Cromo>{mioTurno ? 'Tocca a te!' : 'Ruota libera'}</Cromo>
-          <p>{mioTurno ? 'Giri finché non esce un gacha, o finché non te ne vai.' : com ? `${com.titolo}. Gira chi vuole, senza gacha in palio.` : 'Gira chi vuole, senza gacha in palio.'}</p>
+          <p>{mioTurno ? 'Giri finché non vinci un gacha, o finché non te ne vai.' : `${com ? `${com.titolo}. ` : ''}Gira chi vuole. Al massimo ${stato.max_premi} gacha a testa.`}</p>
         </Riquadro>
       )}
       {!possoTirare && fase === 'tocca' && <Riquadro><Cromo>Tocca a {nome(turno!.profilo_id)}</Cromo></Riquadro>}

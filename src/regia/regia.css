@@ -23,7 +23,7 @@
 .scheda-serata { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 .scheda-facce { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .scheda-salute { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
-.scheda-icone, .scheda-rota { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.scheda-rota { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 
 .gruppo { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px 12px 12px; box-shadow: inset 0 0 0 1px #808080, inset 2px 2px 0 -1px #fff, 1px 1px 0 #fff; }
 .gruppo > h3 { position: absolute; top: -12px; left: 10px; max-width: calc(100% - 20px); padding: 0 6px; background: var(--grigio); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -84,11 +84,10 @@
 .w98 .regia-persone button { min-height: 42px; justify-content: space-between; padding: 6px 10px; }
 .regia-persone span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .regia-persone button > :only-child { margin: auto; }
-.regia-anni, .regia-pronti, .regia-tempi, .regia-promemoria, .regia-rapidi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.regia-anni, .regia-pronti, .regia-promemoria, .regia-rapidi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .regia-pronti { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.regia-tempi { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .regia-anni .intera { grid-column: 1 / -1; }
-.w98 :is(.regia-anni, .regia-pronti, .regia-tempi, .regia-promemoria, .regia-rapidi) button { padding: 6px 4px; }
+.w98 :is(.regia-anni, .regia-pronti, .regia-promemoria, .regia-rapidi) button { padding: 6px 4px; }
 .regia-annone { font-size: 44px; line-height: 1; }
 .regia-anno .regia-annone { text-align: center; padding: 8px; }
 .regia-turno b { font-size: 44px; line-height: 1.1; }
@@ -134,11 +133,6 @@
 .regia-luci li { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .regia-luci span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .w98 .sq-errori button { min-width: 52px; padding: 6px; }
-.ic-regia-ring { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 14px; text-align: center; }
-.ic-regia-ring > div { display: grid; gap: 2px; min-height: 90px; align-content: center; padding: 8px; background: #fff; box-shadow: var(--incavo); }
-.ic-regia-ring b { font-size: 27.5px; line-height: 1.1; }
-.ic-regia-ring strong { font-size: 33px; }
-.ic-regia-ring .vince { background: #000080; color: #fff; }
 
 .gruppo-chiuso { background: var(--grigio); }
 .gruppo-chiuso > :is(label, .nota, ul) { margin: 0 12px; }
@@ -214,8 +208,22 @@
 
 .w98.regia .scheda-tombola .regia-lista button.w98-principale { min-height: 42px; }
 .to-taglia { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.scheda-tombola .regia-lista select { min-height: 38px; width: 5.6em; padding: 2px 4px; } .scheda-tombola .regia-lista select.lire { width: 7em; color: #000; } .scheda-tombola .to-vuoto { width: 7em; flex: none; } .scheda-tombola .regia-lista .spunta { white-space: nowrap; gap: 8px; } .regia-lista.to-vinti li > b:first-child { min-width: 4.6em; } .scheda-tombola .regia-lista .spunta { min-height: 38px; }
+.scheda-tombola .regia-lista select { min-height: 38px; width: 5.6em; padding: 2px 4px; } .scheda-tombola .regia-lista select.lire { width: 7em; color: #000; } .scheda-tombola .regia-lista .spunta { white-space: nowrap; gap: 8px; } .regia-lista.to-vinti li > b:first-child { min-width: 4.6em; } .scheda-tombola .regia-lista .spunta { min-height: 38px; }
 .scheda-tombola > .regia-colonna .to-conferme .scorre { flex: 0 1 auto; min-height: 0; max-height: 170px; }
 .scheda-tombola .regia-lista li:has(> .conferma) { background: #ffffe1; box-shadow: inset 0 0 0 2px #000; }
 .to-chiamata:has(> .conferma) > .to-taglia { display: none; } .to-chiamata > .conferma { flex: 1; min-width: 0; } .to-chiamata > .conferma > span { line-height: 1.1; padding: 4px 0; }
 .mini-regia .to-conferme .regia-lista li { flex-wrap: wrap; } .mini-regia .to-conferme .cresce { flex: 1 0 100%; } .mini-regia .to-conferme button { flex: 1; }
+
+/* Tutorial: a sinistra la pagina come la legge la TV, a destra tutte. Il riquadro resta alto uguale, così "Avanti" non si sposta. */
+.scheda-tutorial { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.tu-pagina { flex: 1; min-height: 0; padding: 8px 12px; background: #fff; line-height: 1.15; } .tu-pagina b { display: block; margin-bottom: 6px; }
+.tu-elenco { flex: 1; display: grid; grid-auto-rows: minmax(40px, 1fr); gap: 4px; } .w98 .tu-elenco button { min-height: 0; justify-content: flex-start; text-align: left; }
+
+/* Gacha rimasti: due colonne di barre, una riga per modello. */
+.scheda-gacha .scelte select { width: 8.5em; }
+.ga-resti { columns: 2; column-gap: 24px; padding: 2px 6px; background: #fff; box-shadow: var(--incavo); }
+.ga-resti h4, .ga-resti p { display: grid; grid-template-columns: minmax(0, 1fr) 128px 104px; gap: 8px; align-items: center; min-height: 27px; margin: 0; break-inside: avoid; font: inherit; }
+.ga-resti h4 { grid-template-columns: 16px minmax(0, 1fr) auto; font-weight: 700; padding-top: 4px; break-after: avoid; } .ga-resti h4 i { height: 16px; box-shadow: inset 0 0 0 1px #000; }
+.ga-resti p > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-barra { position: relative; height: 21px; background: #d8d8d8; box-shadow: inset 0 0 0 1px #000; overflow: hidden; } .ga-barra i { position: absolute; inset: 1px auto 1px 1px; opacity: 0.7; }
+.ga-barra b { position: absolute; inset: 0; text-align: center; font-size: 16.5px; line-height: 20px; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }

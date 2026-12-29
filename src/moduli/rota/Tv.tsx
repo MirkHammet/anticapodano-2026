@@ -14,14 +14,13 @@ export default function Tv() {
   const facce = useFacce()
   if (!r) return <SchermoPs1 fondale={sipario} className="rota-tv"><p className="rota-attesa">Attendere, prego...</p></SchermoPs1>
   const { fase, turno, giro, stato } = r
-  const libera = giro ? turno!.libera : stato.libera
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null
   const male = (giro?.valore ?? 0) < 0 || giro?.esito === 'niente'
   const chi = turno && (turno.aperto || giro) ? turno.profilo_id : null
   const avatar = chi && facce?.[chi]?.avatar
   return (
     <SchermoPs1 fondale={sipario} className="rota-tv">
-      <Ruota spicchi={r.spicchi} serie={r.serie} libera={libera} giro={giro} grande />
+      <Ruota spicchi={r.spicchi} serie={r.serie} giro={giro} grande />
       <div className="rota-lato">
         {com ? <Tabellone key={giro!.id} righe={[esitoCorto(giro!)]} tinta={male ? '#c00820' : '#0a6a2a'} /> : <Tabellone righe={['RUOTA', 'DEL BUCIO', 'DE CULO']} />}
         {fase === 'gira' && <Riquadro><p className="rota-chi">Gira <Cromo come="span" k="s">{nome(giro!.profilo_id)}</Cromo></p></Riquadro>}

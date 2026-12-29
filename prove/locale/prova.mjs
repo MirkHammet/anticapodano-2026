@@ -1,5 +1,5 @@
-// Modalità test, anno in TV e scontro tra icone in locale: TV, tablet e quattro telefoni.
-import { apri, cambia, esito, fine, foto, leggi, manda, rpc, scheda, tasto } from './attrezzi.mjs'
+// Modalità test, anno in TV, tutorial e X dei telefoni in locale: TV, tablet e quattro telefoni.
+import { apri, cambia, daStart, esito, fine, foto, leggi, manda, rpc, scheda, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1152, height: 720 })
 const tv = await apri('tv.html', 0, { width: 1920, height: 1080 })
@@ -40,36 +40,30 @@ await tv.getByText('2/3').waitFor({ timeout: 10000 })
 await foto(regia, 'anni-regia')
 esito('avanti e pausa dalla regia', (await leggi('anni_stato'))[0].pausa)
 
-// ---------- icone
-await scheda(regia, 'Icone')
-await tasto(regia, 'Avvia le icone del 1991').click()
-await tel[0].getByText('Icona di prova col nome lungo 3').waitFor({ timeout: 12000 })
-await tv.getByText('Vota dal telefono: 0').waitFor({ timeout: 10000 })
-const vota = (p, quale) => p.locator('.icone-telefono button').nth(quale).click({ timeout: 10000 })
-await Promise.all([vota(tel[0], 0), vota(tel[1], 0), vota(tel[2], 1)])
-await tel[0].getByText('Votato!').waitFor({ timeout: 6000 })
-await vota(tel[2], 0); await tel[2].getByText('Votato!').waitFor({ timeout: 6000 })
-await tv.getByText('Vota dal telefono: 3').waitFor({ timeout: 8000 })
-await foto(tv, 'icone-voto'); await foto(tel[0], 'icone-telefono'); await foto(regia, 'icone-regia')
-const testo = (await Promise.all(tutti.map((p) => p.locator('body').innerText()))).join()
-esito('nessuna icona vera durante il test', !/Icona vera|segreto/.test(testo))
-await tasto(regia, 'Chiudi il voto').click()
-await tv.locator('.icone-vincitrice', { hasText: 'Icona di prova col nome lungo 3' }).waitFor({ timeout: 10000 })
-await foto(tv, 'icone-esito'); await foto(tel[0], 'icone-esito-telefono')
-esito('tre voti a zero, cambio idea compreso', (await leggi('icone_scontri?order=id.desc&limit=1'))[0].voti_a === 3)
-await manda(regia, 'Conto alla rovescia')
-await scheda(regia, 'Serata'); await tasto(regia, /^1992$/).click(); await scheda(regia, 'Icone')
-await rpc('icone_regia', { azione: 'imposta', valori: { voto_s: 10 } })
-await tasto(regia, 'Avvia le icone del 1992').click()
-await tel[0].getByText('Icona di prova col nome lungo 5').waitFor({ timeout: 12000 })
-await vota(tel[0], 0); await vota(tel[1], 1); await tv.getByText('Pareggio, 1 a 1: si rivota!').waitFor({ timeout: 18000 })
-await foto(tv, 'icone-pari'); await foto(tel[0], 'icone-pari-telefono'); await tel[0].getByText('Pareggio!').waitFor({ timeout: 5000 })
-await tv.getByText('Vota dal telefono: 0').waitFor({ timeout: 12000 })
-esito('pareggio: si rivota con le stesse due', await tel[0].getByText('Icona di prova col nome lungo 5').isVisible())
-await vota(tel[0], 0)
-await tel[0].getByText('In carica').waitFor({ timeout: 45000 })
-esito('dopo le sfidanti arriva la campionessa, senza toccare niente', true)
-await foto(tel[0], 'icone-campionessa')
+// ---------- come funziona
+await scheda(regia, 'Tutorial'); await tasto(regia, 'Apri in TV dalla prima').click()
+await tv.getByText('1/8').waitFor({ timeout: 10000 })
+let larghe = 0
+for (let k = 1; k <= 8; k++) {
+  await tv.getByText(`${k}/8`).waitFor({ timeout: 10000 }); await foto(tv, `tutorial-${k}`)
+  const in_tv = (await tv.locator('.tutorial-frase .tt-t').allTextContents()).join(' '), in_regia = (await regia.locator('.tu-pagina p').allTextContents()).join(' ')
+  if (in_tv !== in_regia || !in_tv) larghe++
+  if (k < 8) await tasto(regia, 'Avanti').click()
+}
+await foto(regia, 'tutorial-regia'); await foto(tel[0], 'tutorial-telefono')
+esito('tutorial: otto pagine, in TV si legge tutto', larghe === 0 && await tasto(regia, 'Avanti').isDisabled())
+await tasto(regia, 'Indietro').click(); await tv.getByText('7/8').waitFor({ timeout: 10000 })
+await regia.locator('.tu-elenco button').nth(1).click(); await tv.getByText('2/8').waitFor({ timeout: 10000 })
+esito('tutorial: indietro e salto a una pagina', (await leggi('tutorial_stato'))[0].pagina === 2)
+
+// ---------- la X dei telefoni
+await tel[0].locator('.casa').waitFor({ timeout: 10000 })
+const croce = (p) => p.getByRole('button', { name: 'Chiudi', exact: true })
+esito('sul Desktop niente X', await croce(tel[0]).count() === 0)
+await daStart(tel[0], 'La mia faccia'); await croce(tel[0]).click(); await tel[0].locator('.casa').waitFor({ timeout: 5000 })
+await daStart(tel[0], 'La mia faccia'); await tasto(tel[0], 'Fotocamera').click(); await tel[0].getByRole('dialog', { name: 'Fotocamera' }).getByRole('button', { name: 'Chiudi' }).click()
+esito('la X chiude il riquadro, o torna al Desktop', await tel[0].getByRole('dialog').count() === 0 && await tel[0].locator('.faccia').count() === 1)
+await croce(tel[0]).click(); await tel[0].locator('.casa').waitFor({ timeout: 5000 })
 
 // ---------- annuncio, sopra il conto alla rovescia
 await manda(regia, 'Conto alla rovescia'); await scheda(regia, 'Annunci')
@@ -85,10 +79,10 @@ esito('annuncio piccolo durante un gioco', (await riga.boundingBox()).height < (
 await foto(tv, 'tv-annuncio-piccolo')
 esito('una sola scritta di test in TV', await tv.locator('.in-prova:visible').count() === 1)
 
-// ---------- Squizz sui film: citazioni anche senza estratti, poi colonne sonore
-await scheda(regia, 'Serata'); await tasto(regia, /^1991$/).click(); await scheda(regia, 'Squizz')
+// ---------- Squizz sui film: citazioni anche senza estratti, poi colonne sonore. L'anno è ancora il 1991.
+await scheda(regia, 'Squizz')
 await tasto(regia, /^Citazioni/).waitFor({ timeout: 10000 })
-esito('senza estratti le colonne sono spente e le citazioni no', await tasto(regia, /^Colonne/).isDisabled() && await tasto(regia, /^Citazioni restano 3/).isEnabled())
+esito('senza estratti le colonne sono spente e le citazioni no', await tasto(regia, /^Colonne/).isDisabled() && await tasto(regia, /^Citazioni restano 3$/).isEnabled())
 await rpc('squizz_regia', { azione: 'tempi', valori: { pausa_s: 5 } })
 await tasto(regia, /^Citazioni/).click(); await tasto(regia, 'Via: 3 di Citazioni').click()
 await tel[0].setViewportSize({ width: 360, height: 560 })
@@ -124,10 +118,10 @@ await rpc('missioni_azione', { azione: 'avanza' })
 esito('missioni di prova', (await leggi('missioni?select=titolo')).every((m) => m.titolo.startsWith('Missione di prova')))
 await cambia('serata?id=eq.1', { mezzanotte: new Date(Date.now() + 40_000).toISOString() })
 await tel[1].locator('.finale .in-prova').waitFor({ timeout: 20000 })
-esito('anche l\'ultimo minuto dice che è un test', true)
+esito('anche l\'ultimo minuto dice che è un test, e non ha la X', await croce(tel[1]).count() === 0)
 await scheda(regia, 'Facce, test')
 await tasto(regia, 'Spegni il test').click(); await tasto(regia, 'Sì').click()
 await Promise.all([tv, ...tel].map((p) => p.locator('.in-prova').waitFor({ state: 'detached', timeout: 15000 })))
 await tel[0].getByText('Hai un gacha da aprire').waitFor({ timeout: 10000 })
-esito('spento: il gacha della festa è tornato', (await leggi('palline?gioco=neq.antinatale')).length === 1 && (await leggi('icone_scontri')).length === 0 && (await leggi('missioni')).length === 0)
+esito('spento: il gacha della festa è tornato', (await leggi('palline?gioco=neq.antinatale')).length === 1 && (await leggi('missioni')).length === 0)
 await fine()

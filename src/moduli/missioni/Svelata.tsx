@@ -43,7 +43,6 @@ export function MissioneSvelata({ ferma, inScena }: { ferma: boolean; inScena?: 
         <header className="mi-tv-svelata">
           <Ritratto chi={prossima.profilo_id} nome={chi} />
           <div><Frequenza testo="500.04" alto={84} doppia /><div className="radio-riquadro"><h2>Missione svelata</h2><span>{g!.missioni.filter((m) => m.svelata_il).length} finora</span></div></div>
-          <Ritratto nome="Comando" />
         </header>
         <div className="radio-riquadro mi-tv-testo"><div><p className="mi-nota">{chi} doveva:</p><p className="mi-forte">{prossima.testo}</p></div><Esito m={prossima} punti={g!.stato.punti_riuscita} /></div>
         <footer className="mi-tv-piede"><span>{sgamato ? `L'ha sgamata ${nome(sgamato.da)}` : testimone ? `Confermata da ${nome(testimone)}` : ''}</span><span>Da contestare entro {g!.stato.contesta_min} minuti, dal telefono</span></footer>

@@ -77,7 +77,7 @@ function Cartella({ g, apri }: { g: MiaTombola; apri: () => void }) {
         : <button className="to-successo" onClick={apri}><Icona nome="megafono" />È successo qualcosa!{no > 0 && <em className="novita">{no}</em>}</button>}
       {ultima && (
         <div className={`to-sopra ${ultima.posto % 5 < 2 ? 'giu' : ''}`} role="dialog" aria-label="Casella scoperta">
-          <Finestra titolo={scoperte.length > 1 ? `${scoperte.length} caselle scoperte!` : 'Casella scoperta!'} icona="tombola" avviso>
+          <Finestra titolo={scoperte.length > 1 ? `${scoperte.length} caselle scoperte!` : 'Casella scoperta!'} icona="tombola" avviso chiudi={guardate}>
             <Avviso icona="attenzione" lato={48} titolo={ultima.testo}>{scoperte.length > 1 ? 'Guarda quelle gialle: erano coperte.' : 'Era coperta, è appena successo.'}
               {g.palio && g.palio < 5 && g.fila(f) <= g.palio ? ` Fila ${f + 1}: ${tiManca(g.palio + 1 - g.fila(f))} per ${ilPremio(g.palio)}.` : ''}</Avviso>
             <button onClick={guardate}>OK</button>
@@ -86,7 +86,7 @@ function Cartella({ g, apri }: { g: MiaTombola; apri: () => void }) {
       )}
       {posto >= 0 && (
         <div className={`to-sopra ${posto % 5 < 2 ? 'giu' : ''}`} role="dialog" aria-label="Segnala">
-          <Finestra titolo="È successo davvero?" icona="megafono" avviso>
+          <Finestra titolo="È successo davvero?" icona="megafono" avviso chiudi={() => setChiede(null)}>
             <Avviso icona="attenzione" lato={48} titolo={chiede!}>La segnali alla regia?</Avviso>
             {errore && <p className="errore" role="alert">{errore}</p>}
             <div className="to-risposte">
@@ -98,8 +98,8 @@ function Cartella({ g, apri }: { g: MiaTombola; apri: () => void }) {
       )}
       {premio && (
         <div className={`to-sopra grande ${sua && sua.posto % 5 < 2 ? 'giu' : ''}`} role="dialog" aria-label="Hai vinto">
-          <Finestra titolo="Hai vinto" icona="tombola" avviso>
-            <Avviso icona="faccina_cool" titolo={`${nomePremio(premio.livello).toUpperCase()}!`}>{premio.primo ? '' : premio.livello === 5 ? 'Non è la prima, ma vale lo stesso. ' : premio.gacha ? 'Il premio era già andato, ma ti spetta ' : 'Il premio era già andato. '}{vale(g.stato, premio)}{premio.gacha ? ': te lo dà la regia.' : '.'}</Avviso>
+          <Finestra titolo="Hai vinto" icona="tombola" avviso chiudi={() => g.festeggiati(premio.id)}>
+            <Avviso icona="faccina_cool" titolo={`${nomePremio(premio.livello).toUpperCase()}!`}>{premio.primo ? '' : 'Non sei il primo: premio di consolazione. '}{vale(g.stato, premio)}{premio.gacha ? ': te lo dà la regia.' : '.'}</Avviso>
             <button onClick={() => g.festeggiati(premio.id)}>OK</button>
           </Finestra>
         </div>

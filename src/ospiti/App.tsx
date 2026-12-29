@@ -1,8 +1,9 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Cancello, Attesa, useSessione } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
+import { useSchermoSveglio } from '../comune/schermoSveglio'
 import { useAdesso } from '../comune/orologio'
-import { Icona } from '../comune/win98/Win98'
+import { Icona, Uscita } from '../comune/win98/Win98'
 import { inFinale } from '../comune/finale'
 import { trovaModulo } from '../moduli/elenco'
 import Classifica from '../moduli/classifica/Classifica'
@@ -34,7 +35,7 @@ export default function App() {
 }
 
 /** Icona del gioco in onda, nella barra e nella casa. */
-const ICONE: Record<string, string> = { squizz: 'punto', classifica: 'coppa', anni: 'tv', icone: 'spada', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta', tombola: 'tombola' }
+const ICONE: Record<string, string> = { squizz: 'punto', classifica: 'coppa', anni: 'tv', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta', tombola: 'tombola' }
 
 function Telefono() {
   const { serata, collegato } = useSerata()
@@ -54,6 +55,7 @@ function Telefono() {
   const voci = useVoci(urgenze, (gadget?.chiuse.length ?? 0) + (gadget?.ricevute.length ?? 0), caselle || (tombola?.vinti.length ?? 0))
   const conto = useConto(profilo?.id)
   usePresenza(profilo?.id, modulo.id)
+  useSchermoSveglio()
 
   // Quando la regia cambia modulo, tutti i telefoni tornano su ciò che succede adesso.
   useEffect(() => { setPagina('ora'); setStart(false) }, [modulo.id])
@@ -65,6 +67,7 @@ function Telefono() {
   const mostra: Pagina = pagina === 'ora' && !Schermo ? 'casa' : pagina
   const striscia = urgenze > 0 && mostra !== 'missioni' && modulo.id !== 'missioni'
   const vai = (p: Pagina) => { setPagina(p); setStart(false) }
+  const alDesktop = () => vai('casa')
   return (
     <div className="telefono w98 w98-scrivania">
       {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
@@ -75,11 +78,11 @@ function Telefono() {
       {novita && mostra !== 'gadget' && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('gadget')}><Icona nome="pallina" />{novita}</button>}
       {/* Una striscia di troppo coprirebbe il gioco: la tombola aspetta che le altre se ne vadano. */}
       {tombolata && !striscia && !novita && mostra !== 'tombola' && !(mostra === 'ora' && modulo.id === 'tombola') && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('tombola')}><Icona nome="tombola" />{tombolata}</button>}
-      <main>
+      <main><Uscita.Provider value={alDesktop}>
         {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'tombola' ? <Tombola /> : mostra === 'faccia' ? <Faccia />
           : mostra === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
             : mostra === 'ora' && Schermo ? <Schermo /> : <Casa ora={ora} vai={vai} voci={voci} conto={conto} adesso={adesso} />}
-      </main>
+      </Uscita.Provider></main>
       <Barra pagina={mostra} adesso={adesso} aperto={start} setAperto={setStart} vai={vai} voci={voci} conto={conto} />
     </div>
   )

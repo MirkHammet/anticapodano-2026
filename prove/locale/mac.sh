@@ -21,7 +21,7 @@ passo 'npm run build' npm run build || exit 1
 TMP="$(mktemp -d)"
 trap 'kill $(cat "$TMP"/*.pid 2>/dev/null) 2>/dev/null; rm -rf "$TMP"' EXIT
 
-for m in tombola prova icone fotten squizz giochi; do node prove/locale/pglite.mjs motore $m > "$TMP/motore-$m" 2>&1 & done; wait
+for m in tombola prova catena fotten squizz giochi; do node prove/locale/pglite.mjs motore $m > "$TMP/motore-$m" 2>&1 & done; wait
 cat "$TMP"/motore-* | tee -a "$ESITO"
 
 node_modules/.bin/vite preview --port 4173 --strictPort >/dev/null 2>&1 & echo $! > "$TMP/pagine.pid"

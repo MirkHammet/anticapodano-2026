@@ -33,7 +33,7 @@ esito('ospite non cambia le playlist', negato(await rest('musica_playlist', t, {
 esito('ospite non legge i brani', negato(await rest('squizz_brani?select=*', t, { headers: { 'Accept-Profile': 'bozze' } })))
 esito('ospite non vede lo stato della TV', negato(await rest('tv_stato?select=*', t)))
 for (const tab of ['squizz_videogiochi', 'squizz_cartoni', 'squizz_colonne', 'squizz_citazioni', 'missioni', 'houston_prezzi']) esito(`ospite non legge bozze.${tab}`, negato(await rest(`${tab}?select=*`, t, { headers: { 'Accept-Profile': 'bozze' } })))
-for (const f of ['squizz_regia', 'rota_regia', 'asta_regia', 'missioni_regia', 'gacha_regia', 'anni_regia', 'icone_regia', 'fotten_regia']) esito(`ospite non usa ${f}`, negato(await rest(`rpc/${f}`, t, { method: 'POST', body: '{"azione":"azzera","valori":{"anno":1990}}' })))
+for (const f of ['squizz_regia', 'rota_regia', 'asta_regia', 'missioni_regia', 'gacha_regia', 'anni_regia', 'icone_regia', 'fotten_regia', 'tutorial_regia']) esito(`ospite non usa ${f}`, negato(await rest(`rpc/${f}`, t, { method: 'POST', body: '{"azione":"azzera","valori":{"anno":1990}}' })))
 esito('ospite non scrive risultati di Fotten', negato(await rest('rpc/fotten_risultato', t, { method: 'POST', body: '{"dati":{}}' })))
 for (const tab of ['rota_penitenze', 'missioni_decisioni', 'fotten_tv']) esito(`ospite non legge ${tab}`, negato(await rest(`${tab}?select=*`, t)))
 for (const f of ['missioni_elenco', 'squizz_scorte']) esito(`ospite: ${f} non dice niente`, !JSON.stringify((await rest(`rpc/${f}`, t, { method: 'POST', body: '{}' })).corpo).match(/"restano":[1-9]|"stato"/))
@@ -45,7 +45,7 @@ esito('ospite non cambia la scorta', negato(await rest('gadget?id=eq.1', t, { me
 esito('ospite non si dà una pallina', negato(await rest('palline', t, { method: 'POST', body: JSON.stringify({ profilo_id: s.user.id, gioco: 'x', motivo: 'x' }) })))
 esito('ospite legge i gadget', (await rest('gadget?select=id', t)).corpo?.length === 18)
 esito('senza accesso niente comandi', negato(await rest('rpc/squizz_avanza', null, { method: 'POST', body: '{}' })) && negato(await rest('rpc/missioni_azione', null, { method: 'POST', body: '{"azione":"avanza"}' })))
-for (const tab of ['serata', 'profili', 'punti', 'classifica', 'impostazioni', 'gadget', 'missioni', 'rota_giri', 'asta_lotti', 'portafogli', 'palline', 'scambi', 'gacha_stato', 'antinatale_gacha', 'gadget_immagini', 'facce', 'anni_stato', 'icone_stato', 'icone_scontri', 'fotten_stato', 'fotten_incontri']) esito(`senza accesso non si legge ${tab}`, negato(await rest(`${tab}?select=*`)))
+for (const tab of ['serata', 'profili', 'punti', 'classifica', 'impostazioni', 'gadget', 'missioni', 'rota_giri', 'asta_lotti', 'portafogli', 'palline', 'scambi', 'gacha_stato', 'antinatale_gacha', 'gadget_immagini', 'facce', 'anni_stato', 'icone_stato', 'icone_scontri', 'fotten_stato', 'fotten_incontri', 'tutorial_stato']) esito(`senza accesso non si legge ${tab}`, negato(await rest(`${tab}?select=*`)))
 // Tombola: eventi e cartelle li dà solo tombola_vedi(), e di una casella coperta dice solo che c'è.
 for (const [schema, tab] of [['bozze', 'tombola_voci'], ['private', 'tombola_eventi'], ['private', 'tombola_cartelle']]) esito(`ospite non legge ${schema}.${tab}`, negato(await rest(`${tab}?select=*`, t, { headers: { 'Accept-Profile': schema } })))
 esito('ospite non comanda la tombola', negato(await rest('rpc/tombola_regia', t, { method: 'POST', body: '{"azione":"azzera"}' })))

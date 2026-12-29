@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { useFacce } from '../facce'
 import { useSessione } from '../sessione'
 import { ACCESI, SEGMENTI } from '../win98/Win98'
-import comando from './comando.webp'
 import './radio.css'
 
 // Radio militare a fosfori verdi, per le missioni. Misure in pixel: sul telefono riempie lo schermo, in TV sta sul Palco.
@@ -35,26 +34,22 @@ export function Frequenza({ testo, alto = 34, doppia }: { testo: string; alto?: 
   return <div className="radio-frequenza radio-riquadro"><Barre /><Cifre testo={testo} alto={alto} />{doppia && <Barre />}</div>
 }
 
-/** Chi parla alla radio: l'avatar tinto di verde, l'iniziale se manca. Senza `chi` è il Comando. */
-export function Ritratto({ chi, nome }: { chi?: string; nome: string }) {
-  return <div className="radio-ritratto">{chi ? <Agente chi={chi} nome={nome} /> : <img className="radio-comando" src={comando} alt="" />}</div>
-}
-function Agente({ chi, nome }: { chi: string; nome: string }) {
+/** L'avatar tinto di verde, l'iniziale se manca. */
+export function Ritratto({ chi, nome }: { chi: string; nome: string }) {
   const avatar = useFacce(chi)?.[chi]?.avatar
-  return avatar ? <img className="radio-agente" src={avatar} alt="" /> : <b aria-hidden>{nome[0]}</b>
+  return <div className="radio-ritratto">{avatar ? <img className="radio-agente" src={avatar} alt="" /> : <b aria-hidden>{nome[0]}</b>}</div>
 }
 
-/** Testata del telefono, come nei codec: chi parla a sinistra, chi ascolta di fronte, in mezzo frequenza e battuta. */
-export function Contatto({ chi, nome = 'Comando', detto, frequenza }: { chi?: string; nome?: string; detto: string; frequenza: string }) {
+/** Testata del telefono: un solo ritratto, quello di chi tiene in mano la radio. Chi parla si legge accanto, col nome. */
+export function Contatto({ nome = 'Comando', detto, frequenza }: { nome?: string; detto: string; frequenza: string }) {
   const { profilo } = useSessione()
   return (
     <header className="radio-contatto">
-      <Ritratto chi={chi} nome={nome} />
+      {profilo && <Ritratto chi={profilo.id} nome={profilo.nome} />}
       <div>
         <Frequenza testo={frequenza} />
         <div className="radio-riquadro"><b>{nome}</b><p>{detto}</p></div>
       </div>
-      {profilo && <div className="radio-ritratto radio-mio"><Agente chi={profilo.id} nome={profilo.nome} /></div>}
     </header>
   )
 }

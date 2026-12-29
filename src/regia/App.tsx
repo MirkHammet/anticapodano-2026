@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
+import { useSchermoSveglio } from '../comune/schermoSveglio'
 import { mancano, oraItaliana, useAdesso } from '../comune/orologio'
 import { comandaScaletta, useScaletta, type Catena } from '../comune/scaletta'
 import { useMusica } from '../comune/musica'
@@ -34,9 +35,9 @@ export default function App() {
 /** Le schede a sinistra: id, nome sul tasto, icona, titolo della finestra. I giochi usano l'id del modulo. */
 const SCHEDE = [
   ['serata', 'Serata', 'computer', 'Serata'],
+  ['tutorial', 'Tutorial', 'info', 'Come funziona'],
   ['anni', 'Anni', 'calendario', 'L\'anno in TV'],
   ['squizz', 'Squizz', 'punto', 'Squizz'],
-  ['icone', 'Icone', 'spada', 'Scontro tra icone'],
   ['missioni', 'Missioni', 'busta', 'Missioni segrete'],
   ['tombola', 'Tombola', 'tombola', 'Tombola segreta'],
   ['asta', 'Asta', 'martello', 'Asta'],
@@ -56,6 +57,7 @@ type Scheda = (typeof SCHEDE)[number][0]
 // Pensata per il Galaxy Tab S10 FE in orizzontale: schede a sinistra, una finestra per volta, e in basso ciò che serve sempre.
 function Regia() {
   const { serata, collegato } = useSerata()
+  useSchermoSveglio()
   const { comanda, errore } = useComando()
   const salute = useSalute()
   const missioni = useMissioni()

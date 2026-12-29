@@ -76,7 +76,7 @@ export function VoceInstalla() {
 function Passaggi({ chiudi }: { chiudi: () => void }) {
   return createPortal(
     <div className="w98 sopra-tutto" role="dialog" aria-modal="true" aria-label="Installa l'app">
-      <Finestra titolo="Installa l'app" icona="telefono" avviso>
+      <Finestra titolo="Installa l'app" icona="telefono" avviso chiudi={chiudi}>
         {sistema() === 'ios' ? (
           <ol className="passi">
             <li>Apri questa pagina in <b>Safari</b>.</li>

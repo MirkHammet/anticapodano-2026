@@ -2,6 +2,7 @@
 insert into auth.users select ('00000000-0000-0000-0000-0000000000' || (50 + g))::uuid from generate_series(0, 11) g;
 insert into public.profili (id, nome, slug, ruolo)
 select ('00000000-0000-0000-0000-0000000000' || (50 + g))::uuid, 'Fòtten ' || g, 'f' || g, case when g = 0 then 'staff' else 'ospite' end from generate_series(0, 11) g;
+insert into public.gadget (id, nome, etichetta, serie) select g, 'Gadget finto ' || g, 'Finto ' || g, 1 + g % 4 from generate_series(1, 18) g on conflict do nothing;
 create function pg_temp.chi(g int) returns uuid language sql as $$ select ('00000000-0000-0000-0000-0000000000' || (50 + g))::uuid $$;
 create function pg_temp.sono(g int) returns void language sql as $$ select set_config('app.uid', pg_temp.chi(g)::text, false) $$;
 create function pg_temp.primi(n int, da int default 0) returns jsonb language sql as $$ select jsonb_agg(pg_temp.chi(g)) from generate_series(da, da + n - 1) g $$;
@@ -16,6 +17,9 @@ create function pg_temp.dati(i public.fotten_incontri, vince uuid, partita uuid 
   select jsonb_build_object('partita', partita, 'incontro', i.id, 'tentativo', i.tentativo, 'finita_il', now(), 'modo', 'versus', 'squadre', false, 'durata_s', 91.4, 'arena', 'finta',
     'partecipanti', (select jsonb_agg(jsonb_build_object('id', p, 'tipo', 'giocatore', 'lato', l, 'esito', case when vince is null then 'pari' when vince = p then 'vinto' else 'perso' end,
       'round', case when vince = p then 2 else 1 end, 'lottatore', 'tizio', 'lottatore_nome', 'Tizio')) from (values (i.a, 0), (i.b, 1)) x(p, l))) $$;
+-- I gacha della prima vittoria, di chi sono.
+create function pg_temp.prime() returns text language sql as $$ select string_agg(p.nome, ',' order by p.nome) from public.palline g join public.profili p on p.id = g.profilo_id where g.gioco = 'fotten' and g.riferimento = 'prima:' || p.id $$;
+create function pg_temp.nome(chi uuid) returns text language sql as $$ select nome from public.profili where id = chi $$;
 
 do $$
 declare n int; k int; i public.fotten_incontri; v jsonb; attesi int; doppi int; fila int; libera uuid;
@@ -62,17 +66,23 @@ begin
   v := pg_temp.dati(i, i.a); perform public.fotten_risultato(v); perform public.fotten_risultato(v);
   assert (select stato = 'fatto' and vincitore = i.a and round_a = 2 and round_b = 1 and not a_mano from public.fotten_incontri x where x.id = i.id), 'risultato';
   assert (select count(*) from public.fotten_partite) = 1 and (select count(*) from public.fotten_partecipanti) = 2, 'una partita';
-  assert (select sum(punti) = 3 and count(*) = 1 from public.punti where gioco = 'fotten'), 'tre punti';
+  assert (select sum(punti) = 4 and count(*) = 1 from public.punti where gioco = 'fotten'), 'vittoria 2-1, quattro punti';
+  assert pg_temp.prime() = pg_temp.nome(i.a) and (select consegnata_il is null from public.palline where gioco = 'fotten'), 'prima vittoria, un gacha in coda';
   perform public.fotten_avanza(); assert (select fase = 'gioco' and torna_il is not null from public.fotten_stato), 'prima si guarda';
   update public.fotten_stato set torna_il = now() - interval '1 s'; perform public.fotten_avanza();
   assert (select fase = 'tabellone' and incontro_id <> i.id from public.fotten_stato), 'poi il prossimo';
 
   -- Correzioni: pareggio, l'altro, da rigiocare.
   perform pg_temp.regia('risultato', jsonb_build_object('id', i.id, 'vincitore', null));
-  assert (select sum(punti) = 2 and count(*) = 2 from public.punti where gioco = 'fotten'), 'pareggio, uno a testa';
+  assert (select sum(punti) = 4 and count(*) = 2 from public.punti where gioco = 'fotten'), 'pareggio, due a testa';
+  assert pg_temp.prime() is null, 'senza vittoria il gacha chiuso se ne va';
   perform pg_temp.regia('risultato', jsonb_build_object('id', i.id, 'vincitore', i.b));
-  assert (select sum(punti) = 3 and max(profilo_id::text) = i.b::text from public.punti where gioco = 'fotten'), 'tutto all''altro';
+  assert (select sum(punti) = 5 and max(profilo_id::text) = i.b::text from public.punti where gioco = 'fotten') and (select round_a = 0 and round_b = 2 from public.fotten_incontri x where x.id = i.id), 'a mano 2-0, cinque punti';
+  perform pg_temp.regia('risultato', jsonb_build_object('id', i.id, 'vincitore', i.b, 'stretta', true));
+  assert (select sum(punti) = 4 and max(profilo_id::text) = i.b::text from public.punti where gioco = 'fotten') and (select round_a = 1 and round_b = 2 from public.fotten_incontri x where x.id = i.id), 'a mano 2-1, quattro punti';
+  assert pg_temp.prime() = pg_temp.nome(i.b), 'il gacha passa a chi ha vinto davvero';
   perform pg_temp.regia('rigioca', jsonb_build_object('id', i.id));
+  assert pg_temp.prime() is null, 'annullato, il gacha sparisce';
   assert not exists (select 1 from public.punti where gioco = 'fotten') and (pg_temp.adesso()).id = i.id and (pg_temp.adesso()).tentativo = 2, 'da rigiocare';
   -- Un risultato del tentativo di prima non vale più per il torneo.
   perform public.fotten_risultato(pg_temp.dati(i, i.a));
@@ -110,8 +120,20 @@ begin
   perform pg_temp.regia('tabellone'); assert (select not s.libera and incontro_id is not null from public.fotten_stato s), 'di nuovo torneo';
 
   -- Punti cambiati a torneo iniziato: si rifanno.
-  perform pg_temp.regia('imposta', '{"punti_vittoria": 4, "volume": 55}'); assert (select max(punti) from public.punti where gioco = 'fotten') = 4, 'punti rifatti';
-  assert (select volume from public.fotten_stato) = 55, 'volume'; perform pg_temp.regia('imposta', '{"punti_vittoria": 3}');
+  perform pg_temp.regia('imposta', '{"punti_vittoria_stretta": 7, "volume": 55}'); assert (select max(punti) from public.punti where gioco = 'fotten') = 7, 'punti rifatti';
+  assert (select volume from public.fotten_stato) = 55, 'volume'; perform pg_temp.regia('imposta', '{"punti_vittoria_stretta": 4}');
+
+  -- Uno a persona anche con più vittorie; già aperto resta; quello del torneo è un altro.
+  i := pg_temp.adesso(); select vincitore into libera from public.fotten_incontri where stato = 'fatto' limit 1;
+  perform pg_temp.regia('aggiungi', jsonb_build_object('a', libera, 'b', pg_temp.chi(case when libera = pg_temp.chi(1) then 2 else 1 end)));
+  perform pg_temp.regia('risultato', jsonb_build_object('id', (select id from public.fotten_incontri order by ordine desc limit 1), 'vincitore', libera));
+  assert (select count(*) = 1 from public.palline where gioco = 'fotten') and pg_temp.prime() = pg_temp.nome(libera), 'uno solo a persona';
+  perform pg_temp.regia('gacha', jsonb_build_object('chi', libera)); perform pg_temp.sbaglia(format('select pg_temp.regia(%L, %L)', 'gacha', jsonb_build_object('chi', libera)), 'gacha del torneo due volte');
+  assert (select count(*) = 2 from public.palline where gioco = 'fotten' and profilo_id = libera), 'più quello del torneo';
+  update public.palline set consegnata_il = now() where gioco = 'fotten';
+  perform set_config('app.uid', libera::text, false); perform public.pallina_apri((select id from public.palline where riferimento = 'prima:' || libera));
+  for n in 1..2 loop perform pg_temp.regia('rigioca', jsonb_build_object('id', (select id from public.fotten_incontri where stato = 'fatto' limit 1))); end loop;
+  assert not exists (select 1 from public.fotten_incontri where stato = 'fatto') and pg_temp.prime() = pg_temp.nome(libera), 'già aperto, resta';
 
   -- Controller: ognuno vede il suo, la regia tutti.
   perform pg_temp.sono(3); v := public.fotten_accesso(); assert v ->> 'pad' ~ '^[0-9a-f]{16}$' and v -> 'giocatori' = 'null', 'il mio controller';

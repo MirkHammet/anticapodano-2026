@@ -4,8 +4,8 @@ import { useClassifica, useSerata } from '../../comune/serata'
 import { PaginaTv } from '../../tv/PaginaTv'
 
 /** Finché nessuno ha punti: cosa c'è stasera, con i numeri di pagina veri. */
-const STASERA: [string, number][] = [['Gli anni dal 1990 al 2000', 110], ['Squizz', 300], ['Scontro tra icone', 350], ['Ruota del Bucio de culo', 400], ['Asta in lire', 500], ['Missioni segrete', 600]]
-const RAPIDI = [['Squizz', 'rosso', 'bianco'], ['Icone', 'verde', 'nero'], ['Asta', 'giallo', 'nero'], ['Missioni', 'ciano', 'nero']] as const
+const STASERA: [string, number][] = [['Gli anni dal 1990 al 2000', 110], ['Squizz', 300], ['Ruota del Bucio de culo', 400], ['Asta in lire', 500], ['Missioni segrete', 600], ['Torneo di Fotten', 700]]
+const RAPIDI = [['Squizz', 'rosso', 'bianco'], ['Ruota', 'verde', 'nero'], ['Asta', 'giallo', 'nero'], ['Missioni', 'ciano', 'nero']] as const
 
 export default function AttesaTv() {
   const { serata } = useSerata()

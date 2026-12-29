@@ -10,16 +10,16 @@ const LIRE: [Tinta, Tinta][] = [
   [['#0c7a3a', '#023c1a', '#ffe060'], ['#a80c18', '#4a0208', '#ffe060']],
 ]
 const rgb = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
-function tinta(s: Spicchio, serie: Serie[], libera: boolean): Tinta {
+function tinta(s: Spicchio, serie: Serie[]): Tinta {
   const v = s.valore ?? 0
   if (s.tipo === 'lire') return LIRE[Math.abs(v) <= 10_000 ? 0 : Math.abs(v) <= 20_000 ? 1 : 2][v > 0 ? 0 : 1]
   if (s.tipo === 'punti') return v > 0 ? ['#ffd83a', '#f0a010', '#3a1c00'] : ['#9a48d0', '#4c1480', '#fff']
-  const c = s.tipo === 'gadget' && !libera ? serie.find((x) => x.id === s.serie)?.colore ?? '#e0b000' : '#555566'
+  const c = s.tipo === 'gadget' ? serie.find((x) => x.id === s.serie)?.colore ?? '#e0b000' : '#555566'
   const [r, g, b] = rgb(c)
   return [c, `rgb(${r * 0.55},${g * 0.55},${b * 0.55})`, r * 0.3 + g * 0.59 + b * 0.11 > 140 ? '#20242e' : '#fff']
 }
 
-export function dipingi(canvas: HTMLCanvasElement, spicchi: Spicchio[], serie: Serie[], libera: boolean) {
+export function dipingi(canvas: HTMLCanvasElement, spicchi: Spicchio[], serie: Serie[]) {
   const x = canvas.getContext('2d')!
   const n = canvas.width, c = n / 2, R = c - 2, u = n / 1536, passo = (2 * Math.PI) / spicchi.length
   const da = (i: number) => -Math.PI / 2 + i * passo
@@ -29,12 +29,12 @@ export function dipingi(canvas: HTMLCanvasElement, spicchi: Spicchio[], serie: S
   let seme = 7
   const caso = () => (seme = (seme * 16807) % 2147483647) / 2147483647
   spicchi.forEach((s, i) => {
-    const [chiaro, scuro] = tinta(s, serie, libera)
+    const [chiaro, scuro] = tinta(s, serie)
     const g = x.createRadialGradient(c, c, R * 0.22, c, c, R)
     g.addColorStop(0, scuro); g.addColorStop(0.75, chiaro); g.addColorStop(1, scuro)
     x.fillStyle = g
     x.beginPath(); x.moveTo(c, c); x.arc(c, c, R, da(i), da(i + 1)); x.closePath(); x.fill()
-    if (s.tipo !== 'gadget' || libera) return
+    if (s.tipo !== 'gadget') return
     for (let k = 0; k < 110; k++) {
       const a = da(i) + caso() * passo, q = R * (0.25 + caso() * 0.75)
       cerchio(c + Math.cos(a) * q, c + Math.sin(a) * q, (1.5 + caso() * 3.4) * u, `rgba(255,255,255,${0.4 + caso() * 0.6})`)
@@ -50,7 +50,7 @@ export function dipingi(canvas: HTMLCanvasElement, spicchi: Spicchio[], serie: S
   x.lineJoin = 'round'
   x.textBaseline = 'middle'
   spicchi.forEach((s, i) => {
-    const [, scuro, scritta] = tinta(s, serie, libera)
+    const [, scuro, scritta] = tinta(s, serie)
     const nera = scritta !== '#fff' && scritta !== '#ffe060'
     x.save()
     x.translate(c, c)
@@ -60,7 +60,7 @@ export function dipingi(canvas: HTMLCanvasElement, spicchi: Spicchio[], serie: S
     x.lineWidth = 13 * u
     x.strokeStyle = nera ? 'rgba(255,255,255,.9)' : '#140818'
     x.fillStyle = scritta
-    const testo = etichettaSpicchio(s, libera)
+    const testo = etichettaSpicchio(s)
     x.strokeText(testo, R * 0.955, 4 * u, R * 0.5)
     x.fillText(testo, R * 0.955, 4 * u, R * 0.5)
     x.translate(R * 0.39, 0)
