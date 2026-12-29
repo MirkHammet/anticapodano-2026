@@ -55,9 +55,20 @@ const segnala = async (p, testo) => {
   await p.getByPlaceholder('Cerca una parola').fill(testo)
   await p.locator('.to-elenco .scorre').getByRole('button', { name: testo, exact: true }).click()
 }
-await tasto(uno, 'È successo qualcosa!').click(); await segnala(uno, fila[0].testo); await foto(uno, 'tom-elenco')
-await tasto(uno, 'Sì').click(); await uno.getByText('Aspetta la regia').waitFor({ timeout: 8000 })
-const altro = elenco.find((e) => !caselle.some((c) => c.testo === e.testo) && !e.testo.endsWith(' P')).testo
+const casella = (p, testo) => p.locator('.to-cartella > div').filter({ has: p.getByText(testo, { exact: true }) })
+const conferma = uno.getByRole('dialog', { name: 'Segnala' })
+await casella(uno, fila[0].testo).click(); await foto(uno, 'tom-conferma')
+esito('toccando una scoperta si chiede conferma', await conferma.count() === 1 && await intero(uno, '.to-sopra'))
+await tasto(uno, 'No').click()
+esito('col no non parte niente', await conferma.count() === 0 && (await vedi(1)).segnalazioni.length === 0)
+await casella(uno, fila[0].testo).click(); await tasto(uno, 'Sì').click()
+await uno.locator('.to-cartella .attesa', { hasText: fila[0].testo }).waitFor({ timeout: 8000 }); await foto(uno, 'tom-attesa')
+await uno.locator('.to-cartella .coperta').first().click(); await uno.locator('.to-elenco .scorre button').first().waitFor({ timeout: 8000 }); await foto(uno, 'tom-elenco')
+const voci = await uno.locator('.to-elenco .scorre button').allTextContents()
+esito('toccando una coperta si apre l\'elenco, senza le scoperte della cartella', !caselle.some((c) => c.testo && voci.includes(c.testo)))
+await tasto(uno, 'Torna alla cartella').click()
+const diDue = await mia(2)
+const altro = elenco.find((e) => ![...caselle, ...diDue].some((c) => c.testo === e.testo) && !e.testo.endsWith(' P')).testo
 if (!await due.locator('.to-cartella').count()) await daStart(due, 'La mia tombola')
 await tasto(due, 'È successo qualcosa!').click(); await segnala(due, altro); await tasto(due, 'Sì').click()
 await regia.getByText('Da confermare: 2').waitFor({ timeout: 12000 }); await foto(regia, 'tom-regia-conferma')
@@ -69,7 +80,7 @@ esito('chi segnala legge il no', true)
 await regia.locator('.to-conferme').getByRole('button', { name: 'Conferma' }).click()
 await tv.locator('.to-annuncio', { hasText: fila[0].testo }).waitFor({ timeout: 25000 }); await foto(tv, 'tom-tv-annuncio')
 esito('la TV annuncia chi ha segnalato', await tv.getByText('segnalata da P1').isVisible() && await intero(tv, '.to-annuncio'))
-await tasto(uno, 'Torna alla cartella').click(); await uno.locator('.to-cartella .segnata', { hasText: fila[0].testo }).waitFor({ timeout: 10000 })
+await uno.locator('.to-cartella .segnata', { hasText: fila[0].testo }).waitFor({ timeout: 10000 })
 
 // ---------- chiama la regia: premio
 await regia.getByPlaceholder('Cerca una parola').fill(fila[1].testo)
