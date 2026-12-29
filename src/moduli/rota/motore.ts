@@ -25,8 +25,8 @@ export type Spicchio = { id: number; tipo: 'gadget' | 'punti' | 'lire' | 'penite
 export type Serie = { id: number; nome: string; colore: string }
 
 const conSegno = (n: number) => `${n > 0 ? '+' : '-'}${Math.abs(n).toLocaleString('it-IT', { useGrouping: 'always' as never })}`
-export const etichettaSpicchio = (s: Spicchio, libera: boolean): string =>
-  s.tipo === 'gadget' ? (libera ? 'NIENTE' : 'GACHA')
+export const etichettaSpicchio = (s: Spicchio): string =>
+  s.tipo === 'gadget' ? 'GACHA'
     : s.tipo === 'penitenza' ? 'PENITENZA'
       : s.tipo === 'lire' ? `${conSegno(s.valore!)}£` : `${conSegno(s.valore!)} ${Math.abs(s.valore!) === 1 ? 'PUNTO' : 'PUNTI'}`
 
@@ -113,7 +113,7 @@ export function racconta(r: Rota, nome: (id: string | null) => string): { titolo
     case 'punti': return { titolo: `${conSegno(g.valore!)} ${n === 1 ? 'punto' : 'punti'}`, testo: g.valore === 3 ? `Il colpo grosso di ${chi}` : g.valore === -3 ? `Il colpo basso a ${chi}` : `Per ${chi}` }
     case 'lire': return { titolo: `${conSegno(g.valore!)} lire`, testo: g.valore! > 0 ? `Per ${chi}, da spendere all'asta` : `Dalle tasche di ${chi}` }
     case 'penitenza': return { titolo: `Penitenza per ${chi}`, testo: g.testo ?? '' }
-    case 'niente': return { titolo: 'Niente', testo: `${chi} torna a sedersi` }
+    case 'niente': return { titolo: 'Niente', testo: `Era un gacha, ma ${chi} ne ha già ${r.stato.max_premi} dalla Ruota: è il massimo` }
   }
 }
 

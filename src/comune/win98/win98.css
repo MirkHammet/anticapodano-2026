@@ -24,7 +24,11 @@
 .w98-titolo h2 { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
 .w98-comandi { display: flex; flex: none; }
 .w98-comandi i { display: grid; place-items: center; width: 32px; height: 28px; background: var(--grigio); box-shadow: var(--rilievo); }
-.w98-comandi i:last-child { margin-left: 4px; }
+.w98-comandi > :last-child { margin-left: 4px; }
+/* La X che funziona: piccola come quella vera, ma il dito ha 44 pixel. */
+.w98.w98 .w98-comandi button { position: relative; display: grid; place-items: center; flex: none; width: 32px; min-width: 0; height: 28px; min-height: 0; padding: 0; background: var(--grigio); box-shadow: var(--rilievo); }
+.w98.w98 .w98-comandi button::before { content: ''; position: absolute; inset: -8px -4px -8px -8px; }
+.w98.w98 .w98-comandi button:active { box-shadow: var(--premuto); }
 .w98-comandi svg { width: 16px; height: 16px; }
 .w98-menu { display: flex; flex: none; padding: 4px 4px 6px; }
 .w98-menu span { padding: 0 12px; }
@@ -72,7 +76,7 @@
 .w98-barra { display: flex; align-items: center; gap: 6px; flex: none; min-height: 56px; padding: 4px 4px 0; background: var(--grigio); box-shadow: inset 0 var(--u) 0 #dfdfdf, inset 0 calc(var(--u) * 2) 0 #fff; }
 .w98-barra > * { height: 44px; }
 .w98-start { font-weight: 700; padding: 0 12px 0 8px; gap: 6px; display: flex; align-items: center; background: var(--grigio); box-shadow: var(--rilievo); }
-.w98-start svg { width: 32px; height: 28px; flex: none; }
+.w98-start svg { width: 30px; height: 26px; flex: none; }
 .w98-attivita { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 380px; padding: 0 12px; background: var(--grigio); box-shadow: var(--rilievo); white-space: nowrap; overflow: hidden; }
 .w98-attivita.attiva { background: #e4e4e4; box-shadow: var(--incavo); font-weight: 700; }
 .w98-vassoio { display: flex; align-items: center; gap: 10px; margin-left: auto; padding: 0 12px; box-shadow: var(--solco); white-space: nowrap; }

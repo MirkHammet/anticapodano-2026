@@ -47,7 +47,7 @@ function Consegna({ t, da }: { t: Tombola; da: number | null }) {
           <div className="w98-incavo to-regole">
             <p><Icona nome="attenzione" lato={64} /><span><b>Succede qualcosa?</b> Segnalalo dal telefono. Se la regia conferma, si segna da sola.</span></p>
             <p><Icona nome="punto" lato={64} /><span><b>Caselle col "?"</b> Si scoprono solo quando succede. Inutile chiedere.</span></p>
-            <p><Icona nome="regalo" lato={64} /><span><b>Premi</b> Punti e lire, dall'ambo alla tombola.{t.stato.gacha && ' Un gacha al tuo primo terno.'}</span></p>
+            <p><Icona nome="regalo" lato={64} /><span><b>Premi</b> Punti e lire, dall'ambo alla tombola. Metà a chi arriva dopo.{t.stato.gacha && ' Un gacha al tuo primo terno.'}</span></p>
           </div>
         </div>
       </Finestra>
@@ -59,7 +59,7 @@ function Consegna({ t, da }: { t: Tombola; da: number | null }) {
 export function Riepilogo({ t, pagina, conto }: { t: Tombola; pagina: number; conto?: string }) {
   const { nome } = usePersone()
   const palio = inPalio(t)
-  const righe = t.segni.map((s) => ({ ...s, manca: palio && s.segnate < 15 ? mancaA(palio, s.fila, s.segnate) : 0, vinto: Math.max(0, ...t.premi.filter((p) => p.chi === s.chi).map((p) => p.livello)) }))
+  const righe = t.segni.map((s) => ({ ...s, manca: palio && s.segnate < 15 ? mancaA(palio, s.fila, s.segnate) : 0, vinto: Math.max(0, ...t.premi.filter((p) => p.primo && p.chi === s.chi).map((p) => p.livello)) }))
     .sort((a, b) => a.manca - b.manca || b.segnate - a.segnate || nome(a.chi).localeCompare(nome(b.chi))).slice(0, 10)
   return (
     <PaginaTv pagina={pagina} className="classifica-tv">

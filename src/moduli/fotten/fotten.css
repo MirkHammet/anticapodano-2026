@@ -69,7 +69,9 @@
 .ft-chiamata { display: grid; gap: 10px; padding: 14px; background: var(--rosso); color: #fff; }
 .ft-chiamata h3 { font-size: 46px; color: var(--giallo); text-shadow: 3px 3px 0 #140822; }
 .ft-contro b { font: 800 34px/1 Impact, Saira, sans-serif; text-transform: uppercase; overflow-wrap: anywhere; }
-.ft-piccolo { font-size: 18px; }
+.w98 .ft button.ft-grande { min-height: 84px; font-size: 40px; }
+.ft-beta { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 18px; }
+.w98 .ft .ft-beta button { width: auto; min-height: 44px; padding: 2px 12px; font-size: 18px; } .ft-beta em { font: 800 14px/1 Saira, sans-serif; text-transform: uppercase; padding: 2px 5px 3px; background: #140822; color: var(--giallo); }
 .ft-ora { display: grid; gap: 6px; padding: 12px; background: #ffffff14; border-left: 6px solid var(--giallo); }
 .ft-errore { background: var(--crema); color: #a00000; padding: 8px 12px; font-weight: 700; }
 .ft-classifica { width: 100%; border-collapse: collapse; }

@@ -1,4 +1,4 @@
-// La catena dell'anno in locale: L'anno in TV, Squizz, icone e classifica uno dopo l'altro, senza toccare niente.
+// La catena dell'anno in locale: L'anno in TV, Squizz e classifica uno dopo l'altro, senza toccare niente.
 import { apri, esito, fine, foto, leggi, manda, rpc, scheda, tasto } from './attrezzi.mjs'
 
 const regia = await apri('regia.html', 0, { width: 1280, height: 720 })
@@ -6,10 +6,9 @@ const tv = await apri('tv.html', 0, { width: 1280, height: 720 })
 await tasto(tv, 'Accendi la TV').click()
 const tel = await Promise.all([1, 2].map((n) => apri('', n, { width: 375, height: 700 })))
 await rpc('prova_regia', { azione: 'accendi' })
-await tv.locator('.in-prova').waitFor({ timeout: 15000 })
+await Promise.all([tv, regia].map((p) => p.locator('.in-prova').waitFor({ timeout: 15000 })))
 await rpc('anni_regia', { azione: 'durata', valori: { secondi: 5 } })
 await rpc('squizz_regia', { azione: 'tempi', valori: { quante: 2, tempo_s: 5, pausa_s: 5 } })
-await rpc('icone_regia', { azione: 'imposta', valori: { voto_s: 8 } })
 const inOnda = async (m, ms) => { for (const fine = Date.now() + ms; Date.now() < fine; await tv.waitForTimeout(400)) if ((await leggi('serata'))[0].modulo === m) return true; return false }
 
 await scheda(regia, 'Serata'); await tasto(regia, /^1991$/).click()
@@ -34,9 +33,7 @@ await tv.waitForTimeout(3500)
 await manda(regia, 'Conto alla rovescia'); await regia.locator('.scheda-serata').waitFor({ timeout: 5000 })
 await catena.getByRole('button', { name: 'Riprendi il 1991 da: Squizz' }).click()
 esito('interrotta, riprende da dov\'era', await inOnda('squizz', 8000))
-esito('finito lo Squizz partono le icone', await inOnda('icone', 80000))
-await tel[0].locator('.icone-telefono button').first().click({ timeout: 10000 })
-esito('finite le icone arriva la classifica', await inOnda('classifica', 40000))
+esito('finito lo Squizz arriva la classifica', await inOnda('classifica', 80000))
 await catena.getByRole('button', { name: 'Via al 1992' }).waitFor({ timeout: 8000 }); await foto(regia, 'catena-finita')
 esito('poi si propone l\'anno dopo', true)
 await fine()

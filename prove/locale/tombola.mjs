@@ -129,7 +129,7 @@ await riga.getByRole('button', { name: 'Annulla' }).click(); await foto(regia, '
 esito('l\'annullo dice cosa toglie', await regia.locator('.to-chiamata .conferma', { hasText: 'l\'ambo a' }).count() === 1 && await intero(regia, '.regia-finestra'))
 await tasto(regia, 'Sì').click(); await uno.locator('.to-cartella .scoperta', { hasText: fila[1].testo }).waitFor({ timeout: 12000 })
 const dopo = await vedi()
-esito('segni e punti si ricontano', (await leggi('punti?gioco=eq.tombola')).length === dopo.premi.filter((p) => p.primo).length && !dopo.premi.some((p) => p.chi.endsWith('1') && p.livello === 2))
+esito('segni e punti si ricontano', (await leggi('punti?gioco=eq.tombola')).length === dopo.premi.length && !dopo.premi.some((p) => p.chi.endsWith('1') && p.livello === 2))
 await rpc('tombola_regia', { azione: 'chiama', valori: { evento: numero(fila[1].testo) } })
 
 // ---------- chi arriva tardi, e la regia tascabile
@@ -149,7 +149,7 @@ await tasto(regia, 'Premi e regole').click(); await tasto(regia, 'Azzera tutto')
 esito('anche la domanda prima di azzerare', await intero(regia, '.regia-finestra')); await tasto(regia, 'No').click(); await regia.waitForTimeout(400); await foto(regia, 'tom-regia-premi')
 esito('premi e regole stanno nello schermo', await intero(regia, '.regia-finestra'))
 await regia.getByLabel('Punti: Ambo').selectOption('5'); await regia.waitForTimeout(800)
-esito('i punti cambiati valgono anche per chi ha già vinto', (await leggi('punti?gioco=eq.tombola&motivo=like.Ambo*')).every((x) => x.punti === 5))
+esito('i punti cambiati valgono anche per chi ha già vinto', (await leggi('punti?gioco=eq.tombola&motivo=like.Ambo*')).every((x) => x.punti === (x.motivo.endsWith('consolazione') ? 3 : 5)))
 await rpc('tombola_regia', { azione: 'imposta', valori: { punti: [1, 2, 3, 4, 6] } })
 // Le notizie in coda sono viste: il resto riguarda le pagine.
 const notizie = async (fino = 5) => { const t = await vedi(); return t.chiamate.map((c) => `c${c.id}`).concat(t.premi.filter((p) => p.livello <= fino).map((p) => `p${p.chiamata}-${p.livello}`)) }
@@ -171,14 +171,19 @@ await cambia('serata?id=eq.1', { mezzanotte: new Date(Date.now() + 5 * 3600_000)
 for (const e of elenco) if (!(await vedi()).chiamate.some((c) => c.evento === e.id)) await rpc('tombola_regia', { azione: 'chiama', valori: { evento: e.id } })
 const piena = await vedi()
 const [prime, seconde] = [true, false].map((si) => piena.premi.filter((p) => p.livello === 5 && p.primo === si))
+const premiDi = piena.segni.map((s) => piena.premi.filter((p) => p.chi === s.chi).length)
+esito('dopo il primo ogni premio vale metà, una volta per livello', premiDi.every((n) => n === 5) && (await leggi('punti?gioco=eq.tombola')).every((x) => x.punti === (x.motivo.endsWith('consolazione') ? [1, 1, 2, 2, 3] : [1, 2, 3, 4, 6])[Number(x.riferimento.slice(-1)) - 1]))
 esito('tombola a chi riempie per primo, consolazione agli altri', prime.length > 0 && prime.length + seconde.length === piena.segni.length && piena.segni.every((s) => s.segnate === 15))
 esito('un gacha a ogni cartella', piena.premi.filter((p) => p.gacha).length === piena.segni.length && (await leggi('palline?gioco=eq.tombola')).length === piena.segni.length)
 await tv.evaluate((c) => localStorage.setItem('tv-tombola-viste', JSON.stringify(c)), await notizie(4)); await tv.reload(); await tasto(tv, 'Accendi la TV').click()
 await tv.locator('.to-premio', { hasText: 'TOMBOLA!' }).waitFor({ timeout: 40000 }); await tv.waitForTimeout(300); await foto(tv, 'tom-tv-tombola')
 esito('la TV dà la tombola al primo', await tv.locator('.to-piede', { hasText: '+6 punti e 30.000 lire' }).count() === 1 && await intero(tv, '.palco.sopra'))
-if (seconde.length) { await tv.locator('.to-piede', { hasText: 'consolazione' }).waitFor({ timeout: 30000 }); await foto(tv, 'tom-tv-consolazione'); esito('poi la consolazione', await tv.locator('.to-piede', { hasText: '+3 punti' }).count() === 1 && await intero(tv, '.palco.sopra')) }
+await tv.locator('.to-premio').waitFor({ state: 'detached', timeout: 20000 }); await tv.waitForTimeout(3000)
+esito('le consolazioni non passano in TV', seconde.length > 0 && await tv.locator('.to-premio, .to-annuncio').count() === 0)
 await daStart(tardi, 'La mia tombola'); await tardi.waitForTimeout(1000)
-for (let i = 0; i < 12 && await tardi.locator('.to-sopra').count(); i++) { await foto(tardi, `tom-tardi-${i}`); esito('ogni avviso sta nel telefono', await intero(tardi, '.to-sopra')); await tasto(tardi, 'OK').click(); await tardi.waitForTimeout(300) }
+let consolato = false
+for (let i = 0; i < 12 && await tardi.locator('.to-sopra').count(); i++) { await foto(tardi, `tom-tardi-${i}`); esito('ogni avviso sta nel telefono', await intero(tardi, '.to-sopra')); consolato ||= await tardi.locator('.to-sopra', { hasText: 'premio di consolazione' }).count() > 0; await (i % 2 ? tardi.getByRole('dialog').getByRole('button', { name: 'Chiudi' }) : tasto(tardi, 'OK')).click(); await tardi.waitForTimeout(300) }
+esito('il telefono dice che è una consolazione', consolato || !seconde.some((p) => p.chi.endsWith('4')))
 await scheda(regia, 'Tombola'); if (await tasto(regia, 'Premi e regole').count()) await tasto(regia, 'Premi e regole').click(); await foto(regia, 'tom-regia-premi-pieni')
 esito('regia: premi pieni, tutto nello schermo', await intero(regia, '.regia-finestra'))
 await tasto(regia, 'Chiudi adesso').click(); await tasto(regia, 'Sì').click()

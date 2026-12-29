@@ -20,7 +20,7 @@ export function Casa({ ora, vai, voci, adesso, conto }: Casa) {
   return (
     <div className="casa">
       <StrisciaInstalla />
-      <Finestra titolo={`Desktop di ${profilo.nome}`} icona="computer" avviso>
+      <Finestra titolo={`Desktop di ${profilo.nome}`} icona="computer" avviso chiudi={false}>
         <div className="casa-conto">
           <p className="w98-incavo">Punti<b>{conto.punti ?? '...'}</b></p>
           <p className="w98-incavo lire">Lire<b>{conto.lire ?? '...'}</b></p>

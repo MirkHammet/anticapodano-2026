@@ -35,7 +35,7 @@ export default function Regia() {
 function Torneo({ t, comanda, apri }: { t: Torneo; comanda: Comanda; apri: (p: Pagina) => void }) {
   const { attuale, stato, nome, primi } = t
   const inGioco = stato.fase === 'gioco'
-  const [gacha] = useDiretta(['palline'], async () => (await supabase.from('palline').select('id').eq('gioco', 'fotten')).data, 10_000)
+  const [gacha] = useDiretta(['palline'], async () => (await supabase.from('palline').select('id').eq('gioco', 'fotten').eq('riferimento', 'torneo')).data, 10_000)
   const pronti = attuale ? [attuale.pronto_a && nome(attuale.a), attuale.pronto_b && nome(attuale.b)].filter(Boolean) : []
   return (
     <>
@@ -76,13 +76,15 @@ function Torneo({ t, comanda, apri }: { t: Torneo; comanda: Comanda; apri: (p: P
   )
 }
 
-/** Chi ha vinto, scritto a mano. Chiede conferma sotto, senza spostare i tasti. */
+/** Chi ha vinto, scritto a mano. Poi chiede se 2-0 o 2-1, che danno punti diversi; per il pari solo conferma. Compare al posto dei tasti. */
 function Risultato({ i, t, comanda }: { i: Incontro; t: Torneo; comanda: Comanda }) {
   const [scelta, setScelta] = useState<string | null | undefined>(undefined)
   const testo = (v: string | null) => (v ? `Vince ${t.nome(v)}` : 'Pari')
+  const segna = (stretta: boolean) => { comanda('risultato', { id: i.id, vincitore: scelta, stretta }); setScelta(undefined) }
   if (scelta !== undefined) return (
-    <span className="conferma"><span>{testo(scelta)}, confermi?</span>
-      <button className="pericolo" onClick={() => { comanda('risultato', { id: i.id, vincitore: scelta }); setScelta(undefined) }}>Sì</button><button onClick={() => setScelta(undefined)}>No</button></span>
+    <span className="conferma"><span>{testo(scelta)}, {scelta ? 'quanto?' : 'confermi?'}</span>
+      {scelta ? <><button className="pericolo" onClick={() => segna(false)}>2-0</button><button className="pericolo" onClick={() => segna(true)}>2-1</button></> : <button className="pericolo" onClick={() => segna(false)}>Sì</button>}
+      <button onClick={() => setScelta(undefined)}>No</button></span>
   )
   return <div className="ft-regia-esiti">{[i.a, null, i.b].map((v) => <button key={v ?? 'pari'} aria-pressed={i.stato === 'fatto' && i.vincitore === v} onClick={() => setScelta(v)}>{testo(v)}</button>)}</div>
 }
@@ -177,12 +179,13 @@ function Scheda({ t, i, comanda }: { t: Torneo; i: Incontro; comanda: Comanda })
 function Impostazioni({ t, comanda }: { t: Torneo; comanda: Comanda }) {
   const accesso = useAccesso()
   const [url, setUrl] = useState<string | null>(null)
-  const { punti_vittoria, punti_pari, pausa_s } = t.stato
+  const { punti_vittoria, punti_vittoria_stretta, punti_pari, pausa_s } = t.stato
   return (
     <>
       <Gruppo titolo="Regole" spiega="Se cambi i punti a torneo iniziato, si rifanno anche quelli già dati.">
-        <Scelta nome="Vittoria" valori={[1, 2, 3, 4, 5]} attuale={punti_vittoria} fai={(v) => comanda('imposta', { punti_vittoria: v })} />
-        <Scelta nome="Pareggio" valori={[0, 1, 2]} attuale={punti_pari} fai={(v) => comanda('imposta', { punti_pari: v })} />
+        <Scelta nome="Vittoria 2-0" valori={[2, 3, 4, 5, 6]} attuale={punti_vittoria} fai={(v) => comanda('imposta', { punti_vittoria: v })} />
+        <Scelta nome="Vittoria 2-1" valori={[2, 3, 4, 5, 6]} attuale={punti_vittoria_stretta} fai={(v) => comanda('imposta', { punti_vittoria_stretta: v })} />
+        <Scelta nome="Pareggio" valori={[0, 1, 2, 3]} attuale={punti_pari} fai={(v) => comanda('imposta', { punti_pari: v })} />
         <Scelta nome="Pausa dopo" valori={[5, 10, 15, 20]} attuale={pausa_s} fai={(v) => comanda('imposta', { pausa_s: v })} scrivi={(v) => `${v} s`} />
       </Gruppo>
       <Gruppo titolo="Dove sta il gioco" spiega="L'indirizzo che dà Zan. Senza, il torneo va avanti coi risultati scritti da te.">

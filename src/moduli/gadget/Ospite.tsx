@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { chiama } from '../../comune/diretta'
 import { useFacce } from '../../comune/facce'
+import { oraItaliana } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { Cromo } from '../../comune/ps1/Ps1'
 import { Figurina } from './Figurina'
@@ -66,7 +67,7 @@ export default function Ospite() {
     const doppione = aperte.some((p) => p.id !== uscita.id && p.gadget_id === uscita.gadget_id && !p.oro)
     return (
       <section className={`ps1 ps1-telefono ga-uscita ${oro ? 'ga-oro' : ''}`} key={uscita.id} role="status">
-        <p>È uscito</p>
+        <p>È uscito<small>{uscita.motivo}</small></p>
         <div className="ga-quadro"><i />{immagine && <img src={immagine} alt="" />}</div>
         <Cromo come="h2">{modello(uscita)?.nome}</Cromo>
         {oro ? <Cromo k="r" className="ga-foil">FOIL! Unico al mondo!</Cromo> : <p>{doppione ? 'Doppione: buono da scambiare' : 'Questo ti mancava!'}</p>}
@@ -165,6 +166,15 @@ export default function Ospite() {
           })}
         </div>
         <p className="ga-nota">{aperte.length ? 'Tocca una casella per scambiare' : 'I gacha si vincono coi giochi. Quello che esce è tutta fortuna.'}</p>
+        {m.mie.length > 0 && (
+          <details className="ga-origini">
+            <summary>Da dove arrivano</summary>
+            <ul>{[...m.mie].sort((a, b) => Date.parse(b.vinta_il) - Date.parse(a.vinta_il)).map((p) => {
+              const da = g.avutoDa(p)
+              return <li key={p.id}><b>{g.pezzo(p.id)}</b><span>{p.motivo}{p.gioco !== 'antinatale' && `, alle ${oraItaliana(Date.parse(p.vinta_il))}`}</span>{da && <span>Avuto da {nome(da)}, in scambio</span>}</li>
+            })}</ul>
+          </details>
+        )}
       </div>
     </section>
   )

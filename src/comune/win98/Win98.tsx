@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import './win98.css'
 
 // Pezzi di Windows 98 per telefoni e TV. Vanno dentro un contenitore con classe "w98".
@@ -15,6 +15,9 @@ const INGRANDISCI = 'M0 0h8v2H0zM0 2h1v5H0zM7 2h1v5H7zM0 7h8v1H0z'
 const CHIUDI = 'M0 1h2v1h1v1h2V2h1V1h2v1H7v1H6v1H5v1h1v1h1v1h1v1H6V7H5V6H3v1H2v1H0V7h1V6h1V5h1V4H2V3H1V2H0z'
 const Disegno = ({ d }: { d: string }) => <svg viewBox="0 0 8 8" shapeRendering="crispEdges" aria-hidden><path d={d} /></svg>
 
+/** Cosa fa la X di tutte le finestre qui sotto. I telefoni ci mettono il ritorno al Desktop; dove non c'è (TV, regia) la X è solo disegnata. */
+export const Uscita = createContext<(() => void) | undefined>(undefined)
+
 type Finestra = {
   titolo: ReactNode
   icona?: string
@@ -23,18 +26,25 @@ type Finestra = {
   stato?: ReactNode[]
   /** Solo la crocetta, come negli avvisi. */
   avviso?: boolean
+  /** Cosa fa la X di questa finestra, se non è quella di `Uscita`. Con `false` non c'è: non resterebbe niente da chiudere. */
+  chiudi?: (() => void) | false
   className?: string
   children: ReactNode
 }
-export function Finestra({ titolo, icona, menu, stato, avviso, className = '', children }: Finestra) {
+export function Finestra({ titolo, icona, menu, stato, avviso, chiudi, className = '', children }: Finestra) {
+  const uscita = useContext(Uscita)
+  const fai = chiudi ?? uscita
   return (
     <section className={`w98-finestra ${className}`}>
       <header className="w98-titolo">
         {icona && <Icona nome={icona} />}
         <h2>{titolo}</h2>
-        <span className="w98-comandi" aria-hidden>
-          {!avviso && <><i><Disegno d={RIDUCI} /></i><i><Disegno d={INGRANDISCI} /></i></>}<i><Disegno d={CHIUDI} /></i>
-        </span>
+        {(!avviso || fai !== false) && (
+          <span className="w98-comandi" aria-hidden={fai ? undefined : true}>
+            {!avviso && <><i><Disegno d={RIDUCI} /></i><i><Disegno d={INGRANDISCI} /></i></>}
+            {fai ? <button type="button" aria-label="Chiudi" onClick={fai}><Disegno d={CHIUDI} /></button> : fai !== false && <i><Disegno d={CHIUDI} /></i>}
+          </span>
+        )}
       </header>
       {menu && <div className="w98-menu" aria-hidden>{menu.map((m) => <span key={m}>{m}</span>)}</div>}
       <div className="w98-corpo">{children}</div>
@@ -78,11 +88,14 @@ export function Spunta({ si, children }: { si: boolean; children: ReactNode }) {
   )
 }
 
-/** La bandierina del tasto Start, disegnata da noi. */
+/** La bandierina del tasto Start, disegnata da noi: quattro quadrati su due righe nella cornice nera, mossi dal vento. */
 export const Bandierina = () => (
-  <svg viewBox="0 0 16 14" shapeRendering="crispEdges" aria-hidden>
-    <path d="M1 2h3v11H1z" fill="#e02020" /><path d="M4 1h4v11H4z" fill="#20b030" /><path d="M8 2h4v11H8z" fill="#f0d010" /><path d="M12 1h3v11h-3z" fill="#20b0e0" />
-    <path d="M0 1h1v13H0zM1 1h3v1H1zM4 0h4v1H4zM8 1h4v1H8zM12 0h3v1h-3zM15 1h1v12h-1zM1 13h3v1H1zM4 12h4v1H4zM8 13h4v1H8zM12 12h3v1h-3z" />
+  <svg viewBox="0 0 15 13" shapeRendering="crispEdges" aria-hidden>
+    <path fill="#e02020" d="M3 1h3v4h-3zM1 2h2v4h-2zM6 2h1v4h-1z" />
+    <path fill="#20b030" d="M13 1h1v4h-1zM11 2h2v4h-2zM8 3h3v4h-3z" />
+    <path fill="#2060d0" d="M3 6h3v4h-3zM1 7h2v4h-2zM6 7h1v4h-1z" />
+    <path fill="#f0d010" d="M13 6h1v4h-1zM11 7h2v4h-2zM8 8h3v4h-3z" />
+    <path d="M3 0h3v1h-3zM13 0h1v1h-1zM14 0h1v11h-1zM1 1h2v1h-2zM6 1h1v1h-1zM11 1h2v1h-2zM7 1h1v11h-1zM8 2h3v1h-3zM0 2h1v11h-1zM3 5h3v1h-3zM13 5h1v1h-1zM1 6h2v1h-2zM6 6h1v1h-1zM11 6h2v1h-2zM8 7h3v1h-3zM3 10h3v1h-3zM13 10h1v1h-1zM1 11h2v1h-2zM6 11h1v1h-1zM11 11h2v1h-2zM8 12h3v1h-3z" />
   </svg>
 )
 

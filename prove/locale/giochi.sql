@@ -159,7 +159,7 @@ end $$;
 -- ---------------------------------------------------------------- Ruota del Bucio de culo
 create function pg_temp.fermo() returns void language sql as $$ update public.rota_giri set fermo_il = fermo_il - interval '1 minute' $$;
 do $$
-declare g public.rota_giri; u uuid; n int; visti text[] := '{}';
+declare g public.rota_giri; u uuid; n int; k int; visti text[] := '{}';
 begin
   perform pg_temp.sono(3);
   assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira senza turno';
@@ -195,25 +195,44 @@ begin
   -- Si può lasciare senza aver mai girato, e chi è al massimo dei premi non gira più.
   perform pg_temp.sono(9); perform public.rota_lascia();
   assert (select not aperto and lasciato from public.rota_turni order by id desc limit 1), 'lascia';
-  perform pg_temp.sono(0); update public.rota_stato set max_premi = 1;
-  assert pg_temp.rifiuta(format('select public.rota_regia(''turno'', %L)', jsonb_build_object('profilo_id', pg_temp.id(2)))), 'massimo dei premi';
-  update public.rota_stato set max_premi = 3;
-
-  -- Libera: niente gadget, un giro ogni cinque minuti a testa.
-  perform public.rota_regia('libera', '{"attiva":true}');
+  -- Chi è già al massimo gira lo stesso, anche se lo sono tutti: al posto del gacha esce "niente" e il turno va avanti.
+  perform pg_temp.sono(0); update public.rota_stato set max_premi = 0;
+  insert into public.squizz_round (anno, posizione, usata, tipo, stato, testo, inizia_il, scade_il, esiti) values
+    (1993, 1, 1, 'domanda', 'chiuso', 'x', now(), now(), jsonb_build_array(jsonb_build_object('p', pg_temp.id(2), 'ok', true, 'punti', 10, 'ms', 900), jsonb_build_object('p', pg_temp.id(3), 'ok', false, 'punti', 0, 'ms', 900)));
+  perform public.rota_regia('turno', '{"anno":1993}');
+  assert (select aperto and profilo_id = pg_temp.id(3) from public.rota_turni order by id desc limit 1), 'tutti al massimo, gira lo stesso l''ultimo';
   select count(*) into n from public.palline;
-  for i in 0..9 loop
-    update public.rota_giri set lanciato_il = lanciato_il - interval '10 minutes';
-    perform pg_temp.sono(i); perform public.rota_gira(gen_random_uuid()); perform pg_temp.fermo();
-    select * into g from public.rota_giri order by id desc limit 1;
-    assert g.esito <> 'gadget', 'gadget in libera';
-    assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'due giri di fila';
+  perform pg_temp.sono(3); visti := '{}';
+  for k in 1..200 loop
+    perform public.rota_gira(gen_random_uuid()); perform pg_temp.fermo();
+    select * into g from public.rota_giri order by id desc limit 1; visti := visti || g.esito;
+    exit when g.esito = 'niente';
   end loop;
-  assert (select count(*) from public.palline) = n, 'libera e gadget';
+  assert 'niente' = any (visti) and not 'gadget' = any (visti) and (select count(*) from public.palline) = n, 'al massimo: niente al posto del gacha';
+  assert (select tipo = 'gadget' from public.rota_spicchi where id = g.spicchio) and (select aperto from public.rota_turni order by id desc limit 1), 'il turno resta aperto';
+  -- Se qualcuno può ancora vincere, passa davanti a chi è al massimo.
+  perform pg_temp.sono(0); update public.rota_stato set max_premi = 1;
+  delete from public.rota_giri where profilo_id = pg_temp.id(2) and esito = 'gadget';
+  assert private.rota_prossimo(1993) = pg_temp.id(2), 'prima chi può vincere';
+  delete from public.squizz_round where anno = 1993; delete from public.punti where gioco = 'squizz'; update public.rota_stato set max_premi = 3;
+
+  -- Libera: si vincono i gacha fino al massimo a testa, e si gira anche più volte di fila.
+  perform public.rota_regia('libera', '{"attiva":true}');
+  select count(*) into n from public.palline; k := (select count(*) from public.rota_giri where profilo_id = pg_temp.id(4) and esito = 'gadget');
+  perform pg_temp.sono(4); visti := '{}';
+  for i in 1..400 loop
+    perform public.rota_gira(gen_random_uuid());
+    assert pg_temp.rifiuta(format('select public.rota_gira(%L)', gen_random_uuid())), 'gira mentre gira';
+    perform pg_temp.fermo();
+    select * into g from public.rota_giri order by id desc limit 1; visti := visti || g.esito;
+    exit when g.esito = 'niente';
+  end loop;
+  assert cardinality(array_positions(visti, 'gadget')) = 3 - k and g.esito = 'niente' and (select count(*) from public.palline) = n + 3 - k, 'libera: tre gacha in tutto, poi niente';
   perform pg_temp.sono(0); perform public.rota_regia('libera', '{"attiva":false}');
 end $$;
 
 -- ---------------------------------------------------------------- asta
+do $$ begin assert (select lire_per_punto = 1000 from public.asta_stato) and (select punti_riuscita = 5 from public.missioni_stato), 'valori del 29/12'; end $$;
 do $$
 declare l public.asta_lotti; j jsonb; soldi int;
 begin
@@ -271,7 +290,7 @@ begin
   assert (select stato from public.missioni where id = m.id) = 'in_corso', 'smentita';
   perform pg_temp.sono(1); perform public.missioni_azione('fatta', jsonb_build_object('chi', pg_temp.id(2)));
   perform pg_temp.sono(2); perform public.missioni_azione('conferma', jsonb_build_object('missione', m.id, 'vero', true));
-  assert pg_temp.punti(1, 'missioni') = 3 and (select svelata_il is not null from public.missioni where id = m.id), 'conferma';
+  assert pg_temp.punti(1, 'missioni') = 5 and (select svelata_il is not null from public.missioni where id = m.id), 'conferma';
   assert (select difficolta = 2 from public.missioni where profilo_id = pg_temp.id(1) and stato = 'in_corso'), 'la seconda è tosta';
 
   -- Contestazione al voto: 3 contesta, vince chi dice che non vale.
@@ -284,9 +303,9 @@ begin
   update public.missioni_contestazioni set voto_scade_il = now() where id = c.id; perform public.missioni_azione('avanza');
   assert pg_temp.punti(1, 'missioni') = 0, 'missione non valida';
   perform pg_temp.sono(0); perform public.missioni_regia('annulla', jsonb_build_object('decisione', (select max(id) from public.missioni_decisioni)));
-  assert pg_temp.punti(1, 'missioni') = 3 and (select stato from public.missioni_contestazioni where id = c.id) = 'aperta', 'annullo della decisione';
+  assert pg_temp.punti(1, 'missioni') = 5 and (select stato from public.missioni_contestazioni where id = c.id) = 'aperta', 'annullo della decisione';
   perform public.missioni_regia('giudica', jsonb_build_object('contestazione', c.id, 'vale', true));
-  assert pg_temp.punti(1, 'missioni') = 3, 'vale';
+  assert pg_temp.punti(1, 'missioni') = 5, 'vale';
 
   -- Accuse: giusta +2 e missione bruciata; due infondate -1 e -2, poi basta.
   assert (select sgamate from public.missioni_stato) = 2, 'due sgamate';
@@ -368,6 +387,8 @@ begin
   perform pg_temp.sono(2); assert pg_temp.rifiuta(format('select public.pallina_apri(%s)', p.id)), 'aperta prima della consegna'; perform pg_temp.sono(0);
   update public.squizz_round set stato = 'annullato' where anno = 1992 and posizione = 1; perform private.palline_anno(1992, null);
   assert (select profilo_id = pg_temp.id(3) from public.palline where id = p.id), 'il premio segue il vincitore';
+  -- Il primo dell'anno è anche il migliore nei prezzi: quel gacha va al secondo nei prezzi.
+  assert (select profilo_id = pg_temp.id(2) from public.palline where gioco = 'houston'), 'prezzi al secondo';
   perform public.gacha_regia('consegna', jsonb_build_object('ids', jsonb_build_array(p.id)));
   update public.squizz_round set stato = 'chiuso' where anno = 1992 and posizione = 1; perform private.palline_anno(1992, null);
   assert (select profilo_id = pg_temp.id(3) and consegnata_il is not null from public.palline where id = p.id)
@@ -478,6 +499,8 @@ begin
     (select gadget_id, oro from private.urna where x > 0 order by random() limit 1) u group by gadget_id, oro) t;
   assert cardinality(visti) = 36 and (select min(v) > 55 and max(v) < 150 from unnest(visti) v), 'estrazione storta: ' || visti::text;
 
+  -- I punti usciti dalla Ruota sono a caso: tre persone devono comunque averne.
+  insert into public.punti (profilo_id, punti, gioco, motivo) select pg_temp.id(x), 500, 'regia', 'podio finto' from generate_series(5, 7) x;
   perform public.gacha_regia('podio');
   assert (select count(distinct profilo_id) from public.palline where gioco = 'podio') = 3 and pg_temp.rifiuta('select public.gacha_regia(''podio'')'), 'podio';
   delete from public.squizz_round where anno = 1992; delete from public.palline;
@@ -520,7 +543,7 @@ select public.missioni_regia('azzera');
 do $$ begin assert not exists (select 1 from public.lire where riferimento ~ '^(missione|cambio):'), 'spese azzerate'; end $$;
 update public.missioni_stato set sgamate = 2;
 delete from public.palline; update public.gadget set copie = 4, copie_oro = 0;
-update public.asta_stato set un_lotto_a_testa = false, lire_per_punto = 2000; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
+update public.asta_stato set un_lotto_a_testa = false, lire_per_punto = 1000; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
 delete from auth.users where id >= '00000000-0000-0000-0000-000000000010';
 update public.serata set modulo = 'attesa', annuncio = null;
 insert into public.antinatale_gacha (gadget_id, di) values (2, 'reduce'), (11, 'reduce');

@@ -70,7 +70,12 @@ http.createServer(async (req, res) => {
       }
       const righe = corpo ? [JSON.parse(corpo)].flat() : []
       const val = (k, v) => { par.push(v === null ? null : typeof v === 'object' && !(tipi[t][k].includes('_')) ? JSON.stringify(v) : Array.isArray(v) ? `{${v.join()}}` : String(v)); return `$${par.length}::text::${tipi[t][k].replace(/^_(.*)/, '$1[]')}` }
-      if (req.method === 'PATCH') { await tx.query(`update public.${q(t)} set ${Object.entries(righe[0]).map(([k, v]) => `${q(k)} = ${val(k, v)}`).join()}${w}`, par); return [204] }
+      if (req.method === 'PATCH') {
+        // Chi chiede indietro la riga (la regia, a ogni cambio di modulo) la vuole subito: senza, crede che il comando non sia arrivato.
+        const indietro = pref.includes('return=representation')
+        const { rows } = await tx.query(`update public.${q(t)} set ${Object.entries(righe[0]).map(([k, v]) => `${q(k)} = ${val(k, v)}`).join()}${w}${indietro ? ` returning to_json(${q(t)}.*) j` : ''}`, par)
+        return indietro ? [200, rows.map((r) => r.j)] : [204]
+      }
       if (req.method === 'DELETE') { await tx.query(`delete from public.${q(t)}${w}`, par); return [204] }
       if (req.method === 'POST') {
         const ks = Object.keys(righe[0]); let sql = `insert into public.${q(t)} (${ks.map(q).join()}) values ${righe.map((r) => `(${ks.map((k) => val(k, r[k] ?? null)).join()})`).join()}`

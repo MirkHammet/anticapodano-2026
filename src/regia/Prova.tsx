@@ -20,7 +20,7 @@ export function Prova({ accesa }: { accesa: boolean }) {
     <Gruppo titolo={`Modalità test: ${accesa ? 'accesa' : 'spenta'}`}>
       <Errore testo={errore} />
       <p>{accesa
-        ? 'Squizz, missioni e icone usano dati finti. Punti, lire e gacha di adesso si buttano quando spegni, e tornano quelli della festa.'
+        ? 'Squizz e missioni usano dati finti. Punti, lire e gacha di adesso si buttano quando spegni, e tornano quelli della festa.'
         : 'Accendila per provare tutto senza rovinarti le sorprese. I dati della festa vengono messi da parte e tornano quando la spegni.'}</p>
       <div className="scelte">
         {occupata ? <p>Attendere, prego...</p> : accesa ? (

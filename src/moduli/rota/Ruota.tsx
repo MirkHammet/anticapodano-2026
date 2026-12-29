@@ -15,17 +15,17 @@ const LAMPADINE = Array.from({ length: 36 }, (_, i) => (i * Math.PI) / 18)
  * La ruota si ferma esattamente a `fermo_il`: anche chi apre la pagina a metà giro la vede fermarsi con gli altri.
  * La freccia sta a destra, così lo spicchio che vince si legge dritto. `grande` = TV: suoni e zoom nel finale.
  */
-export function Ruota({ spicchi, serie, libera, giro, grande }: { spicchi: Spicchio[]; serie: Serie[]; libera: boolean; giro: Giro | null; grande?: boolean }) {
+export function Ruota({ spicchi, serie, giro, grande }: { spicchi: Spicchio[]; serie: Serie[]; giro: Giro | null; grande?: boolean }) {
   const ANGOLO = 360 / spicchi.length
   const disco = useRef<HTMLCanvasElement>(null)
   const freccia = useRef<SVGSVGElement>(null)
   const angolo = useRef(0)
   const [vicina, setVicina] = useState(false)
   const lato = grande ? 1400 : 760
-  const chiave = `${spicchi.map((s) => s.id)}|${serie.map((s) => s.colore)}|${libera}`
+  const chiave = `${spicchi.map((s) => s.id)}|${serie.map((s) => s.colore)}`
   useEffect(() => {
     let vivo = true
-    const fai = () => { if (vivo && disco.current) dipingi(disco.current, spicchi, serie, libera) }
+    const fai = () => { if (vivo && disco.current) dipingi(disco.current, spicchi, serie) }
     fai()
     // Il primo disegno può arrivare prima del carattere.
     document.fonts.load('800 90px Saira', '0£').then(fai, () => undefined)

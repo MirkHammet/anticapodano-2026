@@ -4,11 +4,11 @@ import { oraItaliana } from '../comune/orologio'
 import { usePersone } from '../comune/persone'
 import { useSerata } from '../comune/serata'
 import { supabase } from '../comune/supabase'
-import { useGadget } from '../moduli/gadget/motore'
+import { rimasti, useGadget, type Gacha as Macchina } from '../moduli/gadget/motore'
 import { Conferma } from './Conferma'
 import { Attendi, Errore, Gruppo } from './Pezzi'
 
-const AUTOMATICI = { squizz: 'Chi vince l\'anno allo Squizz', houston: 'Il migliore dell\'anno nei prezzi', missioni: 'La prima missione riuscita' }
+const AUTOMATICI = { squizz: 'Chi vince l\'anno allo Squizz', houston: 'Il migliore dell\'anno nei prezzi (il secondo, se ha già vinto l\'anno)', missioni: 'La prima missione riuscita' }
 
 /** Coda dei gacha vinti, regali a mano e correzioni. Le copie sono quelle stampate: non si toccano. Cosa c'è dentro lo decide sempre il caso. */
 export function Gacha() {
@@ -18,6 +18,8 @@ export function Gacha() {
   const [chi, setChi] = useState<string[]>([])
   const [motivo, setMotivo] = useState('')
   const [quante, setQuante] = useState(6)
+  const [di, setDi] = useState('')
+  const [resti, setResti] = useState(false)
   const [errore, setErrore] = useState<string | null>(null)
   const [fatto, setFatto] = useState<string | null>(null)
   const [stato, ricaricaStato] = useDiretta(['gacha_stato'], async () => {
@@ -51,8 +53,17 @@ export function Gacha() {
   }
   const totale = g.gadget.reduce((s, x) => s + x.copie + x.copie_oro, 0)
   const stasera = g.palline.filter((p) => p.gioco !== 'antinatale')
+  const suoi = stasera.filter((p) => !di || p.profilo_id === di)
   const reduci = [...new Set(stato.antinatale.map((x) => x.di))].sort().map((di) => ({ di, a: stato.antinatale.find((x) => x.di === di)?.profilo_id ?? '', quanti: stato.antinatale.filter((x) => x.di === di).length }))
   const soli = reduci.filter((r) => !r.a).length
+  if (resti) return (
+    <>
+      <Errore testo={errore} />
+      <div className="riga largo"><button onClick={() => setResti(false)}>Torna ai gacha</button><span className="cresce" />
+        <Conferma className="pericolo" testo="Azzera i gacha" domanda={`Tornano tutti in palio, anche i ${stasera.filter((p) => p.aperta_il).length} aperti?`} fai={() => comanda('azzera')} /></div>
+      <Rimasti g={g} />
+    </>
+  )
   return (
     <>
       <Errore testo={errore} />
@@ -95,20 +106,22 @@ export function Gacha() {
         {fatto && <p role="status"><b>{fatto}</b></p>}
       </Gruppo>
 
-      <Gruppo className="riempie" titolo={`Consegnati: ${stasera.length}. In palio ${totale - stasera.length - coda.length} su ${totale}`} spiega="Puoi passarlo a un altro, o toglierlo: il pezzo torna nella macchina.">
+      <Gruppo className="riempie" titolo={`Consegnati: ${stasera.length}. In palio ${totale - stasera.length - coda.length} su ${totale}`} spiega="Di chi sono e da dove arrivano. Puoi passarlo a un altro, o toglierlo: il pezzo torna nella macchina.">
         <ul className="regia-lista scorre">
-          {[...stasera].reverse().slice(0, quante).map((p) => (
-            <li key={p.id}><span className="cresce">{g.pezzo(p.id)}: {p.motivo}</span>
+          {[...suoi].reverse().slice(0, quante).map((p) => {
+            const da = g.avutoDa(p)
+            return <li key={p.id}><span className="cresce"><b>{g.pezzo(p.id)}</b><small>{p.motivo}, alle {oraItaliana(Date.parse(p.vinta_il))}{da && `. Da ${nome(da)}, in scambio`}</small></span>
               <select value={p.profilo_id} aria-label={`Di chi è: ${g.pezzo(p.id)}`} onChange={(e) => comanda('sposta', { pallina: p.id, a: e.target.value })}>
                 {persone.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
               </select>
               <Conferma testo="Togli" domanda={`Lo tolgo a ${nome(p.profilo_id)}?`} fai={() => comanda('togli', { pallina: p.id })} /></li>
-          ))}
-          {!stasera.length && <li>Ancora nessuno.</li>}
+          })}
+          {!suoi.length && <li>Ancora nessuno.</li>}
         </ul>
         <div className="scelte">
-          {stasera.length > quante && <button onClick={() => setQuante(quante + 20)}>Altri gacha</button>}
-          <Conferma className="pericolo" testo="Azzera i gacha" domanda={`Tornano tutti in palio, anche i ${stasera.filter((p) => p.aperta_il).length} aperti?`} fai={() => comanda('azzera')} />
+          <select value={di} aria-label="Di chi" onChange={(e) => setDi(e.target.value)}><option value="">Di tutti</option>{persone.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+          {suoi.length > quante && <button onClick={() => setQuante(quante + 20)}>Altri gacha</button>}
+          <button onClick={() => setResti(true)}>Rimasti</button>
         </div>
       </Gruppo>
 
@@ -119,7 +132,7 @@ export function Gacha() {
             <input type="checkbox" checked={stato.automatici.includes(gioco)} onChange={(e) => comanda('automatico', { gioco, attivo: e.target.checked })} />{testo}
           </label>
         ))}
-        <p className="nota">Ruota e asta mettono in coda sempre.</p>
+        <p className="nota">Ruota, asta, tombola e prima vittoria a Fotten mettono in coda sempre.</p>
       </details>
 
       {reduci.length > 0 && (
@@ -141,3 +154,29 @@ export function Gacha() {
     </>
   )
 }
+
+/** Cosa resta nella macchina, modello per modello. Una pagina sua: le barre hanno bisogno di spazio. */
+function Rimasti({ g }: { g: Macchina }) {
+  const r = rimasti(g)
+  return (
+    <Gruppo largo className="riempie" titolo={`Rimasti: ${r.restano} su ${r.copie}`} spiega="Pezzi ancora nella macchina su quelli stampati. Prima barra i normali, seconda i foil.">
+      <p>{r.chiusi === 1 ? 'Uno è già vinto ma ancora chiuso' : `${r.chiusi} sono già vinti ma ancora chiusi`}: pescano da questi.</p>
+      <div className="ga-resti scorre">
+        {r.serie.map((s) => (
+          <section key={s.id}>
+            <h4><i style={{ background: s.colore }} />{s.nome}<b>{s.restano} su {s.copie}</b></h4>
+            {s.modelli.map((x) => (
+              <p key={x.gadget.id}><span>{x.gadget.etichetta}</span>
+                <Barra nome={x.gadget.etichetta} n={x.normali} su={x.gadget.copie} colore={s.colore} />
+                <Barra nome={`${x.gadget.etichetta} foil`} n={x.foil} su={x.gadget.copie_oro} colore="#e0a000" /></p>
+            ))}
+          </section>
+        ))}
+      </div>
+    </Gruppo>
+  )
+}
+
+const Barra = ({ nome, n, su, colore }: { nome: string; n: number; su: number; colore: string }) => (
+  <span className="ga-barra" role="img" aria-label={`${nome}: ${n} su ${su}`}><i style={{ width: `${su ? Math.max(0, n / su) * 100 : 0}%`, background: colore }} /><b>{su ? `${n} su ${su}` : 'nessuno'}</b></span>
+)

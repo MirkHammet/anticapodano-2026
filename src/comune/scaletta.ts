@@ -32,8 +32,7 @@ export function useScaletta(ogniMs: number) {
   if (!s || !serata) return null
   // Cambiato modulo a mano, il server se ne accorge al giro dopo: qui si vede subito.
   const viva = s.attiva && s.passi[s.passo - 1] === serata.modulo
-  // Nel 1989 le icone non ci sono ancora.
-  const dopo = s.passi.slice(s.passo).find((id) => id !== 'icone' || s.anno !== 1989)
+  const dopo = s.passi[s.passo]
   return {
     ...s, viva,
     prossimo: dopo ? trovaModulo(dopo) : null,

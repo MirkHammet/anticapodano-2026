@@ -48,7 +48,7 @@ export function Fotocamera({ chiudi, usa }: { chiudi: () => void; usa: (foto: Bl
   const guasta = stato === 'negata' || stato === 'assente'
   return createPortal(
     <div className="w98 sopra-tutto" role="dialog" aria-modal="true" aria-label="Fotocamera">
-      <Finestra titolo="Fotocamera" icona="persona" avviso className="fotocamera">
+      <Finestra titolo="Fotocamera" icona="persona" avviso chiudi={chiudi} className="fotocamera">
         {guasta ? (
           <>
             <p><b>{stato === 'negata' ? 'Il telefono non dà la fotocamera all\'app.' : 'Da qui la fotocamera non parte.'}</b></p>

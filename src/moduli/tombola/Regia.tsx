@@ -52,7 +52,7 @@ function Regole({ t, fai }: { t: Tombola; fai: Fai }) {
   const cambia = <K extends 'attivi' | 'punti' | 'lire'>(cosa: K, l: number, v: StatoTombola[K][number]) => fai('imposta', { [cosa]: s[cosa].map((x, i) => (i === l - 1 ? v : x)) })
   const scelte = (base: number[], ora: number) => [...new Set([...base, ora])].sort((a, b) => a - b)
   return (
-    <Gruppo titolo="Premi e regole" spiega="Ogni premio va a chi ci arriva per primo. A pari chiamata, a tutti.">
+    <Gruppo titolo="Premi e regole" spiega="Premio intero a chi ci arriva per primo, a pari chiamata a tutti. Chi ci arriva dopo prende metà, di consolazione.">
       <ul className="regia-lista stretta">
         {LIVELLI.map((l) => (
           <li key={l}>
@@ -61,11 +61,6 @@ function Regole({ t, fai }: { t: Tombola; fai: Fai }) {
             <select className="lire" aria-label={`Lire: ${nomePremio(l)}`} value={s.lire[l - 1]} onChange={(e) => cambia('lire', l, Number(e.target.value))}>{scelte([0, 5_000, 10_000, 15_000, 20_000, 30_000, 50_000], s.lire[l - 1]).map((x) => <option key={x} value={x}>{lire(x)}</option>)}</select>
           </li>
         ))}
-        <li>
-          <span className="cresce">Chi la fa dopo</span>
-          <select aria-label="Punti: tombola dopo il primo" value={s.dopo} onChange={(e) => fai('imposta', { dopo: Number(e.target.value) })}>{scelte([0, 1, 2, 3, 4, 5], s.dopo).map((x) => <option key={x} value={x}>{conta(x, 'punto', 'punti')}</option>)}</select>
-          <span className="to-vuoto" />
-        </li>
       </ul>
       <label className="spunta"><input type="checkbox" checked={s.gacha} onChange={(e) => fai('imposta', { gacha: e.target.checked })} />Un gacha al primo terno di ogni cartella</label>
       {t.partita ? <p className="nota">In gioco {t.partita.eventi} eventi, coperte {s.coperte === 'provocabili' ? 'le caselle provocabili' : s.coperte === 'tutte' ? 'tutte le caselle' : 'nessuna'}. Non si cambia più: le cartelle sono già in giro.</p> : (
@@ -115,7 +110,7 @@ function InCorso({ t, fai, apri }: { t: Tombola; fai: Fai; apri: () => void }) {
   /** I premi vinti con questa chiamata; quelli dopo si ricontano da soli. */
   const toglie = (c: Chiamata) => [true, false].flatMap((primo) => LIVELLI.flatMap((l) => {
     const chi = t.premi.filter((p) => p.chiamata === c.id && p.livello === l && p.primo === primo).map((p) => nome(p.chi))
-    return chi.length ? [`${!primo && l === 2 ? 'il gacha' : ilPremio(l)} a ${insieme(chi)}`] : []
+    return chi.length ? [`${!t.stato.attivi[l - 1] ? 'il gacha' : primo ? ilPremio(l) : `${ilPremio(l)} di consolazione`} a ${insieme(chi)}`] : []
   }))
   return (
     <>
@@ -137,7 +132,7 @@ function InCorso({ t, fai, apri }: { t: Tombola; fai: Fai; apri: () => void }) {
         <Gruppo titolo="Premi" spiega="Giallo quello che si gioca adesso, verdi quelli vinti.">
           <ul className="regia-lista to-premi">
             {LIVELLI.filter((l) => t.stato.attivi[l - 1]).map((l) => {
-              const vinti = t.premi.filter((p) => p.livello === l && (p.primo || l === 5))
+              const vinti = t.premi.filter((p) => p.livello === l && p.primo)
               return <li key={l}><Luce di={vinti.length ? 'verde' : l === palio ? 'giallo' : 'spenta'} /><b>{nomePremio(l)}</b><span className="cresce to-taglia">{vinti.length ? vinti.map((p) => nome(p.chi)).join(', ') : l === palio ? 'in palio adesso' : ''}</span></li>
             })}
           </ul>
@@ -173,7 +168,7 @@ function Premi({ t, fai, chiudi }: { t: Tombola; fai: Fai; chiudi: () => void })
             {vinti.map((p) => {
               const { punti, lire: soldi } = quanto(s, p)
               const attesa = p.gacha && coda.find((g) => g.gioco === 'tombola' && g.profilo_id === p.chi)
-              return <li key={p.id}><b>{nomePremio(p.livello)}</b><span className="cresce">{nome(p.chi)}<small>{p.primo ? `${conta(punti, 'punto', 'punti')} e ${migliaia(soldi)} lire` : p.livello === 5 ? `${conta(punti, 'punto', 'punti')} di consolazione` : 'dopo il primo: solo il gacha'}</small></span>
+              return <li key={p.id}><b>{nomePremio(p.livello)}</b><span className="cresce">{nome(p.chi)}<small>{s.attivi[p.livello - 1] ? `${p.primo ? '' : 'consolazione: '}${conta(punti, 'punto', 'punti')} e ${migliaia(soldi)} lire` : 'solo il gacha'}</small></span>
                 {attesa ? <button onClick={async () => setErrore(await consegna([attesa.id]))}>Dai il gacha</button> : p.gacha && <span>gacha dato</span>}</li>
             })}
             {!vinti.length && <li>Ancora nessuno.</li>}

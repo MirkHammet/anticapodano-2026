@@ -12,11 +12,9 @@ export type StatoTombola = {
   /** Uno per premio, dall'ambo alla tombola. */
   attivi: boolean[]; punti: number[]; lire: number[]
   gacha: boolean; coperte: 'provocabili' | 'tutte' | 'nessuna'; eventi: number
-  /** Punti a chi fa tombola dopo il primo. */
-  dopo: number
 }
 export type Chiamata = { id: number; evento: number; testo: string; da: string | null; quante: number; il: string }
-/** `livello` da 1 (ambo) a 5 (tombola). Non `primo` = ci è arrivato dopo: il terno gli dà solo il gacha, la tombola i punti di consolazione. */
+/** `livello` da 1 (ambo) a 5 (tombola). Non `primo` = ci è arrivato dopo: metà premio, di consolazione. */
 export type Premio = { id: number; livello: number; chi: string; chiamata: number; primo: boolean; gacha: boolean; il: string }
 export type Segnalazione = { id: number; evento: number; testo: string; chi: string; stato: 'attesa' | 'rifiutata'; il: string }
 export type Casella = { coperta: boolean; testo?: string; chiamata?: number | null }
@@ -62,7 +60,7 @@ export const tiManca = (n: number) => (n === 1 ? 'ti manca 1' : `ti mancano ${n}
 export const insieme = (nomi: string[]) => (nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)}` : nomi[0] ?? '')
 
 /**
- * Il premio che si gioca adesso: il più basso non ancora vinto. Vinti tutti resta la tombola di consolazione, finché qualcuno ha caselle libere.
+ * Il premio che si gioca adesso: il più basso non ancora vinto. Vinti tutti resta la tombola, di consolazione, finché qualcuno ha caselle libere.
  * Null se non c'è più niente o la tombola è chiusa.
  */
 export const inPalio = (t: Tombola): number | null =>
@@ -70,8 +68,12 @@ export const inPalio = (t: Tombola): number | null =>
     ?? (t.stato.attivi[4] && t.segni.some((s) => s.segnate < 15) ? 5 : null)
 /** Quante caselle mancano a un premio, da quante ne ha segnate in una fila e in tutto. */
 export const mancaA = (livello: number, fila: number, segnate: number) => Math.max(1, livello === 5 ? 15 - segnate : livello + 1 - fila)
-/** Punti e lire di un premio: a chi arriva dopo il primo solo quelli di consolazione, e solo per la tombola. */
-export const quanto = (s: StatoTombola, p: Premio) => p.primo ? { punti: s.punti[p.livello - 1], lire: s.lire[p.livello - 1] } : { punti: p.livello === 5 ? s.dopo : 0, lire: 0 }
+/** Punti e lire di un premio: a chi arriva dopo il primo la metà, coi punti per eccesso. Come `tombola_punti` e `tombola_lire` sul server. */
+export function quanto(s: StatoTombola, p: Premio) {
+  const i = p.livello - 1
+  if (!s.attivi[i]) return { punti: 0, lire: 0 }
+  return p.primo ? { punti: s.punti[i], lire: s.lire[i] } : { punti: Math.ceil(s.punti[i] / 2), lire: Math.floor(s.lire[i] / 2) }
+}
 /** "+2 punti, 10.000 lire e un gacha" */
 export function vale(s: StatoTombola, p: Premio, gacha = p.gacha): string {
   const { punti, lire } = quanto(s, p)

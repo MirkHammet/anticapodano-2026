@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
+import { useSchermoSveglio } from '../comune/schermoSveglio'
 import { mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Annuncio } from './Annuncio'
@@ -101,7 +102,7 @@ function Schermo() {
       <MissioneSvelata ferma={muta || modulo.id === 'asta' || modulo.id === 'rota'} inScena={setSvelata} />
       <GachaUscito ferma={occupata} inScena={setGacha} />
       <TombolaInTv ferma={occupata || appenaFinito || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
-      {annuncio && <Annuncio testo={annuncio} piccolo={muta || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
+      {annuncio && <Annuncio testo={annuncio} piccolo={muta || modulo.id === 'asta' || modulo.id === 'rota'} />}
       <Prossima nascosta={promemoria !== null || !!annuncio || tombola} />
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
@@ -131,23 +132,4 @@ function useBip(secondi: number | null) {
     if (secondi > 0 && secondi <= 10) bip(880, 0.12)
     else if (secondi === 0 && !primo) bip(1320, 1.2)
   }, [secondi])
-}
-
-/** Lo schermo non deve spegnersi: il blocco si riprende quando la pagina torna visibile. */
-function useSchermoSveglio() {
-  useEffect(() => {
-    let blocco: WakeLockSentinel | null = null
-    const prendi = async () => {
-      if (document.visibilityState !== 'visible' || !('wakeLock' in navigator) || (blocco && !blocco.released)) return
-      blocco = await navigator.wakeLock.request('screen').catch(() => null)
-    }
-    prendi()
-    const t = window.setInterval(prendi, 60_000)
-    document.addEventListener('visibilitychange', prendi)
-    return () => {
-      clearInterval(t)
-      document.removeEventListener('visibilitychange', prendi)
-      blocco?.release().catch(() => undefined)
-    }
-  }, [])
 }

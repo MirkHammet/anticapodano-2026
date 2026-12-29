@@ -19,14 +19,14 @@ export function Finale({ serata, ora }: { serata: Serata; ora: number }) {
       {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
       <main><div className="w98-mezzo">
         {totale_s === 0 ? (
-          <Finestra titolo="Anno nuovo" icona="bicchiere" avviso>
+          <Finestra titolo="Anno nuovo" icona="bicchiere" avviso chiudi={false}>
             <div className="fi-testa"><Icona nome="ok" lato={64} /><div><b>BUON ANNO!</b><p>Copia dell'anno completata.</p></div></div>
             <div className="w98-incavo fi-anno"><Flute pieno /><div><Led testo="2000" alto={66} verde /><Icona nome="faccina_cool" lato={104} /></div></div>
             <p>Il computer è sopravvissuto. Metti giù il telefono e brinda.</p>
             <Blocchi resta={1} quanti={14} />
           </Finestra>
         ) : (
-          <Finestra titolo="Millennium Bug" icona={pieno ? 'bicchiere' : 'errore'} avviso>
+          <Finestra titolo="Millennium Bug" icona={pieno ? 'bicchiere' : 'errore'} avviso chiudi={false}>
             <div className="fi-testa">
               <Icona nome={pieno ? 'ok' : 'errore'} lato={64} />
               <div><b>{pieno ? 'Risolto!' : 'Errore grave'}</b><p>{pieno ? 'Il bicchiere è pieno.' : 'Il bicchiere risulta vuoto.'}</p></div>

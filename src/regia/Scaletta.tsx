@@ -7,7 +7,7 @@ import { Attendi, Errore, Gruppo } from './Pezzi'
 import { ICONE_MODULI } from './Serata'
 
 /** Ciò che può stare nella catena, nell'ordine in cui va in onda. */
-const POSSIBILI = ['anni', 'squizz', 'icone', 'rota', 'asta', 'fotten', 'missioni', 'classifica']
+const POSSIBILI = ['anni', 'squizz', 'rota', 'asta', 'fotten', 'missioni', 'classifica']
 
 /** La catena dell'anno: un tocco e le attività si susseguono; si interrompe, si salta e si riprende quando si vuole. */
 export function Scaletta({ serata, catena: c }: { serata: Serata; catena: Catena | null }) {

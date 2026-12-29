@@ -104,7 +104,7 @@ export function ProviderSessione({ children }: { children: ReactNode }) {
 }
 
 export function Attesa() {
-  return <div className="accesso w98 w98-scrivania"><Finestra titolo="Anticapodano" icona="computer" avviso><Avviso icona="orologio" titolo="Attendere, prego..." /></Finestra></div>
+  return <div className="accesso w98 w98-scrivania"><Finestra titolo="Anticapodano" icona="computer" avviso chiudi={false}><Avviso icona="orologio" titolo="Attendere, prego..." /></Finestra></div>
 }
 
 /** Mostra i figli solo a chi è entrato; con soloStaff, solo alla regia. */
@@ -115,7 +115,7 @@ export function Cancello({ soloStaff, sottotitolo, children }: { soloStaff?: boo
   if (soloStaff && profilo.ruolo !== 'staff') {
     return (
       <div className="accesso w98 w98-scrivania">
-        <Finestra titolo="Accesso negato" icona="lucchetto" avviso>
+        <Finestra titolo="Accesso negato" icona="lucchetto" avviso chiudi={false}>
           <Avviso icona="no" titolo="Solo per la regia">Questa pagina non fa per te.</Avviso>
           <button className="w98-ok" onClick={esci}>Esci</button>
         </Finestra>
@@ -142,7 +142,7 @@ function SchermoAccesso({ sottotitolo }: { sottotitolo?: string }) {
 
   return (
     <div className="accesso w98 w98-scrivania">
-      <Finestra titolo="Benvenuto" icona="persona" avviso>
+      <Finestra titolo="Benvenuto" icona="persona" avviso chiudi={false}>
         <form onSubmit={invia}>
           <div className="accesso-testata">
             <Icona nome="bicchiere" lato={64} />
