@@ -8,3 +8,6 @@ squizz-mp3
 *.m4a
 privato
 *.tsbuildinfo
+# Esiti delle prove sul Mac (prove/locale/mac.sh)
+esito-prove.txt
+foto-prove
