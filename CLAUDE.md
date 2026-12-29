@@ -115,15 +115,19 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Tombola segreta (`src/moduli/tombola/`)
 
+- Sul telefono si segnala toccando una casella scoperta della propria cartella, con conferma; una coperta apre "È successo qualcosa?", che elenca solo ciò che non si legge sulla cartella.
 - Va avanti da sola tutta la sera, come le missioni: in onda servono solo consegna e recap. Cartella da 15 eventi, tre file da cinque.
 - Il segreto lo tiene il server: di una casella coperta non ancora chiamata `tombola_vedi()` dice solo che c'è. Cartelle ed eventi stanno in `private`: nessuno legge quelle degli altri, nemmeno la regia.
 - Eventi in `bozze.tombola_voci` (`posizione`, `testo` fino a 40 caratteri, meglio 36, `provocabile`), caricati con `bozze_carica`. Coperte le caselle `provocabile`: chi è alla festa potrebbe farle succedere apposta.
   Entrano in gioco 40 eventi a caso, con la stessa parte di coperte per tutti. L'elenco comune, `tombola_elenco()`, non dice chi ha cosa né quali sono coperti.
-- Regole di Mirko: segnalano tutti, conferma solo la regia (anche dalla mini regia). Un premio va al primo che ci arriva, a pari chiamata a tutti. Un solo gacha a cartella, col primo premio.
+- Regole di Mirko: segnalano tutti, conferma solo la regia (anche dalla mini regia). Un premio va al primo che ci arriva, a pari chiamata a tutti.
+  Tombola solo a cartella piena, mai a tavolino; chi la fa dopo il primo prende punti di consolazione (`tombola_stato.dopo`, 3). Un gacha a cartella, al suo primo terno, anche se il premio è già andato.
+- In `tombola_premi` `primo` falso = arrivato dopo: riga del terno per il solo gacha, riga della tombola per la consolazione.
 - `private.tombola_conti()` rifà da capo premi, punti, lire e gacha non consegnati a ogni chiamata, annullo o cambio di regole. Mai scriverli a mano.
 - Chi arriva tardi riceve la sua da `tombola_azione('avanza')`, con le chiamate già segnate, e vince solo da lì in poi.
-- Se la tombola non esce, 12 minuti prima della mezzanotte `avanza` la dà a chi ha più caselle (`tavolino`). La spinge la TV; se tace, i telefoni. Riaperta a mano, non si richiude da sola.
-- In TV `Sopra.tsx` mostra ogni evento 8 secondi, poi chi ha vinto. Aspetta `useOccupata()`, promemoria, annunci, missioni svelate e gacha.
+- Non si chiude da sola: va avanti anche dopo la mezzanotte, finché la regia non la chiude.
+- In TV `Sopra.tsx` mostra ogni evento 8 secondi, poi chi ha vinto. Aspetta `useOccupata()`, promemoria, annunci, missioni svelate e gacha, e dopo uno Squizz lascia libera la classifica dell'anno (`useAppenaFinito()`, 30 secondi).
+  Un evento scade dopo 15 minuti d'attesa, un premio mai. Il terno di chi arriva dopo è una riga nell'annuncio dell'evento, non una schermata.
 
 ## Gadget (`src/moduli/gadget/`)
 
@@ -139,7 +143,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - In TV l'apertura (`Uscita.tsx`) prende sempre tutto lo schermo: macchina, gacha chiuso, pezzo. Per l'asta parte alla consegna. Se `useOccupata()` (domanda, lotto, ruota che gira, voto, pagine di un anno) aspetta fino a 15 minuti.
 - In TV il pezzo si mostra con `Pezzo.tsx`: modello 3D che gira (three, `scena3d.js`), immagine se manca. I modelli stanno in `gadget_modelli`, mai nel repository, e li carica la regia con `gacha_modello()`.
   `useModello(id)` chiamato prima lo scarica in anticipo. Mai importarli dall'app dei telefoni: three pesa.
-- Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, primo premio della tombola, podio e regali dalla regia.
+- Già collegati: Ruota, asta (pezzo visibile), primo dell'anno e migliore nei prezzi (`palline_anno`), prima missione riuscita, primo terno di ogni cartella della tombola, podio e regali dalla regia.
 - Scambi: `scambio('proponi' | 'accetta' | 'rifiuta' | 'ritira')`, tabella `scambi`.
 
 ## Installazione

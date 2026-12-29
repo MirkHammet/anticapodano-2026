@@ -18,7 +18,7 @@ import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
 import { useSottofondo } from './musica'
-import { useOccupata } from './occupata'
+import { useAppenaFinito, useOccupata } from './occupata'
 import { usePromemoria } from './promemoria'
 import { useAvatarMancanti } from '../comune/avatarMancanti'
 
@@ -74,6 +74,7 @@ function Schermo() {
   const modulo = trovaModulo(serata?.modulo)
   const finale = serata ? inFinale(serata, ora) : false
   const occupata = useOccupata(modulo.id)
+  const appenaFinito = useAppenaFinito(modulo.id, occupata)
   const suona = useSuona(modulo.id)
   /** Il modulo in onda ha i suoi suoni: la musica tace e gli avvisi si fanno piccoli. */
   const muta = modulo.musica === 'muta' || suona
@@ -99,7 +100,7 @@ function Schermo() {
       <Contenuto />
       <MissioneSvelata ferma={muta || modulo.id === 'asta' || modulo.id === 'rota'} inScena={setSvelata} />
       <GachaUscito ferma={occupata} inScena={setGacha} />
-      <TombolaInTv ferma={occupata || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
+      <TombolaInTv ferma={occupata || appenaFinito || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
       {annuncio && <Annuncio testo={annuncio} piccolo={muta || modulo.id === 'asta' || modulo.id === 'rota' || modulo.id === 'icone'} />}
       <Prossima nascosta={promemoria !== null || !!annuncio || tombola} />
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}

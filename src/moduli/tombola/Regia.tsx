@@ -7,7 +7,7 @@ import { useComando } from '../../regia/comando'
 import { Conferma } from '../../regia/Conferma'
 import { Attendi, Errore, Gruppo, Luce } from '../../regia/Pezzi'
 import { lire, migliaia } from '../squizz/motore'
-import { LIVELLI, conta, daConfermare, ilPremio, inPalio, insieme, nomePremio, useComandoTombola, useElenco, usePresenti, useTombola, type Chiamata, type StatoTombola, type Tombola } from './motore'
+import { LIVELLI, conta, daConfermare, ilPremio, inPalio, insieme, nomePremio, quanto, useComandoTombola, useElenco, usePresenti, useTombola, type Chiamata, type StatoTombola, type Tombola } from './motore'
 
 type Fai = (azione: string, valori?: Record<string, unknown>) => Promise<boolean>
 const IN_GIOCO = [30, 40, 60, 80]
@@ -61,8 +61,13 @@ function Regole({ t, fai }: { t: Tombola; fai: Fai }) {
             <select className="lire" aria-label={`Lire: ${nomePremio(l)}`} value={s.lire[l - 1]} onChange={(e) => cambia('lire', l, Number(e.target.value))}>{scelte([0, 5_000, 10_000, 15_000, 20_000, 30_000, 50_000], s.lire[l - 1]).map((x) => <option key={x} value={x}>{lire(x)}</option>)}</select>
           </li>
         ))}
+        <li>
+          <span className="cresce">Chi la fa dopo</span>
+          <select aria-label="Punti: tombola dopo il primo" value={s.dopo} onChange={(e) => fai('imposta', { dopo: Number(e.target.value) })}>{scelte([0, 1, 2, 3, 4, 5], s.dopo).map((x) => <option key={x} value={x}>{conta(x, 'punto', 'punti')}</option>)}</select>
+          <span className="to-vuoto" />
+        </li>
       </ul>
-      <label className="spunta"><input type="checkbox" checked={s.gacha} onChange={(e) => fai('imposta', { gacha: e.target.checked })} />Un gacha col primo premio di ogni cartella</label>
+      <label className="spunta"><input type="checkbox" checked={s.gacha} onChange={(e) => fai('imposta', { gacha: e.target.checked })} />Un gacha al primo terno di ogni cartella</label>
       {t.partita ? <p className="nota">In gioco {t.partita.eventi} eventi, coperte {s.coperte === 'provocabili' ? 'le caselle provocabili' : s.coperte === 'tutte' ? 'tutte le caselle' : 'nessuna'}. Non si cambia più: le cartelle sono già in giro.</p> : (
         <>
           <div className="scelta" role="group" aria-label="Caselle coperte"><span>Caselle coperte</span><div>{COPERTE.map(([id, nome]) => <button key={id} aria-pressed={s.coperte === id} onClick={() => fai('imposta', { coperte: id })}>{nome}</button>)}</div></div>
@@ -108,10 +113,10 @@ function InCorso({ t, fai, apri }: { t: Tombola; fai: Fai; apri: () => void }) {
   const restano = eventi?.filter((e) => !t.chiamate.some((c) => c.evento === e.id) && !attese.some((a) => a.evento === e.id)) ?? []
   const trovati = restano.filter((e) => e.testo.toLowerCase().includes(parola))
   /** I premi vinti con questa chiamata; quelli dopo si ricontano da soli. */
-  const toglie = (c: Chiamata) => LIVELLI.flatMap((l) => {
-    const chi = t.premi.filter((p) => p.chiamata === c.id && p.livello === l).map((p) => nome(p.chi))
-    return chi.length ? [`${ilPremio(l)} a ${insieme(chi)}`] : []
-  })
+  const toglie = (c: Chiamata) => [true, false].flatMap((primo) => LIVELLI.flatMap((l) => {
+    const chi = t.premi.filter((p) => p.chiamata === c.id && p.livello === l && p.primo === primo).map((p) => nome(p.chi))
+    return chi.length ? [`${!primo && l === 2 ? 'il gacha' : ilPremio(l)} a ${insieme(chi)}`] : []
+  }))
   return (
     <>
       <div className="regia-colonna">
@@ -132,7 +137,7 @@ function InCorso({ t, fai, apri }: { t: Tombola; fai: Fai; apri: () => void }) {
         <Gruppo titolo="Premi" spiega="Giallo quello che si gioca adesso, verdi quelli vinti.">
           <ul className="regia-lista to-premi">
             {LIVELLI.filter((l) => t.stato.attivi[l - 1]).map((l) => {
-              const vinti = t.premi.filter((p) => p.livello === l)
+              const vinti = t.premi.filter((p) => p.livello === l && (p.primo || l === 5))
               return <li key={l}><Luce di={vinti.length ? 'verde' : l === palio ? 'giallo' : 'spenta'} /><b>{nomePremio(l)}</b><span className="cresce to-taglia">{vinti.length ? vinti.map((p) => nome(p.chi)).join(', ') : l === palio ? 'in palio adesso' : ''}</span></li>
             })}
           </ul>
@@ -166,15 +171,15 @@ function Premi({ t, fai, chiudi }: { t: Tombola; fai: Fai; chiudi: () => void })
           <Errore testo={errore} />
           <ul className="regia-lista to-vinti scorre">
             {vinti.map((p) => {
+              const { punti, lire: soldi } = quanto(s, p)
               const attesa = p.gacha && coda.find((g) => g.gioco === 'tombola' && g.profilo_id === p.chi)
-              return <li key={p.id}><b>{nomePremio(p.livello)}</b><span className="cresce">{nome(p.chi)}<small>{conta(s.punti[p.livello - 1], 'punto', 'punti')} e {migliaia(s.lire[p.livello - 1])} lire{!p.chiamata && ', per più caselle'}</small></span>
+              return <li key={p.id}><b>{nomePremio(p.livello)}</b><span className="cresce">{nome(p.chi)}<small>{p.primo ? `${conta(punti, 'punto', 'punti')} e ${migliaia(soldi)} lire` : p.livello === 5 ? `${conta(punti, 'punto', 'punti')} di consolazione` : 'dopo il primo: solo il gacha'}</small></span>
                 {attesa ? <button onClick={async () => setErrore(await consegna([attesa.id]))}>Dai il gacha</button> : p.gacha && <span>gacha dato</span>}</li>
             })}
             {!vinti.length && <li>Ancora nessuno.</li>}
           </ul>
         </Gruppo>
-        <Gruppo titolo={`Fine, con ${conta(t.segni.length, 'cartella', 'cartelle')} in giro`} spiega="Se nessuno finisce la cartella, la tombola va a chi ha più caselle segnate.">
-          <label className="spunta"><input type="checkbox" checked={s.tavolino} onChange={(e) => fai('imposta', { tavolino: e.target.checked })} />Chiudila da sola 12 minuti prima della mezzanotte</label>
+        <Gruppo titolo={`Fine, con ${conta(t.segni.length, 'cartella', 'cartelle')} in giro`} spiega="Non si chiude da sola: va avanti anche dopo la mezzanotte. Tombola solo con la cartella piena.">
           <div className="regia-due">
             {t.partita!.chiusa_il ? <button onClick={() => fai('riapri')}>Riapri la tombola</button> : <Conferma testo="Chiudi adesso" domanda="La chiudo?" fai={() => fai('chiudi')} />}
             <Conferma className="pericolo" testo="Azzera tutto" domanda="Cancello tutto?" fai={async () => { if (await fai('azzera')) chiudi() }} />

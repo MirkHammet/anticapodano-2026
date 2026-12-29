@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { creaFonte, useFonte } from '../comune/diretta'
 import { useAdesso } from '../comune/orologio'
 import { useSuona } from '../moduli/fotten/motore'
@@ -22,4 +23,14 @@ export function useOccupata(modulo: string): boolean {
   if (!['squizz', 'asta', 'rota'].includes(modulo)) return false
   // Finché non si sa, meglio non coprire.
   return !g || (modulo === 'squizz' ? g.squizz : modulo === 'asta' ? g.asta : ora < g.ferma_il + 4_000)
+}
+
+/** Finito lo Squizz resta in onda la classifica dell'anno: con la catena per 28 secondi (`scaletta_avanza`), poi si passa ad altro. */
+const CLASSIFICA_MS = 30_000
+/** Vero mentre la TV mostra la classifica di uno Squizz appena finito. */
+export function useAppenaFinito(modulo: string, occupata: boolean): boolean {
+  const ora = useAdesso(500)
+  const ultima = useRef(0)
+  if (modulo === 'squizz' && occupata) ultima.current = ora
+  return modulo === 'squizz' && !occupata && ora - ultima.current < CLASSIFICA_MS
 }
