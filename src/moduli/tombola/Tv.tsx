@@ -47,7 +47,7 @@ function Consegna({ t, da }: { t: Tombola; da: number | null }) {
           <div className="w98-incavo to-regole">
             <p><Icona nome="attenzione" lato={64} /><span><b>Succede qualcosa?</b> Segnalalo dal telefono. Se la regia conferma, si segna da sola.</span></p>
             <p><Icona nome="punto" lato={64} /><span><b>Caselle col "?"</b> Si scoprono solo quando succede. Inutile chiedere.</span></p>
-            <p><Icona nome="regalo" lato={64} /><span><b>Premi</b> Punti e lire, dall'ambo alla tombola.{t.stato.gacha && ' Un solo gacha a cartella.'}</span></p>
+            <p><Icona nome="regalo" lato={64} /><span><b>Premi</b> Punti e lire, dall'ambo alla tombola.{t.stato.gacha && ' Un gacha al tuo primo terno.'}</span></p>
           </div>
         </div>
       </Finestra>
@@ -59,7 +59,7 @@ function Consegna({ t, da }: { t: Tombola; da: number | null }) {
 export function Riepilogo({ t, pagina, conto }: { t: Tombola; pagina: number; conto?: string }) {
   const { nome } = usePersone()
   const palio = inPalio(t)
-  const righe = t.segni.map((s) => ({ ...s, manca: palio ? mancaA(palio, s.fila, s.segnate) : 0, vinto: Math.max(0, ...t.premi.filter((p) => p.chi === s.chi).map((p) => p.livello)) }))
+  const righe = t.segni.map((s) => ({ ...s, manca: palio && s.segnate < 15 ? mancaA(palio, s.fila, s.segnate) : 0, vinto: Math.max(0, ...t.premi.filter((p) => p.chi === s.chi).map((p) => p.livello)) }))
     .sort((a, b) => a.manca - b.manca || b.segnate - a.segnate || nome(a.chi).localeCompare(nome(b.chi))).slice(0, 10)
   return (
     <PaginaTv pagina={pagina} className="classifica-tv">
@@ -74,7 +74,7 @@ export function Riepilogo({ t, pagina, conto }: { t: Tombola; pagina: number; co
           <T r={4 + i * 2} c={1} doppia>{entro(nome(x.chi), 10)}</T>
           {x.vinto > 0 && <T r={4 + i * 2} c={12} tinta="ciano" doppia>{nomePremio(x.vinto).toLowerCase()}</T>}
           <T r={4 + i * 2} fine={25} tinta="giallo" doppia>{`${x.segnate}/15`}</T>
-          {palio && <T r={4 + i * 2} fine={39} tinta={x.manca === 1 ? 'verde' : 'bianco'} doppia>{x.manca === 1 ? 'manca 1' : `mancano ${x.manca}`}</T>}
+          {palio && <T r={4 + i * 2} fine={39} tinta={x.manca < 2 ? 'verde' : 'bianco'} doppia>{!x.manca ? 'piena' : x.manca === 1 ? 'manca 1' : `mancano ${x.manca}`}</T>}
         </span>
       ))}
       <T r={24} tinta="magenta">{`Chiamate fatte: ${t.chiamate.length}`}</T>

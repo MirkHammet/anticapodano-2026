@@ -1,4 +1,4 @@
--- Tombola segreta: cartelle, segreto, segnalazioni, premi, annulli, chi arriva tardi, tavolino e modalità test.
+-- Tombola segreta: cartelle, segreto, segnalazioni, premi, annulli, chi arriva tardi, consolazione e modalità test.
 insert into auth.users select ('00000000-0000-0000-0000-0000000000' || (70 + g))::uuid from generate_series(0, 9) g;
 insert into public.profili (id, nome, slug, ruolo)
 select ('00000000-0000-0000-0000-0000000000' || (70 + g))::uuid, 'T' || g, 't' || g, case when g = 0 then 'staff' else 'ospite' end from generate_series(0, 9) g;
@@ -18,7 +18,10 @@ create function pg_temp.casella(g int, x int) returns int language sql as $$ sel
 create function pg_temp.chiama(e int) returns void language sql as $$ select pg_temp.regia('chiama', jsonb_build_object('evento', e)) $$;
 create function pg_temp.punti(g int) returns int language sql as $$ select coalesce(sum(punti), 0)::int from public.punti where gioco = 'tombola' and profilo_id = pg_temp.chi(g) $$;
 create function pg_temp.lire(g int) returns int language sql as $$ select coalesce(sum(lire), 0)::int from public.lire where riferimento like 'tombola:%' and profilo_id = pg_temp.chi(g) $$;
-create function pg_temp.vince(l int) returns text language sql as $$ select string_agg(p.nome, ',' order by p.nome) from public.tombola_premi q join public.profili p on p.id = q.profilo_id where q.livello = l $$;
+create function pg_temp.vince(l int) returns text language sql as $$ select string_agg(p.nome, ',' order by p.nome) from public.tombola_premi q join public.profili p on p.id = q.profilo_id where q.livello = l and q.primo $$;
+-- Chi ci è arrivato dopo il primo.
+create function pg_temp.dopo(l int) returns text language sql as $$ select string_agg(p.nome, ',' order by p.nome) from public.tombola_premi q join public.profili p on p.id = q.profilo_id where q.livello = l and not q.primo $$;
+create function pg_temp.gacha(g int) returns int language sql as $$ select count(*)::int from public.palline where gioco = 'tombola' and profilo_id = pg_temp.chi(g) $$;
 -- Cartelle scelte a mano: T1 ha 1-15, T2 16-30, T3 1-5 e 31-40, gli altri niente che si tocchi.
 create function pg_temp.sistema() returns void language sql as $$
   update private.tombola_cartelle set eventi = array(select generate_series(1, 15)) where profilo_id = pg_temp.chi(1);
@@ -82,21 +85,32 @@ begin
   perform pg_temp.sbaglia($q$select public.tombola_azione('segnala', '{"evento":10}')$q$, 'sei in attesa');
   update public.tombola_segnalazioni set stato = 'ritirata' where stato = 'attesa';
 
-  -- Ambo a pari merito, con punti, lire e un gacha a testa in coda.
+  -- Ambo a pari merito, con punti e lire a testa. Niente gacha: arriva col terno.
   perform pg_temp.sono(1); assert public.tombola_vedi() -> 'cartella' -> 'caselle' -> 2 = '{"coperta": true}', 'coperta';
   perform pg_temp.chiama(3);
   assert pg_temp.vince(1) = 'T1,T3' and pg_temp.punti(1) = 1 and pg_temp.lire(3) = 5000 and pg_temp.vince(2) is null, 'ambo in due';
   perform pg_temp.sono(1); assert public.tombola_vedi() -> 'cartella' -> 'caselle' -> 2 ->> 'testo' is not null, 'chiamata, si scopre';
-  assert (select count(*) = 2 and bool_and(consegnata_il is null and motivo = 'Ambo alla tombola segreta') from public.palline where gioco = 'tombola'), 'gacha in coda';
+  assert not exists (select 1 from public.palline where gioco = 'tombola'), 'gacha con l''ambo';
+  -- T3 perde la 2: terno a T1 da solo, col suo gacha in coda.
+  update private.tombola_cartelle set eventi[2] = 29 where profilo_id = pg_temp.chi(3);
+  perform pg_temp.chiama(2);
+  assert pg_temp.vince(2) = 'T1' and pg_temp.dopo(2) is null and pg_temp.punti(1) = 3 and pg_temp.lire(1) = 15000, 'terno';
+  assert (select count(*) = 1 and bool_and(profilo_id = pg_temp.chi(1) and consegnata_il is null and motivo = 'Terno alla tombola segreta') from public.palline where gioco = 'tombola'), 'gacha in coda';
   perform pg_temp.regia('imposta', '{"gacha":false}');
   assert not exists (select 1 from public.palline where gioco = 'tombola') and not exists (select 1 from public.tombola_premi where gacha), 'gacha spenti';
   perform pg_temp.regia('imposta', '{"gacha":true}');
-  assert (select count(*) = 2 from public.palline where gioco = 'tombola'), 'gacha riaccesi';
-  -- T3 perde la 2: terno a T1 da solo, poi il gacha resta uno.
-  update private.tombola_cartelle set eventi[2] = 29 where profilo_id = pg_temp.chi(3);
-  perform pg_temp.chiama(2);
-  assert pg_temp.vince(2) = 'T1' and pg_temp.punti(1) = 3 and pg_temp.lire(1) = 15000, 'terno';
-  assert (select count(*) = 1 from public.palline where gioco = 'tombola' and profilo_id = pg_temp.chi(1)) and (select array_agg(livello order by livello) filter (where gacha) = '{1}' from public.tombola_premi where profilo_id = pg_temp.chi(1)), 'un gacha a cartella';
+  -- Terno dopo il primo: niente punti né lire, ma il gacha sì. A T1 non ne tocca un altro.
+  perform pg_temp.chiama(4);
+  assert pg_temp.vince(2) = 'T1' and pg_temp.dopo(2) = 'T3' and pg_temp.punti(3) = 1 and pg_temp.lire(3) = 5000, 'terno dopo il primo';
+  assert pg_temp.vince(3) = 'T1' and pg_temp.gacha(1) = 1 and pg_temp.gacha(3) = 1 and (select array_agg(p.nome || q.livello order by p.nome) filter (where q.gacha) = '{T12,T32}' from public.tombola_premi q join public.profili p on p.id = q.profilo_id), 'un gacha a cartella';
+  assert (select count(*) = 1 from jsonb_array_elements(public.tombola_vedi() -> 'premi') q where q ->> 'primo' = 'false' and q ->> 'gacha' = 'true'), 'gli schermi sanno chi è arrivato dopo';
+  -- Col premio del terno spento il gacha resta.
+  perform pg_temp.regia('imposta', '{"attivi":[true,false,true,true,true]}');
+  assert pg_temp.vince(2) is null and pg_temp.dopo(2) = 'T1,T3' and pg_temp.punti(1) = 4 and pg_temp.gacha(1) + pg_temp.gacha(3) = 2, 'terno spento';
+  perform pg_temp.regia('imposta', '{"attivi":[true,true,true,true,true]}');
+  select id into b from public.tombola_chiamate where evento_id = 4;
+  perform pg_temp.regia('annulla', jsonb_build_object('chiamata', b));
+  assert pg_temp.dopo(2) is null and pg_temp.gacha(3) = 0 and pg_temp.gacha(1) = 1 and pg_temp.vince(3) is null, 'annullato il terno di T3';
 
   -- Annullo: tornano indietro segni, punti, lire e il gacha non consegnato. Quello consegnato resta.
   update public.palline set consegnata_il = now() where gioco = 'tombola' and profilo_id = pg_temp.chi(1);
@@ -112,17 +126,33 @@ begin
   for i in 1..25 loop
     delete from private.tombola_cartelle where profilo_id = pg_temp.chi(8);
     perform pg_temp.sono(8); perform public.tombola_azione('avanza');
-    assert (select fila < 4 from private.tombola_segni() where profilo_id = pg_temp.chi(8)), 'arriva con la quaterna in mano';
+    assert (select fila < 3 from private.tombola_segni() where profilo_id = pg_temp.chi(8)), 'arriva col terno in mano';
   end loop;
   update private.tombola_cartelle set eventi = '{1,2,3,31,32,33,34,35,36,37,38,39,40,4,5}' where profilo_id = pg_temp.chi(8);
+  -- Un orologio che conta solo i millisecondi non distinguerebbe la consegna dalla chiamata.
+  perform pg_sleep(0.01);
   perform pg_temp.chiama(31);
-  assert pg_temp.vince(2) = 'T1' and pg_temp.vince(1) = 'T1' and pg_temp.vince(3) = 'T8', 'chi arriva tardi vince solo da lì in poi';
+  assert pg_temp.vince(2) = 'T1' and pg_temp.vince(1) = 'T1' and pg_temp.vince(3) = 'T8' and pg_temp.dopo(2) = 'T8' and pg_temp.gacha(8) = 1, 'chi arriva tardi vince solo da lì in poi';
   delete from private.tombola_cartelle where profilo_id = pg_temp.chi(8); delete from public.tombola_premi where profilo_id = pg_temp.chi(8);
 
   -- Cinquina e tombola.
   for i in 4..15 loop perform pg_temp.chiama(i); end loop;
   assert pg_temp.vince(4) = 'T1' and pg_temp.vince(5) = 'T1' and pg_temp.punti(1) = 16 and pg_temp.lire(1) = 80000, 'tombola';
   assert (select chiamata_id = (select id from public.tombola_chiamate where evento_id = 15) from public.tombola_premi where livello = 5), 'con l''ultima';
+  -- La cartella piena dopo il primo: solo i punti di consolazione, e si va avanti.
+  for i in 16..30 loop perform pg_temp.chiama(i); end loop;
+  assert pg_temp.vince(5) = 'T1' and pg_temp.dopo(5) = 'T2' and pg_temp.punti(2) = 3 and pg_temp.lire(2) = 0 and pg_temp.gacha(2) = 1 and pg_temp.punti(1) = 16, 'consolazione';
+  perform pg_temp.regia('imposta', '{"dopo":0}'); assert pg_temp.punti(2) = 0 and pg_temp.dopo(5) = 'T2', 'consolazione a zero';
+  perform pg_temp.regia('imposta', '{"dopo":5}'); assert pg_temp.punti(2) = 5, 'consolazione cambiata';
+  perform pg_temp.regia('imposta', '{"dopo":3}');
+  -- Annullata l'ultima del primo, la tombola passa a chi l'aveva fatta dopo.
+  select id into b from public.tombola_chiamate where evento_id = 15 and annullata_il is null;
+  perform pg_temp.regia('annulla', jsonb_build_object('chiamata', b));
+  assert pg_temp.vince(5) = 'T2' and pg_temp.dopo(5) is null and pg_temp.punti(2) = 6 and pg_temp.lire(2) = 30000, 'passa al secondo';
+  perform pg_temp.chiama(15);
+  assert pg_temp.vince(5) = 'T2' and pg_temp.dopo(5) = 'T1' and pg_temp.punti(1) = 13 and pg_temp.lire(1) = 50000, 'e il primo diventa secondo';
+  for i in 16..30 loop perform pg_temp.regia('annulla', (select jsonb_build_object('chiamata', c.id) from public.tombola_chiamate c where c.evento_id = i and c.annullata_il is null)); end loop;
+  assert pg_temp.vince(5) = 'T1' and pg_temp.punti(1) = 16 and pg_temp.punti(2) = 0 and pg_temp.gacha(2) = 0, 'come prima';
   -- Punti cambiati e livello spento: si rifanno anche quelli già dati.
   perform pg_temp.regia('imposta', '{"punti":[0,2,3,4,10],"attivi":[true,true,false,true,true],"lire":[5000,10000,15000,0,30000]}');
   assert pg_temp.punti(1) = 16 and pg_temp.lire(1) = 45000 and pg_temp.vince(3) is null, 'regole cambiate';
@@ -133,26 +163,16 @@ begin
   assert (select count(*) from private.tombola_cartelle) + (select count(*) from public.tombola_chiamate) + (select count(*) from public.tombola_segnalazioni) + (select count(*) from public.tombola_premi)
     + (select count(*) from public.punti where gioco = 'tombola') + (select count(*) from public.lire where riferimento like 'tombola:%') = 0 and not exists (select 1 from public.tombola_partita), 'azzerata';
 
-  -- Se la tombola non esce: nella finestra prima della mezzanotte vince chi ha più caselle, a pari merito tutti.
+  -- Senza cartella piena niente tombola: vicino alla mezzanotte e dopo si va avanti, chiude solo la regia.
   perform pg_temp.presenti(1, 3); perform pg_temp.regia('consegna'); perform pg_temp.sistema();
-  update public.serata set mezzanotte = now() + interval '10 minutes';
-  perform pg_temp.sono(1); perform public.tombola_azione('avanza');
-  assert (select chiusa_il is null from public.tombola_partita), 'senza chiamate non si chiude';
-  perform pg_temp.chiama(1); perform pg_temp.chiama(16);
-  update public.serata set mezzanotte = now() + interval '30 seconds'; perform pg_temp.sono(1); perform public.tombola_azione('avanza');
-  update public.serata set mezzanotte = now() + interval '20 minutes'; perform public.tombola_azione('avanza');
-  assert (select chiusa_il is null from public.tombola_partita), 'fuori dalla finestra non si chiude';
-  perform pg_temp.sono(8); perform public.tombola_azione('avanza');
-  update private.tombola_cartelle set eventi = '{1,16,41,42,43,44,45,46,47,48,49,50,51,52,53}' where profilo_id = pg_temp.chi(8);
-  update public.serata set mezzanotte = now() + interval '10 minutes'; perform public.tombola_azione('avanza');
-  assert (select segnate = 2 from private.tombola_segni() where profilo_id = pg_temp.chi(8)), 'il ritardatario ne ha di più';
-  assert pg_temp.vince(5) = 'T1,T2,T3' and pg_temp.punti(2) = 6 and (select bool_and(chiamata_id is null) from public.tombola_premi), 'tavolino';
-  delete from private.tombola_cartelle where profilo_id = pg_temp.chi(8);
-  perform pg_temp.sbaglia($q$select pg_temp.chiama(2)$q$, 'chiama a tombola chiusa');
-  perform pg_temp.regia('riapri'); assert pg_temp.vince(5) is null and pg_temp.punti(2) = 0, 'riaperta';
-  perform pg_temp.sono(1); perform public.tombola_azione('avanza'); assert (select chiusa_il is null from public.tombola_partita), 'riaperta a mano resta aperta';
-  perform pg_temp.chiama(2); perform pg_temp.regia('chiudi'); assert pg_temp.vince(5) = 'T1,T3', 'chiusa a mano';
-  perform pg_temp.regia('riapri');
+  for i in 1..14 loop perform pg_temp.chiama(i); end loop;
+  foreach v in array array['"10 minutes"', '"3 minutes"', '"-1 hours"']::jsonb[] loop
+    update public.serata set mezzanotte = now() + (v #>> '{}')::interval; perform pg_temp.sono(1); perform public.tombola_azione('avanza');
+    assert (select chiusa_il is null from public.tombola_partita) and pg_temp.vince(5) is null, 'chiusa da sola';
+  end loop;
+  perform pg_temp.regia('chiudi'); assert pg_temp.vince(5) is null and pg_temp.dopo(5) is null and pg_temp.punti(1) = 10, 'chiusa con 14 caselle su 15: niente tombola';
+  perform pg_temp.sbaglia($q$select pg_temp.chiama(15)$q$, 'chiama a tombola chiusa');
+  perform pg_temp.regia('riapri'); perform pg_temp.chiama(15); assert pg_temp.vince(5) = 'T1', 'riaperta, si fa davvero';
   update public.serata set mezzanotte = now() + interval '5 hours';
 
   -- Tutte coperte, o nessuna.

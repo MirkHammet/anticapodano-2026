@@ -76,7 +76,7 @@ function Cartella({ g, apri }: { g: MiaTombola; apri: () => void }) {
       {premio && (
         <div className={`to-sopra grande ${sua && sua.posto % 5 < 2 ? 'giu' : ''}`} role="dialog" aria-label="Hai vinto">
           <Finestra titolo="Hai vinto" icona="tombola" avviso>
-            <Avviso icona="faccina_cool" titolo={`${nomePremio(premio.livello).toUpperCase()}!`}>{premio.chiamata ? '' : 'Nessuno ha finito, ma tu ne hai di più. '}{vale(g.stato, premio.livello, premio.gacha)}{premio.gacha ? ': te lo dà la regia.' : '.'}</Avviso>
+            <Avviso icona="faccina_cool" titolo={`${nomePremio(premio.livello).toUpperCase()}!`}>{premio.primo ? '' : premio.livello === 5 ? 'Non è la prima, ma vale lo stesso. ' : premio.gacha ? 'Il premio era già andato, ma ti spetta ' : 'Il premio era già andato. '}{vale(g.stato, premio)}{premio.gacha ? ': te lo dà la regia.' : '.'}</Avviso>
             <button onClick={() => g.festeggiati(premio.id)}>OK</button>
           </Finestra>
         </div>

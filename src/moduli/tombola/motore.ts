@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { supabase } from '../../comune/supabase'
 import { chiama, creaFonte, useFonte } from '../../comune/diretta'
-import { mancano, useAdesso } from '../../comune/orologio'
-import { useSerata } from '../../comune/serata'
+import { useAdesso } from '../../comune/orologio'
 import { useSessione } from '../../comune/sessione'
 import { migliaia } from '../squizz/motore'
 
@@ -12,11 +11,13 @@ import { migliaia } from '../squizz/motore'
 export type StatoTombola = {
   /** Uno per premio, dall'ambo alla tombola. */
   attivi: boolean[]; punti: number[]; lire: number[]
-  gacha: boolean; coperte: 'provocabili' | 'tutte' | 'nessuna'; eventi: number; tavolino: boolean
+  gacha: boolean; coperte: 'provocabili' | 'tutte' | 'nessuna'; eventi: number
+  /** Punti a chi fa tombola dopo il primo. */
+  dopo: number
 }
 export type Chiamata = { id: number; evento: number; testo: string; da: string | null; quante: number; il: string }
-/** `livello` da 1 (ambo) a 5 (tombola). Senza `chiamata` è la tombola data a chi ha più caselle. */
-export type Premio = { id: number; livello: number; chi: string; chiamata: number | null; gacha: boolean; il: string }
+/** `livello` da 1 (ambo) a 5 (tombola). Non `primo` = ci è arrivato dopo: il terno gli dà solo il gacha, la tombola i punti di consolazione. */
+export type Premio = { id: number; livello: number; chi: string; chiamata: number; primo: boolean; gacha: boolean; il: string }
 export type Segnalazione = { id: number; evento: number; testo: string; chi: string; stato: 'attesa' | 'rifiutata'; il: string }
 export type Casella = { coperta: boolean; testo?: string; chiamata?: number | null }
 export type Tombola = {
@@ -60,14 +61,20 @@ export const tiManca = (n: number) => (n === 1 ? 'ti manca 1' : `ti mancano ${n}
 /** "Anna, Bruno e Carla" */
 export const insieme = (nomi: string[]) => (nomi.length > 1 ? `${nomi.slice(0, -1).join(', ')} e ${nomi.at(-1)}` : nomi[0] ?? '')
 
-/** Il premio che si gioca adesso: il più basso non ancora vinto. Null se sono finiti o la tombola è chiusa. */
+/**
+ * Il premio che si gioca adesso: il più basso non ancora vinto. Vinti tutti resta la tombola di consolazione, finché qualcuno ha caselle libere.
+ * Null se non c'è più niente o la tombola è chiusa.
+ */
 export const inPalio = (t: Tombola): number | null =>
-  t.partita?.chiusa_il ? null : LIVELLI.find((l) => t.stato.attivi[l - 1] && !t.premi.some((p) => p.livello === l)) ?? null
+  t.partita?.chiusa_il ? null : LIVELLI.find((l) => t.stato.attivi[l - 1] && !t.premi.some((p) => p.livello === l && p.primo))
+    ?? (t.stato.attivi[4] && t.segni.some((s) => s.segnate < 15) ? 5 : null)
 /** Quante caselle mancano a un premio, da quante ne ha segnate in una fila e in tutto. */
 export const mancaA = (livello: number, fila: number, segnate: number) => Math.max(1, livello === 5 ? 15 - segnate : livello + 1 - fila)
-/** "+2 punti e 10.000 lire" */
-export function vale(s: StatoTombola, livello: number, gacha = false): string {
-  const [punti, lire] = [s.punti[livello - 1], s.lire[livello - 1]]
+/** Punti e lire di un premio: a chi arriva dopo il primo solo quelli di consolazione, e solo per la tombola. */
+export const quanto = (s: StatoTombola, p: Premio) => p.primo ? { punti: s.punti[p.livello - 1], lire: s.lire[p.livello - 1] } : { punti: p.livello === 5 ? s.dopo : 0, lire: 0 }
+/** "+2 punti, 10.000 lire e un gacha" */
+export function vale(s: StatoTombola, p: Premio, gacha = p.gacha): string {
+  const { punti, lire } = quanto(s, p)
   return insieme([punti ? `+${conta(punti, 'punto', 'punti')}` : '', lire ? `${migliaia(lire)} lire` : '', gacha ? 'un gacha' : ''].filter(Boolean)) || 'Solo la gloria'
 }
 
@@ -108,21 +115,6 @@ function useSpinta(serve: boolean, ora: number) {
   }, [serve, ora])
 }
 
-/**
- * Se la tombola non esce, poco prima della mezzanotte si dà a chi ha più caselle: vero quando è ora di dirlo al server.
- * Lo fa la TV; se tace, mezzo minuto dopo i telefoni.
- */
-function daChiudere(t: Tombola | null, mezzanotte: string | undefined, ora: number, ritardo_s: number) {
-  if (!t?.partita || t.partita.chiusa_il || t.partita.riaperta || !mezzanotte) return false
-  const s = mancano(mezzanotte, ora).totale_s
-  return s < 12 * 60 - ritardo_s && s > 2 * 60 && t.stato.tavolino && t.stato.attivi[4] && t.chiamate.length > 0 && !t.premi.some((p) => p.livello === 5)
-}
-export function useChiusura(t: Tombola | null) {
-  const { serata } = useSerata()
-  const ora = useAdesso(1_000)
-  useSpinta(daChiudere(t, serata?.mezzanotte, ora, 0), ora)
-}
-
 // ---------- cosa ha già visto chi tiene in mano il telefono
 
 type Viste = { chi: string; chiamata: number; premi: number[] }
@@ -140,9 +132,8 @@ const useViste = () => useSyncExternalStore((f) => { ascolta.add(f); return () =
 /** Una volta sola per telefono: chi arriva a consegna fatta chiede la sua cartella. */
 export function useCartellaMia() {
   const [t] = useTombola()
-  const { serata } = useSerata()
   const ora = useAdesso(1_000)
-  useSpinta(!!t?.partita && !t.partita.chiusa_il && !t.cartella || daChiudere(t, serata?.mezzanotte, ora, 30), ora)
+  useSpinta(!!t?.partita && !t.partita.chiusa_il && !t.cartella, ora)
 }
 
 /** La propria tombola. Tiene anche il conto di ciò che è successo mentre si guardava altro. */
@@ -159,7 +150,7 @@ export function useMiaTombola() {
   const nuove = segnate.filter((c) => c.chi!.id > mie.chiamata && Date.parse(c.chi!.il) > Date.parse(t.cartella!.il)).sort((a, b) => a.chi!.id - b.chi!.id)
   const vinti = t.premi.filter((p) => p.chi === io && !mie.premi.includes(p.id))
   const fila = (f: number) => segnate.filter((c) => Math.floor(c.posto / 5) === f).length
-  const palio = inPalio(t)
+  const palio = segnate.length === 15 ? null : inPalio(t)
   return {
     ...t, io,
     /** Solo le proprie: a chi tiene la regia il server le manda tutte. */
