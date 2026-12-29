@@ -72,9 +72,10 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
 - Punti dentro l'anno: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. In `punti` entra solo il piazzamento
   dell'anno (10, 8, 6, 5, 4, 3, 2, poi 1) più 2 al migliore di ogni `categoria`, rifatto da `private.squizz_punti_anno()` a ogni chiusura o annullo. 1989 senza punti.
-- Fuori serie: `squizz_regia('scelte', {anno, quanti, categorie})`, categorie tra `cultura`, `prezzi`, `hit`, `cartoni`, `videogiochi`. Con un anno
+- Fuori serie: `squizz_regia('scelte', {anno, quanti, categorie})`, categorie tra `cultura`, `prezzi`, `hit`, `cartoni`, `videogiochi`, `colonne`, `citazioni`. Con un anno
   pesca da quello, prima le riserve, posizioni dalla 61, e vale per la sua classifica; anno 0 pesca da tutti (`anno_vero`) senza toccare gli anni da giocare.
   Cartoni: `bozze.squizz_cartoni`, tipo di domanda `cartone` (musica più quattro titoli). Per anno in ordine di fama, 1989 compreso; lo stesso `file` non esce due volte.
+  Film: `bozze.squizz_colonne` (tipo `colonna`, un estratto) e `bozze.squizz_citazioni` (tipo `citazione`, una battuta fino a 180 caratteri, senza virgolette e senza bisogno degli estratti), più quattro titoli. Come i cartoni; lo stesso `file` o la stessa battuta non escono due volte. Dopo ogni caricamento `squizz_doppioni()` dice quali righe ripetono una risposta già usata altrove, senza mostrarla: si riscrivono o si tolgono con `squizz_risposte`.
   Cosa resta lo dice `private.squizz_magazzino`; `squizz_scorte()` ne dà solo i numeri. I videogiochi non danno mai punti.
 - Regola di Mirko sulle domande musicali vere (brani, sigle, videogiochi): ogni risposta, giusta o sbagliata, compare una volta sola in tutto il materiale, se no si indovina per esclusione. Si riscrivono con `squizz_risposte`.
 - I videogiochi valgono per il loro anno, come le altre categorie, e non danno punti.

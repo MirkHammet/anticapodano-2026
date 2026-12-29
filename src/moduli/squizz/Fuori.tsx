@@ -8,8 +8,10 @@ export type Scorta = { anno: number; categoria: Categoria; restano: number }
 const CATEGORIE: { id: Categoria; nome: string; icona: string; musica: boolean }[] = [
   { id: 'cultura', nome: 'Cultura', icona: 'punto', musica: false },
   { id: 'prezzi', nome: 'Ogay', icona: 'monete', musica: false },
+  { id: 'citazioni', nome: 'Citazioni', icona: 'megafono', musica: false },
   { id: 'hit', nome: 'Hit', icona: 'nota', musica: true },
   { id: 'cartoni', nome: 'Cartoni', icona: 'tv', musica: true },
+  { id: 'colonne', nome: 'Colonne', icona: 'cassetta', musica: true },
   { id: 'videogiochi', nome: 'Videogiochi', icona: 'pad', musica: true },
 ]
 
@@ -40,9 +42,9 @@ export function Fuori({ anno, scorte, brani, avvia }: { anno: number | null; sco
           <button aria-pressed={da === 0} onClick={() => setTutti(true)}>Tutti gli anni</button>
         </div>
       </div>
-      <div className="sq-categorie due">{CATEGORIE.filter((c) => !c.musica).map(tasto)}</div>
+      <div className="sq-categorie">{CATEGORIE.filter((c) => !c.musica).map(tasto)}</div>
       <p>Musica</p>
-      <div className="sq-categorie">{CATEGORIE.filter((c) => c.musica).map(tasto)}</div>
+      <div className="sq-categorie quattro">{CATEGORIE.filter((c) => c.musica).map(tasto)}</div>
       <Scelta nome="Quante" valori={[5, 10, 15, 25]} attuale={quanti} fai={setQuanti} />
       <button className="w98-principale" disabled={!quante} onClick={() => avvia({ anno: da, quanti: quante, categorie: scelte.map((c) => c.id) })}>
         {quante ? `Via: ${quante} di ${scelte.map((c) => c.nome).join(', ')}` : 'Accendi almeno una categoria'}

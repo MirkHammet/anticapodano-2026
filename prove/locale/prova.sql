@@ -82,8 +82,16 @@ begin
   assert (select alternative = '{d,e,f}' and cartone = 'Altro' and file = '0000abce.mp3' from bozze.squizz_cartoni), 'risposte scritte';
   assert public.squizz_risposte('squizz_cartoni', '[{"anno":1990,"posizione":1,"elimina":true}]') = 1, 'riga tolta';
   assert not exists (select 1 from bozze.squizz_cartoni), 'riga tolta davvero';
+  -- Film: si caricano come le sigle, e i doppioni tra tutte le categorie si trovano senza leggere i titoli.
+  assert public.bozze_carica(false, 'squizz_colonne', '[{"anno":1990,"posizione":1,"film":"Uno","alternative":["Due","Tre","Quattro"],"file":"0000abcd.mp3"},{"anno":1990,"posizione":2,"film":"Cinque","alternative":["Sei","Sette","sei!"],"file":"0000abce.mp3"}]') = 2, 'colonne';
+  assert public.bozze_carica(false, 'squizz_citazioni', '[{"anno":1990,"posizione":1,"battuta":"Finta","film":"Otto","alternative":["TRE ","Nove","Dieci"]},{"anno":1991,"posizione":1,"battuta":"Finta 2","film":"Undici","alternative":["Dodici","Tredici","Quattordici"]}]') = 2, 'citazioni';
+  assert (select array_agg(tabella || anno || '/' || posizione order by tabella) = '{squizz_citazioni1990/1,squizz_colonne1990/2}' from public.squizz_doppioni()), 'doppioni';
+  assert public.squizz_risposte('squizz_citazioni', '[{"anno":1990,"posizione":1,"battuta":"Altra","film":"Otto","alternative":["a1","a2","a3"]}]') = 1
+    and public.squizz_risposte('squizz_colonne', '[{"anno":1990,"posizione":2,"elimina":true}]') = 1, 'film corretti';
+  assert (select battuta = 'Altra' from bozze.squizz_citazioni where anno = 1990) and not exists (select 1 from public.squizz_doppioni()), 'niente più doppioni';
+  delete from bozze.squizz_colonne; delete from bozze.squizz_citazioni;
   begin perform public.squizz_risposte('squizz_domande', '[]'); assert false, 'riscrive altro'; exception when raise_exception then null; end;
-  assert (select count(*) from public.prova_materiale()) = 8, 'conteggi';
+  assert (select count(*) from public.prova_materiale()) = 10, 'conteggi';
 end $$;
 set role authenticated;
 do $$ begin

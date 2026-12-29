@@ -59,10 +59,10 @@ await foto(tv, 'icone-esito'); await foto(tel[0], 'icone-esito-telefono')
 esito('tre voti a zero, cambio idea compreso', (await leggi('icone_scontri?order=id.desc&limit=1'))[0].voti_a === 3)
 await manda(regia, 'Conto alla rovescia')
 await scheda(regia, 'Serata'); await tasto(regia, /^1992$/).click(); await scheda(regia, 'Icone')
-await rpc('icone_regia', { azione: 'imposta', valori: { voto_s: 6 } })
+await rpc('icone_regia', { azione: 'imposta', valori: { voto_s: 10 } })
 await tasto(regia, 'Avvia le icone del 1992').click()
 await tel[0].getByText('Icona di prova col nome lungo 5').waitFor({ timeout: 12000 })
-await vota(tel[0], 0); await vota(tel[1], 1); await tv.getByText('Pareggio, 1 a 1: si rivota!').waitFor({ timeout: 12000 })
+await vota(tel[0], 0); await vota(tel[1], 1); await tv.getByText('Pareggio, 1 a 1: si rivota!').waitFor({ timeout: 18000 })
 await foto(tv, 'icone-pari'); await foto(tel[0], 'icone-pari-telefono'); await tel[0].getByText('Pareggio!').waitFor({ timeout: 5000 })
 await tv.getByText('Vota dal telefono: 0').waitFor({ timeout: 12000 })
 esito('pareggio: si rivota con le stesse due', await tel[0].getByText('Icona di prova col nome lungo 5').isVisible())
@@ -84,6 +84,39 @@ await riga.waitFor({ timeout: 10000 }); await tv.waitForTimeout(600)
 esito('annuncio piccolo durante un gioco', (await riga.boundingBox()).height < (await tv.evaluate(() => innerHeight)) / 5)
 await foto(tv, 'tv-annuncio-piccolo')
 esito('una sola scritta di test in TV', await tv.locator('.in-prova:visible').count() === 1)
+
+// ---------- Squizz sui film: citazioni anche senza estratti, poi colonne sonore
+await scheda(regia, 'Serata'); await tasto(regia, /^1991$/).click(); await scheda(regia, 'Squizz')
+await tasto(regia, /^Citazioni/).waitFor({ timeout: 10000 })
+esito('senza estratti le colonne sono spente e le citazioni no', await tasto(regia, /^Colonne/).isDisabled() && await tasto(regia, /^Citazioni restano 3/).isEnabled())
+await rpc('squizz_regia', { azione: 'tempi', valori: { pausa_s: 5 } })
+await tasto(regia, /^Citazioni/).click(); await tasto(regia, 'Via: 3 di Citazioni').click()
+await tel[0].setViewportSize({ width: 360, height: 560 })
+/** Le quattro risposte stanno a schermo e si toccano davvero. */
+const inVista = (p) => p.locator('.sq-opzioni button').evaluateAll((b) => b.length === 4 && b.every((x) => {
+  const r = x.getBoundingClientRect(), sopra = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+  return x.contains(sopra) && x.scrollHeight <= x.clientHeight + 1 && r.bottom <= document.querySelector('.w98-barra').getBoundingClientRect().top + 1
+}))
+const numero = async () => (await leggi('squizz_round?order=id.desc&limit=1'))[0]
+let stanno = true
+for (let k = 1; k <= 3; k++) {
+  await tel[0].locator('.sq-telefono h2 span:last-child', { hasText: `extra ${k}` }).waitFor({ timeout: 25000 })
+  await tel[0].locator('.sq-opzioni button').nth(3).waitFor({ timeout: 10000 }); await tv.getByText('In che film lo dicono?').waitFor({ timeout: 10000 })
+  stanno &&= await inVista(tel[0])
+  await foto(tel[0], `film-citazione-${k}-telefono`); await foto(tv, `film-citazione-${k}`)
+  if (k === 1) esito('la regia non mostra la battuta', !/Battuta di prova|Film citato|Film sbagliato/.test(await regia.locator('body').innerText()))
+  await Promise.all(tel.map((p) => p.locator('.sq-opzioni button').first().click({ timeout: 12000 })))
+  await tv.locator('.sq-opzioni .giusta', { hasText: 'Film citato 1991' }).waitFor({ timeout: 25000 })
+}
+esito('citazioni: le quattro risposte stanno in 360x560, anche con la battuta più lunga', stanno)
+await tasto(regia, /^Citazioni finite/).waitFor({ timeout: 20000 })
+await rpc('squizz_regia', { azione: 'brani', valori: { pronti: true } })
+await tasto(regia, /^Colonne restano 3/).click({ timeout: 15000 }); await tasto(regia, 'Via: 3 di Colonne').click()
+await tel[0].getByText('Di che film è questa musica?').waitFor({ timeout: 25000 }); await tel[0].locator('.sq-opzioni button').nth(3).waitFor({ timeout: 10000 })
+await tv.getByText('Estratto non trovato').waitFor({ timeout: 10000 })
+esito('colonne: risposte a schermo, e la TV dice se manca l\'estratto', await inVista(tel[0]) && (await numero()).tipo === 'colonna')
+await foto(tel[0], 'film-colonna-telefono'); await foto(tv, 'film-colonna'); await foto(regia, 'film-regia')
+await tasto(regia, 'Ferma dopo questa').click(); await tel[0].setViewportSize({ width: 375, height: 700 })
 
 // ---------- missioni finte, poi si torna alla festa
 await rpc('missioni_regia', { azione: 'imposta', valori: { attive: true } })

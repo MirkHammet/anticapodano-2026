@@ -5,13 +5,13 @@ import { useFacce } from '../../comune/facce'
 import { Ordine, inOrdine } from './Ordine'
 import { Avviso, Blocchi, Finestra, Icona } from '../../comune/win98/Win98'
 import { aParole, lire, migliaia, senzaPunti, soluzione, useImmagine, useRisposta, useSquizz, type Round } from './motore'
-import { Cruscotto, LETTERE, Lettore, iconaRound, nomeSquizz, testoRound, titoloRound } from './Pezzi'
+import { CITAZIONE, Cruscotto, LETTERE, Lettore, iconaRound, nomeSquizz, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
 
 /** Il server accetta fino a mille miliardi di lire. */
 const CIFRE_MAX = 12
 /** Le domande lunghe si scrivono più piccole, così le risposte restano sempre a schermo. */
-const taglia = (t: string) => (t.length > 72 ? 'lunga' : t.length > 40 ? 'media' : '')
+const taglia = (t: string) => (t.length > 130 ? 'lunga lunghissima' : t.length > 72 ? 'lunga' : t.length > 40 ? 'media' : '')
 
 export default function Ospite() {
   // Ogni telefono aspetta un tempo un po' diverso, così non spingono tutti insieme.
@@ -61,7 +61,7 @@ export default function Ospite() {
           </div>
         </div>
       )}
-      {(round.tipo === 'brano' || round.tipo === 'cartone') && !chiusa && <Lettore round={round} />}
+      {['brano', 'cartone', 'colonna'].includes(round.tipo) && !chiusa && <Lettore round={round} />}
       {chiusa ? (
         <>
           <p className="w98-incavo sq-detto sq-soluzione">{prezzo ? soluzione(round) : <><b>{LETTERE[(round.giusta ?? 1) - 1].toUpperCase()}</b> {round.opzioni?.[(round.giusta ?? 1) - 1]}</>}</p>
@@ -71,8 +71,9 @@ export default function Ospite() {
           : <Prezzo key={round.id} round={round} aperta={aperta} secondi={secondi} oggetto={oggetto} manda={(valore) => rispondi({ valore })} />)
         : (
           <>
+            {round.tipo === 'citazione' && <p className="sq-blu-piccolo sq-cerca">{CITAZIONE}</p>}
             <p className={`sq-domanda ${taglia(testoRound(round))}`}>{testoRound(round)}</p>
-            <div className="sq-opzioni">
+            <div className={`sq-opzioni ${(round.opzioni ?? []).some((o) => o.length > 24) ? 'fitte' : ''}`}>
               {round.opzioni?.map((testo, i) => {
                 const n = i + 1
                 const classe = mia?.scelta === n ? 'scelta' : ''
