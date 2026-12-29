@@ -52,3 +52,8 @@
 /* Schermi che aspettano la loro grafica: fondo nero e caratteri del Televideo. */
 
 .classifica { flex: 1; min-height: 0; display: flex; padding: 0 8px 8px; background: #000; }
+
+/* Con una voce in più il menu Start sta in 560 solo con le righe più basse. */
+@media (max-height: 640px) { .w98 .start button { min-height: 44px; } }
+/* Desktop in 360x560: icone e fumetto più piccoli, niente sparisce. */
+@media (max-height: 640px) { .casa { gap: 6px; padding: 6px 8px; } .casa .w98-corpo { padding: 6px 10px 8px; } .casa-icone .w98-icona { width: 48px; height: 48px; } .w98 .casa-icone button { min-height: 0; padding: 2px; gap: 3px; font-size: 16.5px; line-height: 1; } .casa-icone { gap: 4px; } .w98 .casa-fumetto { padding: 5px 10px; line-height: 1.1; font-size: 16.5px; } .casa-fumetto .w98-icona { width: 32px; height: 32px; } }

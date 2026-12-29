@@ -83,7 +83,7 @@ begin
   assert public.squizz_risposte('squizz_cartoni', '[{"anno":1990,"posizione":1,"elimina":true}]') = 1, 'riga tolta';
   assert not exists (select 1 from bozze.squizz_cartoni), 'riga tolta davvero';
   begin perform public.squizz_risposte('squizz_domande', '[]'); assert false, 'riscrive altro'; exception when raise_exception then null; end;
-  assert (select count(*) from public.prova_materiale()) = 8, 'conteggi';
+  assert (select count(*) from public.prova_materiale()) = 9, 'conteggi';
 end $$;
 set role authenticated;
 do $$ begin

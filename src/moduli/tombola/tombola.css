@@ -1,0 +1,39 @@
+/* Tombola segreta: cartella sul telefono, consegna e avvisi in TV. La regia sta in regia.css. */
+.to-copia { display: flex; align-items: center; gap: 34px; padding: 14px 26px 20px; }
+.to-copia > div { flex: 1; display: grid; gap: 12px; } .to-copia b { font-size: 33px; } .to-copia .w98-blocchi { height: 48px; }
+.to-due { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; font-size: 27.5px; }
+.to-chi { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 8px 20px; }
+.to-chi .dopo { color: #606060; }
+.to-regole { display: grid; align-content: space-evenly; padding: 8px 22px; } .to-regole p { display: flex; align-items: center; gap: 20px; line-height: 1.15; } .to-regole b { display: block; }
+.to-annuncio { position: absolute; left: 130px; bottom: 34px; width: 1020px; outline: 6px solid #000; }
+.to-annuncio .w98-corpo { padding: 26px 30px; } .to-annuncio .w98-avviso { gap: 34px; } .to-annuncio .w98-avviso b { font-size: 66px; line-height: 1.02; } .to-annuncio .w98-avviso p { font-size: 33px; }
+.to-premio { position: absolute; top: 26px; left: 0; right: 0; text-align: center; font-size: 190px; }
+.to-vincenti { position: absolute; left: 0; right: 0; bottom: 282px; display: flex; justify-content: center; gap: 30px; }
+.ps1-tv .to-vincenti .ps1-riquadro { width: 200px; height: 206px; display: grid; place-items: center; padding: 0; } .to-vincenti b { font-size: 84px; }
+.ps1-tv .to-piede { position: absolute; left: 26px; right: 26px; bottom: 24px; padding: 14px 30px 18px; } .to-piede .cromo { font-size: 72px; } .to-piede .to-vinto { position: absolute; right: 34px; top: 16px; color: #ffe08a; font-size: 34px; }
+.w98.w98 .to-telefono .w98-corpo { padding: 4px 4px 0; gap: 4px; position: relative; overflow: hidden; }
+.to-telefono .sq-cruscotto { padding: 5px 8px; } .to-telefono .sq-cruscotto small { font-size: 16.5px; } .to-telefono .sq-faccia { padding: 5px; } .to-telefono .sq-cruscotto > span { gap: 8px; }
+.to-cartella { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto repeat(5, minmax(0, 1fr)); gap: 3px; }
+.to-cartella > * { font-size: 16.5px; line-height: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.to-fila { text-align: center; padding: 2px 0 5px; }
+.to-cartella > div { display: grid; place-items: center; text-align: center; padding: 3px 4px; overflow-wrap: anywhere; }
+.to-cartella .coperta { background: var(--grigio); box-shadow: var(--rilievo); font-size: 33px; font-weight: 700; color: var(--blu); }
+.to-cartella .scoperta { background: #fff; box-shadow: inset 0 0 0 1px #808080; }
+.to-cartella .segnata { background: var(--blu); color: #fff; position: relative; } .to-cartella .segnata svg { position: absolute; right: 3px; top: 3px; width: 14px; height: 14px; color: #ff0; }
+.to-cartella .nuova { background: #ff0; color: #000; box-shadow: inset 0 0 0 3px #d00000; } .to-cartella .nuova svg { color: #d00000; }
+.to-sopra { position: absolute; left: 6px; right: 6px; top: 46px; box-shadow: 6px 6px 0 rgb(0 0 0 / 45%); } .to-sopra.giu { top: auto; bottom: 8px; }
+.w98.w98 .to-sopra .w98-corpo { padding: 12px 10px; gap: 10px; } .to-sopra .w98-avviso { gap: 12px; } .to-sopra .w98-avviso > div { gap: 4px; } .to-sopra .w98-avviso b { font-size: 27.5px; line-height: 1.1; } .to-sopra .grande b { font-size: 44px; } .to-sopra .w98-corpo > button { align-self: center; min-width: 150px; min-height: 44px; }
+.w98.w98 .to-successo { flex: none; min-height: 44px; padding: 2px 10px; font-weight: 700; }
+.to-elenco .w98-corpo > input { min-height: 44px; flex: none; }
+.to-elenco .scorre { flex: 1; min-height: 0; overflow: hidden auto; padding: 4px; } .to-elenco .scorre li { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 8px; line-height: 1.1; } .to-elenco .scorre li + li { border-top: 1px solid #c0c0c0; }
+.to-elenco li > span { flex: 1; min-width: 0; } .to-elenco li b { display: block; } .to-elenco .chiede { background: #ffffe1; box-shadow: inset 0 0 0 2px #000; } .w98 .to-elenco li button { min-height: 44px; min-width: 48px; padding: 2px 10px; }
+.to-mie { flex: none; background: #ffffe1; box-shadow: inset 0 0 0 2px #000; } .to-mie li { display: flex; align-items: center; gap: 8px; padding: 5px 8px; line-height: 1.1; } .to-mie li + li { border-top: 2px solid #000; }
+.to-attesa { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; padding: 0 8px; } .to-attesa .w98-avviso { gap: 14px; } .to-attesa .w98-avviso b { font-size: 27.5px; line-height: 1.1; } .to-attesa ol { display: grid; gap: 10px; }
+.to-vincenti img { width: 100%; height: 100%; object-fit: cover; }
+/* A pari merito in tanti: facce più piccole, col nome sotto. */
+.ps1-tv .to-vincenti.tanti { gap: 12px; left: 26px; right: 26px; bottom: 262px; } .ps1-tv .to-vincenti.tanti .ps1-riquadro { width: calc((1228px - (var(--quanti) - 1) * 12px) / var(--quanti)); max-width: 200px; height: 216px; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; overflow: hidden; }
+.to-vincenti.tanti span { max-width: 100%; padding: 0 4px 4px; font-size: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.to-piede .cromo.lungo { font-size: 48px; }
+.w98.w98 .to-elenco .scorre button.w98-piatto { width: 100%; justify-content: flex-start; text-align: left; padding: 2px 0; color: #000; font-weight: 400; }
+.to-finita { flex: none; min-height: 44px; display: grid; place-items: center; font-weight: 700; margin: 0; }
+.to-telefono .errore { margin: 0; color: #b00000; font-weight: 700; }

@@ -26,7 +26,7 @@ const giaViste = (): number[] => { try { return JSON.parse(sessionStorage.getIte
 const momento = (p: Pallina) => (p.gioco === 'asta' ? p.consegnata_il! : p.aperta_il!)
 
 /** In TV, a tutto schermo, quando qualcuno apre un gacha. Con `ferma` aspetta: mai sopra una domanda, un lotto o un voto. */
-export function GachaUscito({ ferma }: { ferma: boolean }) {
+export function GachaUscito({ ferma, inScena }: { ferma: boolean; inScena?: (v: boolean) => void }) {
   const g = useGadget()
   const { nome } = usePersone()
   const [mostrate, setMostrate] = useState(giaViste)
@@ -35,6 +35,8 @@ export function GachaUscito({ ferma }: { ferma: boolean }) {
     .filter((p) => p.aperta_il && p.gioco !== 'antinatale' && !mostrate.includes(p.id) && adesso() - Date.parse(momento(p)) < VECCHIA_MS)
     .sort((a, b) => Date.parse(momento(a)) - Date.parse(momento(b)))[0]
   const id = prossima?.id
+  // La tombola aspetta: un avviso alla volta.
+  useEffect(() => { inScena?.(id !== undefined) }, [id, inScena])
   const foil = !!prossima?.oro
   const immagini = useImmagini()
   // Il modello 3D si scarica mentre la macchina gira.

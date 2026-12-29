@@ -206,3 +206,17 @@
 .scheda-fotten select { min-width: 0; }
 .scheda-fotten .riga > select { flex: 1 1 0; }
 .scheda-fotten .fianco > select { flex: 0 1 55%; }
+
+/* Tombola */
+.scheda-tombola { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } .scheda-tombola:has(> .largo) { grid-template-rows: auto 1fr; }
+.scheda-tombola .regia-colonna { gap: 16px; } .scheda-tombola .scelta > span { min-width: 0; } .w98 .scheda-tombola .scelta button { flex: 1 1 auto; }
+.scheda-tombola .mi-comandi { grid-auto-columns: 1fr; }
+.w98 .scheda-tombola .to-premi li { min-height: 29px; padding: 0 8px; } .to-premi b { min-width: 5.5em; } .to-premi small { font-size: 16.5px; }
+
+.w98.regia .scheda-tombola .regia-lista button.w98-principale { min-height: 42px; }
+.to-taglia { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.scheda-tombola .regia-lista select { min-height: 38px; width: 5.6em; padding: 2px 4px; } .scheda-tombola .regia-lista select.lire { width: 7em; color: #000; } .scheda-tombola .regia-lista .spunta { white-space: nowrap; gap: 8px; } .regia-lista.to-vinti li > b:first-child { min-width: 4.6em; } .scheda-tombola .regia-lista .spunta { min-height: 38px; }
+.scheda-tombola > .regia-colonna .to-conferme .scorre { flex: 0 1 auto; min-height: 0; max-height: 170px; }
+.scheda-tombola .regia-lista li:has(> .conferma) { background: #ffffe1; box-shadow: inset 0 0 0 2px #000; }
+.to-chiamata:has(> .conferma) > .to-taglia { display: none; } .to-chiamata > .conferma { flex: 1; min-width: 0; } .to-chiamata > .conferma > span { line-height: 1.1; padding: 4px 0; }
+.mini-regia .to-conferme .regia-lista li { flex-wrap: wrap; } .mini-regia .to-conferme .cresce { flex: 1 0 100%; } .mini-regia .to-conferme button { flex: 1; }

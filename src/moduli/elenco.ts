@@ -14,6 +14,7 @@ export const MODULI: Modulo[] = [
   { id: 'asta', nome: 'Asta', pagina: 500, musica: 'sottofondo' },
   { id: 'fotten', nome: 'Fotten', pagina: 700, musica: 'sottofondo' },
   { id: 'missioni', nome: 'Missioni', pagina: 600, musica: 'sottofondo' },
+  { id: 'tombola', nome: 'Tombola', pagina: 250, musica: 'sottofondo' },
   { id: 'classifica', nome: 'Classifica', pagina: 200, musica: 'sottofondo' },
 ]
 

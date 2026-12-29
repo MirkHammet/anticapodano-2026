@@ -7,6 +7,7 @@ import { useMusica } from '../comune/musica'
 import { Finestra, Icona } from '../comune/win98/Win98'
 import { MODULI, trovaModulo } from '../moduli/elenco'
 import { useMissioni } from '../moduli/missioni/motore'
+import { daConfermare, useTombola } from '../moduli/tombola/motore'
 import type { Serata } from '../comune/tipi'
 import { PANNELLI_REGIA } from './registro'
 import { useComando } from './comando'
@@ -37,6 +38,7 @@ const SCHEDE = [
   ['squizz', 'Squizz', 'punto', 'Squizz'],
   ['icone', 'Icone', 'spada', 'Scontro tra icone'],
   ['missioni', 'Missioni', 'busta', 'Missioni segrete'],
+  ['tombola', 'Tombola', 'tombola', 'Tombola segreta'],
   ['asta', 'Asta', 'martello', 'Asta'],
   ['rota', 'Ruota', 'ruota', 'Ruota del Bucio de culo'],
   ['fotten', 'Fotten', 'pad', 'Torneo di Fotten'],
@@ -57,6 +59,7 @@ function Regia() {
   const { comanda, errore } = useComando()
   const salute = useSalute()
   const missioni = useMissioni()
+  const [tombola] = useTombola()
   const coda = useCoda()
   // Al cambio di modalità test la pagina riparte da zero: la scheda aperta resta quella.
   const [scheda, setAperta] = useState<Scheda>(() => SCHEDE.find(([id]) => id === sessionStorage.getItem('regia-scheda'))?.[0] ?? 'serata')
@@ -77,6 +80,7 @@ function Regia() {
   const Gioco: ComponentType | undefined = PANNELLI_REGIA[scheda]
   const avvisi: Partial<Record<Scheda, number>> = {
     missioni: missioni?.contestazioni.filter((c) => c.stato === 'aperta').length,
+    tombola: daConfermare(tombola).length,
     gacha: coda.length,
     salute: salute?.problemi,
   }

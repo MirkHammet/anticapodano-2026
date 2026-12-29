@@ -10,6 +10,8 @@ import Missioni from '../moduli/missioni/Ospite'
 import { useMieMissioni } from '../moduli/missioni/motore'
 import Gadget from '../moduli/gadget/Ospite'
 import { useMieiGadget } from '../moduli/gadget/motore'
+import Tombola from '../moduli/tombola/Ospite'
+import { useCartellaMia, useMiaTombola } from '../moduli/tombola/motore'
 import { SCHERMI_OSPITE } from './registro'
 import { usePresenza } from './presenza'
 import { Barra, useVoci, type Pagina } from './Barra'
@@ -32,7 +34,7 @@ export default function App() {
 }
 
 /** Icona del gioco in onda, nella barra e nella casa. */
-const ICONE: Record<string, string> = { squizz: 'punto', classifica: 'coppa', anni: 'tv', icone: 'spada', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta' }
+const ICONE: Record<string, string> = { squizz: 'punto', classifica: 'coppa', anni: 'tv', icone: 'spada', rota: 'ruota', asta: 'martello', fotten: 'pad', missioni: 'busta', tombola: 'tombola' }
 
 function Telefono() {
   const { serata, collegato } = useSerata()
@@ -45,7 +47,11 @@ function Telefono() {
   const urgenze = missioni?.urgenze ?? 0
   const gadget = useMieiGadget()
   const novita = gadget?.chiuse.length ? 'Hai un gacha da aprire' : gadget?.ricevute.length ? 'Ti propongono uno scambio' : null
-  const voci = useVoci(urgenze, (gadget?.chiuse.length ?? 0) + (gadget?.ricevute.length ?? 0))
+  useCartellaMia()
+  const tombola = useMiaTombola()
+  const caselle = tombola?.nuove.length ?? 0
+  const tombolata = tombola?.vinti.length ? 'Tombola: hai vinto qualcosa!' : caselle === 1 ? `Tombola: ${tombola!.nuove[0].coperta ? 'si è scoperta' : 'segnata'} una casella` : caselle ? `Tombola: ${caselle} caselle segnate` : null
+  const voci = useVoci(urgenze, (gadget?.chiuse.length ?? 0) + (gadget?.ricevute.length ?? 0), caselle || (tombola?.vinti.length ?? 0))
   const conto = useConto(profilo?.id)
   usePresenza(profilo?.id, modulo.id)
 
@@ -57,17 +63,20 @@ function Telefono() {
   const Schermo = SCHERMI_OSPITE[modulo.id]
   const adesso = Schermo ? { nome: modulo.nome, icona: ICONE[modulo.id] ?? 'punto' } : null
   const mostra: Pagina = pagina === 'ora' && !Schermo ? 'casa' : pagina
+  const striscia = urgenze > 0 && mostra !== 'missioni' && modulo.id !== 'missioni'
   const vai = (p: Pagina) => { setPagina(p); setStart(false) }
   return (
     <div className="telefono w98 w98-scrivania">
       {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
       {!collegato && <p className="avviso" role="status"><Icona nome="attenzione" />Rete assente. Ci riprovo da solo...</p>}
-      {urgenze > 0 && mostra !== 'missioni' && modulo.id !== 'missioni' && (
+      {striscia && (
         <button className="chiamata" onClick={() => vai('missioni')}><Icona nome="busta" />Serve una tua risposta sulle missioni</button>
       )}
       {novita && mostra !== 'gadget' && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('gadget')}><Icona nome="pallina" />{novita}</button>}
+      {/* Una striscia di troppo coprirebbe il gioco: la tombola aspetta che le altre se ne vadano. */}
+      {tombolata && !striscia && !novita && mostra !== 'tombola' && !(mostra === 'ora' && modulo.id === 'tombola') && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('tombola')}><Icona nome="tombola" />{tombolata}</button>}
       <main>
-        {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'faccia' ? <Faccia />
+        {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'tombola' ? <Tombola /> : mostra === 'faccia' ? <Faccia />
           : mostra === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
             : mostra === 'ora' && Schermo ? <Schermo /> : <Casa ora={ora} vai={vai} voci={voci} conto={conto} adesso={adesso} />}
       </main>

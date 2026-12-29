@@ -87,6 +87,6 @@ export const Bandierina = () => (
 )
 
 /** Avviso con icona, titolo grosso e una riga sotto. Sta dentro una finestra. */
-export function Avviso({ icona, titolo, children }: { icona: string; titolo: ReactNode; children?: ReactNode }) {
-  return <div className="w98-avviso"><Icona nome={icona} lato={64} /><div><b>{titolo}</b>{children && <p>{children}</p>}</div></div>
+export function Avviso({ icona, lato = 64, titolo, children }: { icona: string; lato?: number; titolo: ReactNode; children?: ReactNode }) {
+  return <div className="w98-avviso"><Icona nome={icona} lato={lato} /><div><b>{titolo}</b>{children && <p>{children}</p>}</div></div>
 }
