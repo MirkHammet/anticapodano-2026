@@ -2,7 +2,7 @@
 .regia-tavolo { height: 100dvh; display: grid; grid-template: minmax(0, 1fr) auto auto / 186px minmax(0, 1fr); }
 /* I tasti a sinistra restano alti uguali anche quando compare la striscia dei gacha. */
 .regia-tavolo > .regia-schede { grid-row: 1 / 3; }
-.regia-schede { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 2px; padding: 4px 2px 4px 4px; }
+.regia-schede { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 2px; padding: 4px 2px 4px 4px; }
 .w98 .regia-schede button { min-height: 0; justify-content: flex-start; gap: 8px; padding: 0 10px; white-space: nowrap; }
 .w98 .regia-schede button[aria-current] { background: #fff; box-shadow: var(--incavo); font-weight: 700; }
 .regia-conta { margin-left: auto; min-width: 26px; padding: 1px 6px 3px; background: #d00000; color: #fff; text-align: center; }
@@ -106,10 +106,13 @@
 .regia-tavolo:has(> .regia-coda) .regia-moduli .w98-icona { width: 32px; height: 32px; }
 .w98.regia-tavolo:has(> .regia-coda) .regia-moduli button { min-height: 70px; }
 
+/* Codice per rientrare */
+.regia-rientro { display: grid; gap: 8px; text-align: center; } .regia-rientro svg { width: 100%; max-height: min(300px, 36dvh); }
+
 /* Giochi */
 .scheda-gacha .regia-lista select { width: 8.5em; }
 .scheda-missioni { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); }
-.scheda-missioni:has(> .largo) { grid-template-rows: auto; }
+.scheda-missioni:has(> .largo) { grid-template-rows: auto 1fr; }
 .mi-comandi { display: grid; grid-auto-flow: column; grid-auto-columns: auto; gap: 8px; }
 .w98 .mi-comandi button { padding: 6px 8px; white-space: nowrap; }
 .mi-decidi { display: grid; gap: 10px; align-content: start; }
@@ -119,6 +122,8 @@
 .mi-finita > p { display: flex; align-items: center; gap: 10px; }
 .scheda-missioni .regia-chi button { min-height: 38px; padding: 1px 8px; }
 .regia-chi small { flex: none; font-size: 16.5px; color: #404040; }
+.regia-tavolo:has(> .regia-coda) .sq-anni { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.regia-tavolo:has(> .regia-coda) .scheda-squizz .gruppo { gap: 6px; padding: 16px 12px 8px; }
 .sq-anni button { flex-direction: column; gap: 0; line-height: 1; }
 .sq-anni small { font-size: 16.5px; min-height: 1em; font-weight: 400; }
 .sq-categorie { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -176,7 +181,7 @@
   .regia-tavolo > .regia-schede { grid-row: auto; }
   .regia-coda { grid-column: 1 / -1; }
   .regia .scorre { position: relative; flex: none; max-height: 60vh; }
-  .regia-schede { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
+  .regia-schede { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; }
   .w98 .regia-schede button { min-height: 52px; }
   .regia-scheda { grid-template-columns: minmax(0, 1fr); }
 }
@@ -219,11 +224,66 @@
 .tu-pagina { flex: 1; min-height: 0; padding: 8px 12px; background: #fff; line-height: 1.15; } .tu-pagina b { display: block; margin-bottom: 6px; }
 .tu-elenco { flex: 1; display: grid; grid-auto-rows: minmax(40px, 1fr); gap: 4px; } .w98 .tu-elenco button { min-height: 0; justify-content: flex-start; text-align: left; }
 
-/* Gacha rimasti: due colonne di barre, una riga per modello. */
+/* Gacha rimasti: le serie una accanto all'altra, ognuna col suo elenco. Si vedono tutte subito; se i modelli sono tanti, scorrono insieme. */
 .scheda-gacha .scelte select { width: 8.5em; }
-.ga-resti { columns: 2; column-gap: 24px; padding: 2px 6px; background: #fff; box-shadow: var(--incavo); }
-.ga-resti h4, .ga-resti p { display: grid; grid-template-columns: minmax(0, 1fr) 128px 104px; gap: 8px; align-items: center; min-height: 27px; margin: 0; break-inside: avoid; font: inherit; }
-.ga-resti h4 { grid-template-columns: 16px minmax(0, 1fr) auto; font-weight: 700; padding-top: 4px; break-after: avoid; } .ga-resti h4 i { height: 16px; box-shadow: inset 0 0 0 1px #000; }
-.ga-resti p > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-resti { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 14px; align-content: start; padding: 0 8px 6px; background: #fff; border: 2px solid; border-color: #808080 #fff #fff #808080; }
+.scheda-gacha:has(> .riga.largo) { grid-template-rows: auto 1fr; }
+.ga-resti section { min-width: 0; }
+.ga-resti h4 { position: sticky; top: 0; z-index: 1; display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 8px; align-items: center; margin: 0; padding: 6px 0 4px; background: #fff; font: inherit; font-weight: 700; } .ga-resti h4 i { height: 16px; box-shadow: inset 0 0 0 1px #000; } .ga-resti h4 b { grid-column: 2; font-weight: 400; }
+.ga-resti p { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; padding: 3px 0; } .ga-resti p > span:first-child { grid-column: 1 / -1; line-height: 1.1; }
 .ga-barra { position: relative; height: 21px; background: #d8d8d8; box-shadow: inset 0 0 0 1px #000; overflow: hidden; } .ga-barra i { position: absolute; inset: 1px auto 1px 1px; opacity: 0.7; }
 .ga-barra b { position: absolute; inset: 0; text-align: center; font-size: 16.5px; line-height: 20px; color: #000; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+
+/* La misura vera del tablet: 988x617 a tutto schermo, 988x582 con la barra di stato. Si stringono scritte e spazi, non i tasti. */
+@media (min-width: 901px) and (max-width: 1180px), (min-width: 901px) and (max-height: 680px) {
+  .w98.regia-tavolo { font-size: 16.5px; grid-template-columns: 138px minmax(0, 1fr); }
+  .regia-tavolo .regia-schede { padding: 3px 1px 3px 3px; gap: 1px; }
+  .w98.regia-tavolo .regia-schede button { gap: 6px; padding: 0 5px; }
+  .regia-schede .w98-icona { width: 24px; height: 24px; }
+  .regia-conta { min-width: 20px; padding: 1px 4px 2px; }
+  .regia-tavolo > main { padding: 3px 3px 3px 1px; }
+  .regia-tavolo .w98-titolo { min-height: 30px; }
+  .regia-finestra .w98-corpo { padding: 4px 8px 6px; }
+  .regia-scheda { gap: 14px 8px; padding-top: 8px; }
+  .regia-colonna { gap: 14px; }
+  .regia-tavolo .gruppo { gap: 6px; padding: 13px 8px 8px; }
+  .gruppo > h3 { top: -10px; }
+  .w98.regia-tavolo button:not(.regia-schede *, .w98-comandi *, .regia-aiuto, .regia-coda *) { min-height: 44px; }
+  .w98.regia-tavolo button { padding-inline: 8px; }
+  .regia button.w98-principale { font-size: 16.5px; min-height: 48px; }
+  .regia .spiega, .regia .nota { line-height: 1.1; }
+  .regia-annone { font-size: 33px; }
+  .regia-anno .regia-annone { padding: 2px; }
+  .regia-turno b { font-size: 33px; }
+  .regia-moduli { gap: 6px; }
+  .w98 .regia-moduli button { min-height: 64px; gap: 4px; }
+  .regia-moduli .w98-icona { width: 32px; height: 32px; }
+  .regia .riga { gap: 8px; }
+  .regia .spunta { min-height: 40px; gap: 10px; }
+  .regia-lista li { min-height: 44px; padding: 2px 4px 2px 8px; gap: 8px; }
+  .regia-lista.stretta li { min-height: 34px; }
+  .regia select, .w98.regia-tavolo input:not([type='checkbox'], [type='range']) { min-height: 44px; padding: 4px 8px; }
+  .gruppo-chiuso summary { min-height: 44px; padding: 10px; }
+  .regia .regia-passi { gap: 4px; }
+  .w98 .sq-categorie button { min-height: 48px; }
+  .regia-luci { gap: 2px 8px; }
+  .regia .scorre { min-height: 88px; }
+  .regia-barra { min-height: 54px; }
+  .w98 .regia-barra > button { height: 46px; padding-inline: 8px; }
+  .regia-barra .w98-vassoio { height: 40px; }
+  .regia-coda { padding: 2px 6px 2px 8px; gap: 8px; margin: 0 3px 3px 1px; }
+  .w98 .regia-aiuto { top: 9px; }
+  .regia .in-prova { top: 9px; font-size: 16.5px; }
+  .scheda-serata .regia-anni { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .regia-anni.sq-anni { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
+  .scheda-squizz .gruppo { gap: 4px; }
+  /* Con la striscia dei gacha non c'è posto per tutto: le spiegazioni tornano appena si consegna o si preme "Dopo". */
+  .regia-tavolo:has(> .regia-coda) .spiega { display: none; }
+  .sq-categorie .w98-icona { width: 24px; height: 24px; }
+  .scelta { gap: 6px; }
+  .scelta > div { gap: 4px; }
+  .w98.regia-tavolo .scelta button { padding-inline: 4px; }
+  .w98 .scheda-tombola .to-premi li { min-height: 25px; }
+  .scheda-tombola .regia-colonna { gap: 12px; }
+  .scheda-tombola .regia-colonna .scorre { min-height: 60px; }
+}

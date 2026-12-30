@@ -2,7 +2,10 @@ import { useState } from 'react'
 import { useSessione } from '../comune/sessione'
 import { useClassifica } from '../comune/serata'
 import { supabase } from '../comune/supabase'
-import { useDiretta } from '../comune/diretta'
+import { useDiretta, useFonte } from '../comune/diretta'
+import { movimenti as lireDiTutti } from '../comune/lire'
+import { usePersone } from '../comune/persone'
+import { migliaia } from '../moduli/squizz/motore'
 import { Attendi, Errore, Gruppo } from './Pezzi'
 
 type Movimento = { id: number; punti: number; motivo: string; gioco: string; profilo_id: string; profili: { nome: string } | null }
@@ -17,6 +20,9 @@ export function Punti() {
   const [totale, setTotale] = useState(false)
   const [motivo, setMotivo] = useState('')
   const [quanti, setQuanti] = useState(10)
+  const [lire, setLire] = useState(false)
+  const { nome } = usePersone()
+  const soldi = (useFonte(lireDiTutti)[0] ?? []).filter((m) => !chi.length || chi.includes(m.chi))
   const [errore, setErrore] = useState<string | null>(null)
   const [movimenti, ricarica] = useDiretta(['punti'], async () => {
     const { data } = await supabase.from('punti').select('id, punti, motivo, gioco, profilo_id, profili!punti_profilo_id_fkey(nome)').order('id', { ascending: false }).limit(200)
@@ -67,13 +73,17 @@ export function Punti() {
         </form>
       </Gruppo>
       <Gruppo className="riempie" titolo={chi.length ? 'Registro di chi hai scelto' : 'Registro'} spiega="I punti dati a mano si annullano. Quelli dei giochi si compensano con una riga contraria, così il gioco non li rimette.">
-        <ul className="regia-lista scorre">
+        <div className="regia-due"><button aria-pressed={!lire} onClick={() => setLire(false)}>Punti</button><button aria-pressed={lire} onClick={() => setLire(true)}>Lire</button></div>
+        {lire ? <ul className="regia-lista stretta scorre">
+          {soldi.slice(0, quanti).map((m, i) => <li key={`${m.chi} ${m.da} ${i}`}><span className="cresce"><b>{nome(m.chi)} {m.lire < 0 ? '-' : '+'}{migliaia(Math.abs(m.lire))}</b> {m.motivo}</span></li>)}
+          {!soldi.length && <li>Ancora niente: tutti partono da 100.000.</li>}
+        </ul> : <ul className="regia-lista scorre">
           {visti.slice(0, quanti).map((u) => (
             <li key={u.id}><span className="cresce"><b>{u.profili?.nome} {u.punti > 0 ? '+' : ''}{u.punti}</b> {u.motivo}</span><button onClick={() => annulla(u)}>{u.gioco === 'regia' ? 'Annulla' : 'Compensa'}</button></li>
           ))}
           {!visti.length && <li>Ancora niente.</li>}
-        </ul>
-        {visti.length > quanti && <button onClick={() => setQuanti(quanti + 20)}>Altri movimenti</button>}
+        </ul>}
+        {(lire ? soldi : visti).length > quanti && <button onClick={() => setQuanti(quanti + 20)}>Altri movimenti</button>}
       </Gruppo>
     </>
   )

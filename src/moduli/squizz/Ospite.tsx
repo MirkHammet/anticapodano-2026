@@ -4,7 +4,8 @@ import { useClassifica } from '../../comune/serata'
 import { useFacce } from '../../comune/facce'
 import { Ordine, inOrdine } from './Ordine'
 import { Avviso, Blocchi, Finestra, Icona } from '../../comune/win98/Win98'
-import { aParole, lire, migliaia, senzaPunti, soluzione, useImmagine, useRisposta, useSquizz, type Round } from './motore'
+import { Esatto } from './Esatto'
+import { aParole, esatto, lire, migliaia, senzaPunti, soluzione, useImmagine, useRisposta, useSquizz, type Round } from './motore'
 import { CITAZIONE, Cruscotto, LETTERE, Lettore, iconaRound, nomeSquizz, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
 
@@ -38,7 +39,7 @@ export default function Ospite() {
   const chiusa = fase === 'esito'
   const prezzo = round.tipo === 'prezzo'
   const prezzoAperto = prezzo && !chiusa && !mia
-  const piede = mia ? (mia.esito === 'arrivata' ? `Risposta registrata${mia.valore !== undefined ? `: ${lire(mia.valore)}` : ''}` : mia.esito === 'tardi' ? 'Arrivata tardi, la rete ha fatto cilecca.' : 'Invio in corso...')
+  const piede = mia ? (mia.esito === 'arrivata' ? `Risposta registrata${mia.valore !== undefined ? `: ${lire(mia.valore)}` : ''}` : mia.esito === 'tardi' ? 'Arrivata tardi, la rete ha fatto cilecca.' : 'Non ancora registrata: la sto mandando...')
     : fase === 'conti' ? 'Tempo scaduto' : fase === 'pronti' ? 'Leggi bene, si parte tra un attimo' : prezzo ? 'Scrivi quanto costava, in lire' : 'Tocca la risposta: vale la prima'
   const oggetto = (
     <div className="sq-cosa">
@@ -47,16 +48,17 @@ export default function Ospite() {
     </div>
   )
   return (
-    <Finestra className="sq-telefono" avviso icona={iconaRound(round)}
+    <Finestra className={`sq-telefono ${mia ? `sq-${mia.esito.replace(' ', '-')}` : ''}`} avviso icona={iconaRound(round)}
       titolo={<><span>{titoloRound(round)} - </span><span>{round.posizione > 30 && round.anno > 1 ? `extra ${round.posizione - (round.posizione > 60 ? 60 : 30)}` : round.posizione}</span></>}
       stato={[chiusa ? 'Guarda la TV, poi si riparte' : <span key="p" className="sq-piede" role="status">{piede}</span>]}>
+      {chiusa && esatto(round, esito) && <Esatto premio={`${senzaPunti(round.anno) ? '' : '+1 punto e '}15.000 lire`} />}
       {!chiusa && <div className={prezzoAperto ? 'sq-prezzo-aperto' : ''}><Cruscotto risposte={round.risposto.length} secondi={fase === 'pronti' ? stato.tempo_s : secondi} fase={fase} alto={40} /></div>}
       {!chiusa && <Blocchi className="sq-tempo" resta={fase === 'pronti' ? 1 : resta} quanti={20} poco={fase === 'rispondi' && secondi <= 5} />}
       {chiusa && (
         <div className="w98-incavo sq-risultato sq-piede" role="status">
           <Icona nome={`faccina_${esito?.ok || (esito && esito.punti > 0) ? 'cool' : 'ko'}`} lato={78} />
           <div>
-            <b>{esito ? (esito.ok ? 'Giusta!' : prezzo ? (esito.punti > 0 ? 'Ci sei andato vicino' : 'Lontanuccio.') : 'Sbagliata.') : mia?.esito === 'tardi' ? 'Arrivata tardi' : 'Nessuna risposta'}</b>
+            <b>{esito ? (esito.ok ? 'Giusta!' : prezzo ? (esito.punti > 0 ? 'Ci sei andato vicino' : 'Lontanuccio.') : 'Sbagliata.') : mia?.esito === 'tardi' ? 'Arrivata tardi' : mia ? 'La sto ancora mandando...' : 'Nessuna risposta'}</b>
             <p>{!senzaPunti(round.anno) && esito && esito.punti > 0 ? `+${esito.punti} punti nello Squizz` : senzaPunti(round.anno) || round.tipo === 'videogioco' ? 'Tanto qui si gioca senza punti' : 'Niente punti stavolta'}</p>
           </div>
         </div>
@@ -78,7 +80,8 @@ export default function Ospite() {
                 const n = i + 1
                 const classe = mia?.scelta === n ? 'scelta' : ''
                 return (
-                  <button key={n} className={classe} aria-pressed={mia?.scelta === n} disabled={!aperta} onClick={() => rispondi({ scelta: n })}>
+                  // Vale quando il dito tocca, non quando si alza: se nel frattempo scivola, il telefono non lo conta come un tocco.
+                  <button key={n} className={classe} aria-pressed={mia?.scelta === n} disabled={!aperta} onPointerDown={() => rispondi({ scelta: n })} onClick={() => rispondi({ scelta: n })}>
                     <Icona nome={`lettera_${LETTERE[i]}`} lato={40} /><span>{testo}</span>
                   </button>
                 )

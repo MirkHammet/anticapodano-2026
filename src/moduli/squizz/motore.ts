@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
 import { direttaViva, suCambio, suDiretta } from '../../comune/collegamento'
 import { useDiretta } from '../../comune/diretta'
-import { useAdesso } from '../../comune/orologio'
+import { adesso, useAdesso } from '../../comune/orologio'
 
 // Tutta la logica dello Squizz lato client. Gli schermi (Ospite, Tv, Regia) disegnano soltanto:
 // per cambiare grafica si toccano loro e squizz.css, non questo file.
@@ -146,8 +146,12 @@ function calcolaFase(stato: Stato | null, round: Round | null, ora: number): Fas
 }
 
 export type Risposta = { scelta?: number; valore?: number }
-type Invio = Risposta & { round: number; esito: 'in viaggio' | 'arrivata' | 'tardi' }
+type Invio = Risposta & { round: number; esito: 'in viaggio' | 'arrivata' | 'tardi'; /** Quando il dito ha toccato, sull'ora del server: conta questo, non l'arrivo. */ toccata?: number }
 const CASSETTO = 'squizz-risposta'
+/** Se il server non risponde entro tanto si rimanda, senza abbandonare il tentativo di prima: vale il primo che arriva. */
+const RIMANDA_MS = 1_200
+/** Il server non accetta più una risposta toccata da più tempo: si smette di provare. */
+const RINUNCIA_MS = 20_000
 
 /** La propria risposta: si vede subito, si rimanda da sola finché il server non la conferma, sopravvive a una ricarica. */
 export function useRisposta(round: Round | null) {
@@ -162,29 +166,30 @@ export function useRisposta(round: Round | null) {
   }, [])
 
   const rispondi = useCallback((r: Risposta) => {
-    if (round && !mio) segna({ ...r, round: round.id, esito: 'in viaggio' })
+    if (round && !mio) segna({ ...r, round: round.id, esito: 'in viaggio', toccata: adesso() })
   }, [round, mio, segna])
 
-  const daMandare = mio?.esito === 'in viaggio' ? mio : null
+  // Anche quando sullo schermo c'è già la domanda dopo: quella di prima non si perde per strada.
+  const daMandare = invio?.esito === 'in viaggio' ? invio : null
   useEffect(() => {
     if (!daMandare) return
     let vivo = true
-    let attesa: number | undefined
-    const manda = async (giro: number) => {
-      const { data, error } = await supabase.rpc('squizz_rispondi', {
-        round: daMandare.round, scelta: daMandare.scelta ?? null, valore: daMandare.valore ?? null,
-      }).abortSignal(AbortSignal.timeout(3_000))
-      if (!vivo) return
-      if (!error && data) {
-        if (data.tardi) segna({ ...daMandare, esito: 'tardi' })
-        // Se il server ne aveva già una, vale quella.
-        else segna({ round: daMandare.round, esito: 'arrivata', scelta: data.scelta ?? undefined, valore: data.valore ?? undefined })
-      } else {
-        attesa = window.setTimeout(() => manda(giro + 1), Math.min(2_000, 250 * 2 ** giro))
-      }
+    const { round, scelta, valore, toccata = adesso() } = daMandare
+    const chiudi = (i: Invio) => { if (vivo) { vivo = false; clearInterval(t); segna(i) } }
+    const manda = async () => {
+      if (adesso() - toccata > RINUNCIA_MS) return chiudi({ ...daMandare, esito: 'tardi' })
+      const { data, error } = await supabase.rpc('squizz_rispondi', { round, scelta: scelta ?? null, valore: valore ?? null, toccata: new Date(toccata).toISOString() })
+        .abortSignal(AbortSignal.timeout(6_000))
+      if (error || !data) return
+      if (data.tardi) chiudi({ ...daMandare, esito: 'tardi' })
+      // Se il server ne aveva già una, vale quella.
+      else chiudi({ round, esito: 'arrivata', scelta: data.scelta ?? undefined, valore: data.valore ?? undefined })
     }
-    manda(0)
-    return () => { vivo = false; clearTimeout(attesa) }
+    const prova = () => { manda().catch(() => undefined) }
+    const t = window.setInterval(prova, RIMANDA_MS)
+    prova()
+    window.addEventListener('online', prova)
+    return () => { vivo = false; clearInterval(t); window.removeEventListener('online', prova) }
   }, [daMandare, segna])
 
   return { mia: mio, rispondi }
@@ -273,6 +278,8 @@ export function aParole(n: number): string {
   if (n) pezzi.push(String(n))
   return pezzi.join(' e ')
 }
+/** Prezzo azzeccato alla lira. */
+export const esatto = (r: Round, e: Esito | null | undefined) => r.tipo === 'prezzo' && e?.valore != null && String(e.valore) === r.soluzione
 /** La soluzione di un prezzo arriva come numero: qui diventa leggibile. */
 export const soluzione = (r: Round) => (r.tipo === 'prezzo' && r.soluzione ? lire(Number(r.soluzione)) : r.soluzione)
 const TAGLI = [500000, 100000, 50000, 10000, 5000, 2000, 1000, 500, 200, 100, 50, 20, 10, 5, 2, 1]

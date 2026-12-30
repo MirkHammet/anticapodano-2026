@@ -118,7 +118,7 @@ begin
     end if;
     update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
   end loop;
-  assert (select array_agg(usata order by id) = '{1,2}' and bool_and(categoria = 'cartoni' and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo = 'cartone'), 'due sigle con i punti';
+  assert (select array_agg(usata order by id) = '{1,2}' and bool_and(categoria = 'musica' and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo = 'cartone'), 'due sigle con i punti';
   assert not exists (select 1 from public.squizz_scorte() where anno = 1994 and categoria = 'cartoni') and (select restano from public.squizz_scorte() where anno = 0 and categoria = 'cartoni') = 1, 'sigla già sentita, 1989 pescabile';
   -- Film: colonne sonore dalla cartella degli estratti, citazioni anche senza. Dalla più famosa, con i punti; estratti e battute già usciti non tornano.
   insert into bozze.squizz_colonne (anno, posizione, film, alternative, file) values
@@ -141,7 +141,7 @@ begin
     end if;
     update public.squizz_round set scade_il = now() - interval '5 s' where stato = 'aperto'; perform public.squizz_avanza();
   end loop;
-  assert (select array_agg(tipo || usata order by id) = '{citazione1,citazione2,colonna1,colonna2}' and bool_and(categoria = 'schermo' and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo in ('colonna', 'citazione')), 'film con i punti';
+  assert (select array_agg(tipo || usata order by id) = '{citazione1,citazione2,colonna1,colonna2}' and bool_and(categoria = case tipo when 'colonna' then 'musica' else 'cultura' end and (esiti -> 0 ->> 'punti')::int > 0) from public.squizz_round where tipo in ('colonna', 'citazione')), 'film con i punti';
   assert not exists (select 1 from public.squizz_scorte() where anno = 1994 and categoria = 'colonne') and not exists (select 1 from public.squizz_scorte() where anno = 1996 and categoria = 'citazioni')
     and (select restano from public.squizz_scorte() where anno = 0 and categoria = 'colonne') = 1, 'film già usciti';
   -- Da tutti gli anni: mai domande di serie di un anno ancora da giocare.
@@ -181,7 +181,7 @@ begin
       perform pg_temp.fermo();
       visti := visti || g.esito;
     end loop;
-    assert (select count(*) from public.palline where profilo_id = pg_temp.id(i) and gioco = 'rota' and aperta_il is null and serie is not null and consegnata_il is null) = 1, 'pallina del turno';
+    assert (select count(*) from public.palline where profilo_id = pg_temp.id(i) and gioco = 'rota' and aperta_il is null and serie is not null and consegnata_il is not null) = 1, 'pallina del turno, già consegnata';
   end loop;
   assert (select min(lire) >= 0 from public.portafogli), 'portafoglio sotto zero';
   assert (select count(*) from public.palline where gioco = 'rota') = 10, 'dieci palline';
@@ -214,7 +214,7 @@ begin
   perform pg_temp.sono(0); update public.rota_stato set max_premi = 1;
   delete from public.rota_giri where profilo_id = pg_temp.id(2) and esito = 'gadget';
   assert private.rota_prossimo(1993) = pg_temp.id(2), 'prima chi può vincere';
-  delete from public.squizz_round where anno = 1993; delete from public.punti where gioco = 'squizz'; update public.rota_stato set max_premi = 3;
+  delete from public.squizz_round where anno = 1993; delete from public.punti where gioco = 'squizz'; update public.rota_stato set max_premi = 2;
 
   -- Libera: si vincono i gacha fino al massimo a testa, e si gira anche più volte di fila.
   perform public.rota_regia('libera', '{"attiva":true}');
@@ -227,16 +227,16 @@ begin
     select * into g from public.rota_giri order by id desc limit 1; visti := visti || g.esito;
     exit when g.esito = 'niente';
   end loop;
-  assert cardinality(array_positions(visti, 'gadget')) = 3 - k and g.esito = 'niente' and (select count(*) from public.palline) = n + 3 - k, 'libera: tre gacha in tutto, poi niente';
+  assert cardinality(array_positions(visti, 'gadget')) = 2 - k and g.esito = 'niente' and (select count(*) from public.palline) = n + 2 - k, 'libera: due gacha in tutto, poi niente';
   perform pg_temp.sono(0); perform public.rota_regia('libera', '{"attiva":false}');
 end $$;
 
 -- ---------------------------------------------------------------- asta
-do $$ begin assert (select lire_per_punto = 1000 from public.asta_stato) and (select punti_riuscita = 5 from public.missioni_stato), 'valori del 29/12'; end $$;
+do $$ begin assert (select punti_riuscita = 5 from public.missioni_stato), 'valori del 29/12'; end $$;
 do $$
 declare l public.asta_lotti; j jsonb; soldi int;
 begin
-  update public.asta_stato set lire_per_punto = 0; delete from public.lire;
+  delete from public.lire;
   perform pg_temp.sono(0); perform public.asta_regia('apri');
   select * into l from public.asta_lotti order by id desc limit 1;
   assert (select modulo from public.serata) = 'asta' and l.scade_il > now() + interval '20 s', 'apertura';
@@ -371,29 +371,7 @@ begin
   delete from public.palline; delete from public.asta_lotti;
   perform pg_temp.sono(1);
   assert pg_temp.rifiuta('select public.gacha_regia(''azzera'')'), 'regia chiusa agli ospiti';
-  -- Fine anno: una a chi vince, una al migliore nei prezzi, e il secondo giro non ne aggiunge.
   perform pg_temp.sono(0);
-  insert into public.squizz_round (anno, posizione, usata, tipo, stato, testo, inizia_il, scade_il, esiti) values
-    (1992, 1, 1, 'domanda', 'chiuso', 'x', now(), now(), jsonb_build_array(jsonb_build_object('p', pg_temp.id(2), 'ok', true, 'punti', 10, 'ms', 900), jsonb_build_object('p', pg_temp.id(3), 'ok', false, 'punti', 0, 'ms', 900))),
-    (1992, 2, 2, 'prezzo', 'chiuso', 'x', now(), now(), jsonb_build_array(jsonb_build_object('p', pg_temp.id(2), 'ok', true, 'punti', 4, 'ms', 900), jsonb_build_object('p', pg_temp.id(3), 'ok', true, 'punti', 8, 'ms', 900)));
-  perform public.gacha_regia('automatico', '{"gioco":"houston","attivo":false}');
-  perform private.palline_anno(1992, true);
-  assert (select array_agg(gioco) from public.palline) = array['squizz'], 'automatici spenti';
-  perform public.gacha_regia('anno', '{"anno":1992}'); perform public.gacha_regia('anno', '{"anno":1992}');
-  assert (select count(*) = 2 and bool_and(profilo_id = pg_temp.id(case gioco when 'squizz' then 2 else 3 end)) from public.palline), 'palline dell''anno';
-  -- In coda finché la regia non consegna: non si apre, e se il vincitore cambia passa a quello giusto. Dopo, resta dov'è.
-  assert (select bool_and(consegnata_il is null) from public.palline), 'premi in coda';
-  select * into p from public.palline where gioco = 'squizz';
-  perform pg_temp.sono(2); assert pg_temp.rifiuta(format('select public.pallina_apri(%s)', p.id)), 'aperta prima della consegna'; perform pg_temp.sono(0);
-  update public.squizz_round set stato = 'annullato' where anno = 1992 and posizione = 1; perform private.palline_anno(1992, null);
-  assert (select profilo_id = pg_temp.id(3) from public.palline where id = p.id), 'il premio segue il vincitore';
-  -- Il primo dell'anno è anche il migliore nei prezzi: quel gacha va al secondo nei prezzi.
-  assert (select profilo_id = pg_temp.id(2) from public.palline where gioco = 'houston'), 'prezzi al secondo';
-  perform public.gacha_regia('consegna', jsonb_build_object('ids', jsonb_build_array(p.id)));
-  update public.squizz_round set stato = 'chiuso' where anno = 1992 and posizione = 1; perform private.palline_anno(1992, null);
-  assert (select profilo_id = pg_temp.id(3) and consegnata_il is not null from public.palline where id = p.id)
-    and (select count(*) from public.palline where consegnata_il is null) = 1, 'consegnato';
-  perform pg_temp.sono(3); perform public.pallina_apri(p.id); perform pg_temp.sono(0);
   -- La prima missione riuscita ne dà una; annullata, sparisce.
   insert into public.missioni (profilo_id, origine, difficolta, titolo, testo, riuscita) values (pg_temp.id(5), 90, 1, 'x', 'x', 'x');
   update public.missioni set stato = 'riuscita' where profilo_id = pg_temp.id(5);
@@ -440,14 +418,14 @@ begin
   assert (select faccia like '%CCCC' and avatar like '%DDDD' from public.facce where profilo_id = pg_temp.id(1)), 'avatar dalla regia';
   delete from public.facce;
 
-  -- Urna piccola: 18 pezzi più 18 d'oro, palline chiuse comprese, poi basta.
-  delete from public.palline;
+  -- Urna piccola: 18 pezzi più 18 d'oro, meno i sei del podio, palline chiuse comprese, poi basta.
+  perform public.gacha_regia('azzera');
   assert pg_temp.rifiuta('select public.gacha_regia(''copie'', ''{"copie":1}'')'), 'copie intoccabili';
   update public.gadget set copie = 1, copie_oro = 1;
   perform public.gacha_regia('dai', jsonb_build_object('richiesta', 'a', 'chi', (select jsonb_agg(pg_temp.id(g)) from generate_series(0, 9) g)));
   perform public.gacha_regia('dai', jsonb_build_object('richiesta', 'a', 'chi', (select jsonb_agg(pg_temp.id(g)) from generate_series(0, 9) g)));
   assert (select count(*) from public.palline) = 10, 'regalo doppio';
-  for i in 1..26 loop perform public.gacha_regia('dai', jsonb_build_object('richiesta', 'b' || i, 'chi', jsonb_build_array(pg_temp.id(1)))); end loop;
+  for i in 1..20 loop perform public.gacha_regia('dai', jsonb_build_object('richiesta', 'b' || i, 'chi', jsonb_build_array(pg_temp.id(1)))); end loop;
   assert pg_temp.rifiuta(format('select public.gacha_regia(''dai'', %L)', jsonb_build_object('richiesta', 'c', 'chi', jsonb_build_array(pg_temp.id(1))))), 'più palline che pezzi';
   assert pg_temp.rifiuta('select public.asta_regia(''apri'')'), 'all''asta un pezzo già promesso';
   assert private.pallina_dai(pg_temp.id(1), 'x', 'x', 'x') is null, 'urna promessa';
@@ -456,7 +434,8 @@ begin
     select * into q from public.palline where id = p.id; perform public.pallina_apri(p.id);
     assert q.gadget_id is not null and q = (select x from public.palline x where id = p.id), 'aperta una volta sola';
   end loop;
-  assert (select count(distinct (gadget_id, oro)) from public.palline) = 36 and (select count(*) from private.urna) = 0, 'ogni pezzo una volta';
+  assert (select count(distinct (gadget_id, oro)) from public.palline) = 30 and (select count(*) from private.urna) = 0
+    and (select count(*) = 6 and count(*) filter (where v.oro) = 3 from private.riserva v where not exists (select 1 from public.palline z where z.gadget_id = v.gadget_id and z.oro = v.oro)), 'ogni pezzo una volta, quelli del podio mai';
 
   -- Scambio: chi riceve accetta, i pezzi cambiano padrone, le altre proposte cadono.
   perform pg_temp.sono(2); select * into p from public.palline where profilo_id = pg_temp.id(2); select * into q from public.palline where profilo_id = pg_temp.id(3);
@@ -476,7 +455,7 @@ begin
   assert (select profilo_id from public.palline where id = p.id) = pg_temp.id(9) and (select count(*) from private.urna) = 1, 'sposta e togli';
 
   -- Finisce una serie: via il suo spicchio e un gruppo, la distribuzione resta quella. Le palline di serie pescano solo lì.
-  delete from public.palline; perform private.rota_aggiorna();
+  perform public.gacha_regia('azzera'); update public.gadget set copie = 2; perform private.rota_aggiorna();
   assert (select count(*) from public.rota_spicchi where attivo) = 24, 'spicchi tutti dentro';
   for i in 1..8 loop
     select private.pallina_dai(pg_temp.id(1), 'x', 'x', 's' || i, now() - interval '1 s', 2::smallint) into n;
@@ -494,17 +473,13 @@ begin
   delete from public.palline; perform private.rota_aggiorna();
 
   -- Il caso è davvero caso: su 3600 estrazioni ogni pezzo esce circa 100 volte.
-  delete from public.palline;
+  perform public.gacha_regia('azzera'); update public.gadget set copie = 1;
   select array_agg(c) into visti from (select count(*)::int as c from generate_series(1, 3600) x cross join lateral
     (select gadget_id, oro from private.urna where x > 0 order by random() limit 1) u group by gadget_id, oro) t;
   assert cardinality(visti) = 36 and (select min(v) > 55 and max(v) < 150 from unnest(visti) v), 'estrazione storta: ' || visti::text;
 
-  -- I punti usciti dalla Ruota sono a caso: tre persone devono comunque averne.
-  insert into public.punti (profilo_id, punti, gioco, motivo) select pg_temp.id(x), 500, 'regia', 'podio finto' from generate_series(5, 7) x;
-  perform public.gacha_regia('podio');
-  assert (select count(distinct profilo_id) from public.palline where gioco = 'podio') = 3 and pg_temp.rifiuta('select public.gacha_regia(''podio'')'), 'podio';
-  delete from public.squizz_round where anno = 1992; delete from public.palline;
-  update public.gadget set copie = 4, copie_oro = 0; perform public.gacha_regia('automatico', '{"gioco":"houston","attivo":true}');
+  delete from public.palline;
+  update public.gadget set copie = 4, copie_oro = 0;
 end $$;
 
 -- Cosa vede un invitato con il ruolo vero dei client.
@@ -543,7 +518,7 @@ select public.missioni_regia('azzera');
 do $$ begin assert not exists (select 1 from public.lire where riferimento ~ '^(missione|cambio):'), 'spese azzerate'; end $$;
 update public.missioni_stato set sgamate = 2;
 delete from public.palline; update public.gadget set copie = 4, copie_oro = 0;
-update public.asta_stato set un_lotto_a_testa = false, lire_per_punto = 1000; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
+update public.asta_stato set un_lotto_a_testa = false; update public.squizz_stato set anno = null, attivo = false, extra = null, brani_pronti = false;
 delete from auth.users where id >= '00000000-0000-0000-0000-000000000010';
 update public.serata set modulo = 'attesa', annuncio = null;
 insert into public.antinatale_gacha (gadget_id, di) values (2, 'reduce'), (11, 'reduce');

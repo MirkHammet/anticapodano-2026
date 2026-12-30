@@ -2,33 +2,32 @@ import { useState } from 'react'
 import { chiama, useDiretta } from '../comune/diretta'
 import { oraItaliana } from '../comune/orologio'
 import { usePersone } from '../comune/persone'
-import { useSerata } from '../comune/serata'
 import { supabase } from '../comune/supabase'
 import { rimasti, useGadget, type Gacha as Macchina } from '../moduli/gadget/motore'
 import { Conferma } from './Conferma'
 import { Attendi, Errore, Gruppo } from './Pezzi'
 
-const AUTOMATICI = { squizz: 'Chi vince l\'anno allo Squizz', houston: 'Il migliore dell\'anno nei prezzi (il secondo, se ha già vinto l\'anno)', missioni: 'La prima missione riuscita' }
+/** I giochi che danno gacha. Con la consegna automatica il telefono lo può aprire subito, senza passare dalla coda. */
+const GIOCHI = { rota: 'Ruota', missioni: 'Prima missione riuscita', tombola: 'Primo terno', fotten: 'Prima vittoria a Fotten', asta: 'Asta', anno: 'Cambio anno', finale: 'Cerimonia finale' }
 
 /** Coda dei gacha vinti, regali a mano e correzioni. Le copie sono quelle stampate: non si toccano. Cosa c'è dentro lo decide sempre il caso. */
 export function Gacha() {
   const g = useGadget()
-  const { serata } = useSerata()
   const { persone, nome } = usePersone()
   const [chi, setChi] = useState<string[]>([])
   const [motivo, setMotivo] = useState('')
   const [quante, setQuante] = useState(6)
   const [di, setDi] = useState('')
-  const [resti, setResti] = useState(false)
+  const [pagina, setPagina] = useState<'resti' | 'regole' | null>(null)
   const [errore, setErrore] = useState<string | null>(null)
-  const [fatto, setFatto] = useState<string | null>(null)
+
   const [stato, ricaricaStato] = useDiretta(['gacha_stato'], async () => {
     const [s, a] = await Promise.all([
-      supabase.from('gacha_stato').select('automatici').eq('id', 1).maybeSingle(),
+      supabase.from('gacha_stato').select('subito').eq('id', 1).maybeSingle(),
       supabase.from('antinatale_gacha').select('di, profilo_id'),
     ])
     if (!s.data || !a.data) return null
-    return { automatici: s.data.automatici as string[], antinatale: a.data as { di: string; profilo_id: string | null }[] }
+    return { subito: s.data.subito as string[], antinatale: a.data as { di: string; profilo_id: string | null }[] }
   }, 10_000)
   if (!g || !stato) return <Attendi />
   if (!g.gadget.length) return <p>I gacha non sono ancora stati caricati.</p>
@@ -39,27 +38,44 @@ export function Gacha() {
     return !e
   }
   const { coda } = g
-  // Se non c'è nessuno da premiare il server non fa niente: qui lo si dice, se no sembra un tasto rotto.
-  const premia = async (azione: 'anno' | 'podio') => {
-    setFatto(null)
-    const anno = serata?.anno
-    if (!(await comanda(azione, azione === 'anno' ? { anno } : {}))) return
-    const q = supabase.from('palline').select('id, profilo_id, consegnata_il').order('id')
-    const { data } = await (azione === 'podio' ? q.eq('gioco', 'podio') : q.in('gioco', ['squizz', 'houston']).eq('riferimento', `anno:${anno}`))
-    if (!data) return
-    if (!data.length) return setErrore(azione === 'podio' ? 'Nessuno ha più di zero punti: il podio è ancora vuoto.' : `Nessuno ha ancora fatto punti con le domande del ${anno}.`)
-    const inCoda = data.filter((p) => !p.consegnata_il).map((p) => nome(p.profilo_id))
-    setFatto(inCoda.length ? `In coda per ${inCoda.join(', ')}. Ora premi Consegna.` : 'Già consegnati.')
-  }
+  /** Chi ha avuto cosa alla cerimonia, una riga per premio. */
+  const premiati = [...g.palline, ...coda].filter((p) => p.gioco === 'podio' || p.gioco === 're').sort((a, b) => a.id - b.id)
+  const righe = [...new Set(premiati.map((p) => p.motivo))].map((motivo) => ({ motivo, chi: premiati.find((p) => p.motivo === motivo)!.profilo_id, quanti: premiati.filter((p) => p.motivo === motivo).length }))
   const totale = g.gadget.reduce((s, x) => s + x.copie + x.copie_oro, 0)
   const stasera = g.palline.filter((p) => p.gioco !== 'antinatale')
   const suoi = stasera.filter((p) => !di || p.profilo_id === di)
   const reduci = [...new Set(stato.antinatale.map((x) => x.di))].sort().map((di) => ({ di, a: stato.antinatale.find((x) => x.di === di)?.profilo_id ?? '', quanti: stato.antinatale.filter((x) => x.di === di).length }))
   const soli = reduci.filter((r) => !r.a).length
-  if (resti) return (
+  const torna = <button onClick={() => setPagina(null)}>Torna ai gacha</button>
+  if (pagina === 'regole') return (
     <>
       <Errore testo={errore} />
-      <div className="riga largo"><button onClick={() => setResti(false)}>Torna ai gacha</button><span className="cresce" />
+      <div className="riga largo">{torna}</div>
+      <Gruppo titolo="Consegna automatica" spiega="Accesa: il gacha arriva subito sul telefono di chi lo vince. Spenta: aspetta in coda la tua conferma.">
+        <div className="ga-subito">{Object.entries(GIOCHI).map(([gioco, testo]) => (
+          <label className="spunta" key={gioco}>
+            <input type="checkbox" checked={stato.subito.includes(gioco)} onChange={(e) => comanda('subito', { gioco, attivo: e.target.checked })} />{testo}
+          </label>
+        ))}</div>
+      </Gruppo>
+      <Gruppo className="riempie" titolo={`Vinti all'Antinatale${soli > 0 ? `: ${soli} da collegare` : ''}`} spiega="Si collegano da soli quando qualcuno si iscrive con lo stesso nome. Se ne ha usato un altro, sceglilo qui.">
+        <ul className="regia-lista scorre">
+          {reduci.map((r) => (
+            <li key={r.di}><span className="cresce">{r.di}: {r.quanti}</span>
+              <select value={r.a} aria-label={`Profilo di ${r.di}`} onChange={(e) => comanda('antinatale', { di: r.di, a: e.target.value })}>
+                <option value="" disabled>Non ancora iscritto</option>
+                {persone.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
+              </select></li>
+          ))}
+          {!reduci.length && <li>Nessuno.</li>}
+        </ul>
+      </Gruppo>
+    </>
+  )
+  if (pagina === 'resti') return (
+    <>
+      <Errore testo={errore} />
+      <div className="riga largo">{torna}<span className="cresce" />
         <Conferma className="pericolo" testo="Azzera i gacha" domanda={`Tornano tutti in palio, anche i ${stasera.filter((p) => p.aperta_il).length} aperti?`} fai={() => comanda('azzera')} /></div>
       <Rimasti g={g} />
     </>
@@ -98,19 +114,16 @@ export function Gacha() {
       </div>
 
       <div className="regia-colonna">
-      <Gruppo titolo="Premi dell'anno e del podio" spiega="Un gacha in coda a chi ha vinto l'anno o ai primi tre in classifica. Non raddoppiano.">
-        <div className="scelte">
-          {!!serata?.anno && serata.anno > 1989 && <button onClick={() => premia('anno')}>Premia i vincitori del {serata.anno}</button>}
-          <Conferma testo="Premia il podio" domanda="Un gacha ai primi tre?" fai={() => premia('podio')} />
-        </div>
-        {fatto && <p role="status"><b>{fatto}</b></p>}
+      <Gruppo titolo="Cerimonia finale" spiega="A fine serata, una volta sola: gacha al podio, al re dello Squizz, ai migliori delle categorie e all'anno ancora aperto. Chiude anche lo Squizz.">
+        {righe.length ? <ul className="regia-lista stretta">{righe.map((r) => <li key={r.motivo}><span className="cresce"><b>{nome(r.chi)}</b> {r.motivo}</span><span>{r.quanti === 1 ? '1 gacha' : `${r.quanti} gacha`}</span></li>)}</ul>
+          : <Conferma testo="Fai la cerimonia finale" domanda="Finiti i giochi? Si fa una volta sola." fai={() => comanda('finale')} />}
       </Gruppo>
 
       <Gruppo className="riempie" titolo={`Consegnati: ${stasera.length}. In palio ${totale - stasera.length - coda.length} su ${totale}`} spiega="Di chi sono e da dove arrivano. Puoi passarlo a un altro, o toglierlo: il pezzo torna nella macchina.">
         <ul className="regia-lista scorre">
           {[...suoi].reverse().slice(0, quante).map((p) => {
             const da = g.avutoDa(p)
-            return <li key={p.id}><span className="cresce"><b>{g.pezzo(p.id)}</b><small>{p.motivo}, alle {oraItaliana(Date.parse(p.vinta_il))}{da && `. Da ${nome(da)}, in scambio`}</small></span>
+            return <li key={p.id}><span className="cresce"><b>{g.pezzo(p.id)}</b><small>{p.motivo}, alle {oraItaliana(Date.parse(p.vinta_il))}{da && `. Da ${nome(da.chi)}, ${da.come}`}</small></span>
               <select value={p.profilo_id} aria-label={`Di chi è: ${g.pezzo(p.id)}`} onChange={(e) => comanda('sposta', { pallina: p.id, a: e.target.value })}>
                 {persone.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
               </select>
@@ -121,35 +134,11 @@ export function Gacha() {
         <div className="scelte">
           <select value={di} aria-label="Di chi" onChange={(e) => setDi(e.target.value)}><option value="">Di tutti</option>{persone.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
           {suoi.length > quante && <button onClick={() => setQuante(quante + 20)}>Altri gacha</button>}
-          <button onClick={() => setResti(true)}>Rimasti</button>
+          <button onClick={() => setPagina('resti')}>Rimasti</button>
+          <button onClick={() => setPagina('regole')}>Impostazioni{soli > 0 && ` (${soli})`}</button>
         </div>
       </Gruppo>
 
-      <details className="gruppo-chiuso">
-        <summary>Premi che vanno in coda da soli</summary>
-        {Object.entries(AUTOMATICI).map(([gioco, testo]) => (
-          <label className="spunta" key={gioco}>
-            <input type="checkbox" checked={stato.automatici.includes(gioco)} onChange={(e) => comanda('automatico', { gioco, attivo: e.target.checked })} />{testo}
-          </label>
-        ))}
-        <p className="nota">Ruota, asta, tombola e prima vittoria a Fotten mettono in coda sempre.</p>
-      </details>
-
-      {reduci.length > 0 && (
-        <details className="gruppo-chiuso">
-          <summary>Vinti all'Antinatale{soli > 0 && `: ${soli} da collegare`}</summary>
-          <p className="nota">Si collegano da soli quando qualcuno si iscrive con lo stesso nome. Se ne ha usato un altro, sceglilo qui.</p>
-          <ul className="regia-lista">
-            {reduci.map((r) => (
-              <li key={r.di}><span className="cresce">{r.di}: {r.quanti}</span>
-                <select value={r.a} aria-label={`Profilo di ${r.di}`} onChange={(e) => comanda('antinatale', { di: r.di, a: e.target.value })}>
-                  <option value="" disabled>Non ancora iscritto</option>
-                  {persone.map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}
-                </select></li>
-            ))}
-          </ul>
-        </details>
-      )}
       </div>
     </>
   )

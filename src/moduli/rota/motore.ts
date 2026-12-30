@@ -20,7 +20,7 @@ export type Giro = {
   /** La penitenza, se un giorno tornano sulla ruota. */
   testo: string | null
 }
-export type StatoRota = { libera: boolean; max_premi: number }
+export type StatoRota = { libera: boolean; max_premi: number; senza_limite: boolean }
 export type Spicchio = { id: number; tipo: 'gadget' | 'punti' | 'lire' | 'penitenza'; valore: number | null; serie: number | null }
 export type Serie = { id: number; nome: string; colore: string }
 
@@ -109,7 +109,7 @@ export function racconta(r: Rota, nome: (id: string | null) => string): { titolo
   const chi = nome(g.profilo_id)
   const n = Math.abs(g.valore ?? 0)
   switch (g.esito) {
-    case 'gadget': return { titolo: `${chi} vince!`, testo: `Un gacha ${r.serie.find((s) => s.id === g.serie)?.nome ?? ''}. Si apre quando la regia dà il via` }
+    case 'gadget': return { titolo: `${chi} vince!`, testo: `Un gacha ${r.serie.find((s) => s.id === g.serie)?.nome ?? ''}. Si apre dal telefono` }
     case 'punti': return { titolo: `${conSegno(g.valore!)} ${n === 1 ? 'punto' : 'punti'}`, testo: g.valore === 3 ? `Il colpo grosso di ${chi}` : g.valore === -3 ? `Il colpo basso a ${chi}` : `Per ${chi}` }
     case 'lire': return { titolo: `${conSegno(g.valore!)} lire`, testo: g.valore! > 0 ? `Per ${chi}, da spendere all'asta` : `Dalle tasche di ${chi}` }
     case 'penitenza': return { titolo: `Penitenza per ${chi}`, testo: g.testo ?? '' }

@@ -3,7 +3,7 @@ import { Bandierina, Icona } from '../comune/win98/Win98'
 import { VoceInstalla } from '../comune/Installa'
 import type { Conto } from './Conto'
 
-export type Pagina = 'ora' | 'casa' | 'tombola' | 'missioni' | 'gadget' | 'classifica' | 'faccia' | 'regia'
+export type Pagina = 'ora' | 'casa' | 'tombola' | 'missioni' | 'gadget' | 'classifica' | 'faccia' | 'vince' | 'lire' | 'regia'
 type Voce = { pagina: Pagina; nome: string; icona: string; novita?: number }
 
 /** Le pagine che si aprono dalla casa e dal menu Start. */
@@ -14,6 +14,7 @@ export function useVoci(missioni: number, gacha: number, tombola: number): Voce[
     { pagina: 'missioni', nome: 'La mia missione', icona: 'busta', novita: missioni },
     { pagina: 'gadget', nome: 'I miei gacha', icona: 'pallina', novita: gacha },
     { pagina: 'classifica', nome: 'Classifica', icona: 'coppa' },
+    { pagina: 'vince', nome: 'Come si vince', icona: 'info' },
     { pagina: 'faccia', nome: 'La mia faccia', icona: 'persona' },
     ...(profilo?.ruolo === 'staff' ? [{ pagina: 'regia', nome: 'Regia', icona: 'megafono' } as Voce] : []),
   ]
@@ -33,7 +34,7 @@ export function Barra({ pagina, adesso, aperto, setAperto, vai, voci, conto }: B
           <div className="start" role="menu" aria-label="Menu Start">
             <p className="start-fianco" aria-hidden>AC98</p>
             <div>
-              <p className="start-conto"><b>{conto.punti ?? '...'} punti{conto.posto && `, ${conto.posto}°`}</b><br /><b className="lire">{conto.lire ?? '...'} lire</b></p>
+              <button role="menuitem" className="start-conto" aria-current={pagina === 'lire' || undefined} onClick={() => vai('lire')}><span><b>{conto.punti ?? '...'} punti{conto.posto && `, ${conto.posto}°`}</b><br /><b className="lire">{conto.lire ?? '...'} lire</b></span></button>
               {voci.map((v) => (
                 <button key={v.pagina} role="menuitem" aria-current={pagina === v.pagina || undefined} onClick={() => vai(v.pagina)}>
                   <Icona nome={v.icona} /><span>{v.nome}</span>{!!v.novita && <em className="novita">{v.novita}</em>}

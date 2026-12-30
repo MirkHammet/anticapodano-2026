@@ -90,7 +90,7 @@ export default function Regia() {
             <div className="regia-anni sq-anni" role="group" aria-label="Anno dello Squizz">
               {ANNI.map((a) => {
                 const n = diSerie(a)
-                return <button key={a} aria-pressed={a === anno} aria-label={`Squizz ${a}`} onClick={() => setScelto(a)}>{a}<small>{n >= totale(a) ? 'fatto' : n ? `${n} su ${totale(a)}` : ' '}</small></button>
+                return <button key={a} aria-pressed={a === anno} aria-label={`Squizz ${a}`} onClick={() => setScelto(a)}>{a}{n > 0 && <small>{n >= totale(a) ? 'fatto' : `${n}/${totale(a)}`}</small>}</button>
               })}
             </div>
             <Scelta nome="Domande" valori={[10, 15, 25]} attuale={stato.quante} fai={(v) => comanda('tempi', { quante: v })} />
@@ -99,7 +99,7 @@ export default function Regia() {
               ? <button className="w98-principale" onClick={() => comanda('avvia', { anno })}>{diSerie(anno) ? `Riprendi il ${anno}` : `Avvia il ${anno}`}</button>
               : <p>Il {anno} è già finito: per giocarci ancora scegli le categorie qui accanto.</p>)}
             {anno !== null && fatte(anno).length > 0 && <button onClick={() => setCorreggo(true)}>Annulla domande o rigioca, {nomeAnno(anno).toLowerCase()}</button>}
-            {!stato.brani_pronti && <p className="male">La TV non ha i brani: escono solo domande scritte. Riaprila sul Mac con Prova Spotify.</p>}
+            {!stato.brani_pronti && <p className="male">La TV non ha i brani, solo domande scritte: riaprila con Prova Spotify.</p>}
           </Gruppo>
           <Fuori anno={anno} scorte={uscite.scorte} brani={stato.brani_pronti} avvia={(v) => comanda('scelte', v)} />
         </>

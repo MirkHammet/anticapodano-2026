@@ -54,10 +54,11 @@ if (process.env.DIRETTA) {
   setTimeout(gira)
 }
 
-export async function apri(pagina, n, viewport) {
+/** Con `sconosciuto` la pagina si apre senza sapere chi è: schermo d'accesso. `strade` mette altre risposte finte prima di aprirla. */
+export async function apri(pagina, n, viewport, { sconosciuto = false, strade = async () => undefined } = {}) {
   const id = `00000000-0000-0000-0000-00000000000${n}`
   const ctx = await browser.newContext({ viewport })
-  await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['anticapodano-2026-sessione', JSON.stringify({
+  if (!sconosciuto) await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['anticapodano-2026-sessione', JSON.stringify({
     access_token: gettone(id), refresh_token: 'finto', token_type: 'bearer', expires_in: 7200, expires_at: scade, user: { id, aud: 'authenticated' },
   })])
   const p = await ctx.newPage()
@@ -76,6 +77,7 @@ export async function apri(pagina, n, viewport) {
       await r.fulfill({ status: x.status, headers: { 'content-type': x.headers.get('content-type') ?? 'application/json', 'access-control-allow-origin': '*' }, body: Buffer.from(await x.arrayBuffer()) })
     } catch { await r.abort().catch(() => undefined) }
   })
+  await strade(ctx)
   await p.goto(BASE + pagina)
   return p
 }

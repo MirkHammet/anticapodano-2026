@@ -184,3 +184,22 @@
 .sq-telefono:has(.sq-ordine) .sq-risultato img { width: 44px; height: 44px; }
 .sq-telefono:has(.sq-ordine) .sq-risultato b { font-size: 22px; }
 .sq-telefono:has(.sq-ordine) .w98-corpo { gap: 4px; }
+
+/* La risposta è partita ma il server non l'ha ancora confermata: si vede che lampeggia. */
+.sq-telefono.sq-in-viaggio .sq-opzioni .scelta { animation: sq-viaggio 0.8s steps(2) infinite; }
+@keyframes sq-viaggio { 50% { outline-color: #c00000; background: #ffffcc; } }
+.sq-telefono.sq-tardi .sq-opzioni .scelta { outline-color: #c00000; }
+
+/* Prezzo esatto: raggi che girano e la scritta che arriva di botto. Sta sopra e non si tocca. */
+.sq-esatto { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; overflow: hidden; pointer-events: none; background: rgb(0 0 128 / 0.55); animation: sq-esatto-via 0.5s 4.5s both; }
+.sq-esatto > i { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax; background: repeating-conic-gradient(#ffd83a 0 10deg, transparent 10deg 20deg); opacity: 0.55; animation: sq-esatto-gira 8s linear infinite; }
+.sq-esatto > div { position: relative; display: grid; justify-items: center; gap: 4px; padding: 14px 18px; max-width: 92%; background: #c0c0c0; color: #000; text-align: center; box-shadow: var(--rialzo, inset -2px -2px #404040, inset 2px 2px #fff); animation: sq-esatto-botto 0.6s cubic-bezier(0.2, 1.8, 0.4, 1) both; }
+.sq-esatto b { font-size: 30px; line-height: 1; color: #000080; }
+.sq-esatto span { font-size: 18px; }
+.sq-esatto.grande > div { padding: 32px 60px; gap: 12px; }
+.sq-esatto.grande b { font-size: 84px; }
+.sq-esatto.grande strong { font-size: 60px; line-height: 1.1; }
+.sq-esatto.grande span { font-size: 38px; }
+@keyframes sq-esatto-gira { to { transform: rotate(1turn); } }
+@keyframes sq-esatto-botto { from { transform: scale(0.1) rotate(-12deg); opacity: 0; } }
+@keyframes sq-esatto-via { to { opacity: 0; visibility: hidden; } }

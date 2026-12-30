@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { adesso } from '../../comune/orologio'
 import { comandaSquizz, type Fase, type Round } from './motore'
 
 // Gli estratti restano sul Mac, nessuno li carica in rete: aperta dal Mac la TV li trova da sola (vite.config.ts), altrimenti si sceglie la cartella.
@@ -38,16 +39,25 @@ export function useAnnunciaEstratti() {
   useEffect(() => { comandaSquizz('brani', { pronti: n > 0 }) }, [n])
 }
 
-/** Suona l'estratto mentre si risponde e lo spegne con una breve sfumata. */
+/** Carica l'estratto appena arriva la domanda, mentre la si legge; parte esatto col via e si spegne con una breve sfumata. */
 export function useEstratto(round: Round | null, fase: Fase) {
-  const file = (round && fase === 'rispondi' && round.file) || null
+  const file = (round && (fase === 'pronti' || fase === 'rispondi') && round.file) || null
+  const via = round ? Date.parse(round.inizia_il) : 0
   useEffect(() => {
     const dato = file ? estratti.get(file) : undefined
     if (!dato) return
     const indirizzo = typeof dato === 'string' ? dato : URL.createObjectURL(dato)
     const audio = new Audio(indirizzo)
-    audio.play().catch(() => undefined)
+    audio.preload = 'auto'
+    audio.load()
+    // Non al prossimo ridisegno della pagina: allo scadere preciso. Chi ricarica a metà domanda lo sente dal punto giusto.
+    const parte = window.setTimeout(() => {
+      const passati = (adesso() - via) / 1000
+      if (passati > 1) audio.currentTime = passati
+      audio.play().catch(() => undefined)
+    }, Math.max(0, via - adesso()))
     return () => {
+      clearTimeout(parte)
       const t = window.setInterval(() => {
         audio.volume = Math.max(0, audio.volume - 0.1)
         if (audio.volume > 0) return
@@ -56,6 +66,6 @@ export function useEstratto(round: Round | null, fase: Fase) {
         if (dato !== indirizzo) URL.revokeObjectURL(indirizzo)
       }, 60)
     }
-  }, [file])
+  }, [file, via])
   return { manca: !!file && !estratti.has(file) }
 }

@@ -10,7 +10,6 @@ const ANNO = process.env.ANNO ?? '1996'
 const N = Number(process.env.N ?? 10)
 const { INVITO, REGIA } = process.env
 const giro = Date.now().toString(36)
-const PASSWORD = crypto.randomUUID()
 const avvio = Date.now()
 let falliti = 0
 const esito = (nome, ok, extra = '') => { if (!ok) falliti++; console.log(ok ? 'ok  ' : 'FAIL', nome, extra, `[${Math.round((Date.now() - avvio) / 1000)} s]`) }
@@ -27,8 +26,7 @@ async function apri(pagina, codice, nome, viewport, lenta) {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 250, downloadThroughput: 1e5, uploadThroughput: 4e4 })
   }
   await p.goto(`${BASE}${pagina}?invito=${codice}`)
-  await p.getByLabel('Il tuo nome').fill(nome)
-  await p.getByLabel('Password').fill(PASSWORD)
+  await p.getByLabel('Come ti chiami?').fill(nome)
   await p.getByRole('button', { name: 'Entra' }).click()
   return p
 }
