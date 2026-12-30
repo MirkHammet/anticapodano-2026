@@ -11,7 +11,6 @@ const FOTO = process.env.FOTO
 const { INVITO, REGIA } = process.env
 const giro = Date.now().toString(36)
 // Casuale: il repository è pubblico e tra i profili di prova c'è anche una regia.
-const PASSWORD = crypto.randomUUID()
 let falliti = 0
 const avvio = Date.now()
 const esito = (nome, ok, extra = '') => { extra += ` [${Math.round((Date.now() - avvio) / 1000)} s]`; if (!ok) falliti++; console.log(ok ? 'ok  ' : 'FAIL', nome, extra) }
@@ -31,8 +30,7 @@ async function apri(pagina, codice, nome, viewport, lenta) {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 250, downloadThroughput: 1e5, uploadThroughput: 4e4 })
   }
   await p.goto(`${BASE}${pagina}?invito=${codice}`)
-  await p.getByLabel('Il tuo nome').fill(nome)
-  await p.getByLabel('Password').fill(PASSWORD)
+  await p.getByLabel('Come ti chiami?').fill(nome)
   await p.getByRole('button', { name: 'Entra' }).click()
   return p
 }

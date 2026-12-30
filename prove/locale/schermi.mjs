@@ -28,7 +28,7 @@ await tel[1].getByRole('button', { name: 'Quella giusta' }).click({ timeout: 150
 await primo
 await tel[2].getByRole('button', { name: 'Quella ignorante' }).click({ timeout: 15000 })
 await tel[0].getByText('Risposta registrata').waitFor({ timeout: 5000 })
-esito('senza rete il telefono tiene la risposta', await tel[1].getByText('Invio in corso').isVisible())
+esito('senza rete il telefono tiene la risposta', await tel[1].getByText('Non ancora registrata').isVisible())
 await foto(tv, 'tv-domanda'); await foto(tel[0], 'telefono-risposta'); await foto(regia, 'regia-squizz')
 await tel[0].reload()
 await tel[0].locator('.sq-opzioni .scelta', { hasText: 'Quella giusta' }).waitFor({ timeout: 8000 })

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { chiama } from '../../comune/diretta'
 import { adesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
@@ -31,7 +32,7 @@ export function GachaUscito({ ferma, inScena }: { ferma: boolean; inScena?: (v: 
   const { nome } = usePersone()
   const [mostrate, setMostrate] = useState(giaViste)
   const [fase, setFase] = useState<{ id: number; passo: 'gacha' | 'pezzo' } | null>(null)
-  const prossima = ferma ? undefined : g?.palline
+  const prossima = ferma ? undefined : g?.consegnate
     .filter((p) => p.aperta_il && p.gioco !== 'antinatale' && !mostrate.includes(p.id) && adesso() - Date.parse(momento(p)) < VECCHIA_MS)
     .sort((a, b) => Date.parse(momento(a)) - Date.parse(momento(b)))[0]
   const id = prossima?.id
@@ -46,7 +47,7 @@ export function GachaUscito({ ferma, inScena }: { ferma: boolean; inScena?: (v: 
     const tempi = [
       ...[300, 800, 1_300, 1_800].map((ms) => window.setTimeout(() => bip(200, 0.08), ms)),
       window.setTimeout(() => { setFase({ id, passo: 'gacha' }); bip(440, 0.2) }, MACCHINA_MS),
-      window.setTimeout(() => { setFase({ id, passo: 'pezzo' }); bip(foil ? 1320 : 880, foil ? 1 : 0.5) }, ATTESA_MS),
+      window.setTimeout(() => { setFase({ id, passo: 'pezzo' }); bip(foil ? 1320 : 880, foil ? 1 : 0.5); chiama('pallina_vista', { pallina: id }) }, ATTESA_MS),
       window.setTimeout(() => setMostrate((v) => {
         const nuove = [...v, id]
         try { sessionStorage.setItem(VISTE, JSON.stringify(nuove)) } catch { /* si rivedrà dopo una ricarica */ }

@@ -42,8 +42,8 @@ type Testo = {
   fine?: number
   centro?: boolean
   tinta?: Tinta
-  /** Alta il doppio, come i titoli. */
-  doppia?: boolean
+  /** Alta il doppio, come i titoli; con un numero, alta tante righe quante ne dice. */
+  doppia?: boolean | number
   className?: string
   come?: 'span' | 'h2'
   children: string | number
@@ -52,7 +52,7 @@ export function T({ r, c = 0, fine, centro, tinta = 'bianco', doppia, className 
   const { colonne, lato, alto } = useContext(Contesto)
   const testo = String(children)
   const inizio = centro ? (colonne - testo.length) / 2 : fine !== undefined ? fine - testo.length : c
-  return <Come className={`tt-t ${className}`} style={{ left: inizio * lato, top: r * alto, color: TINTE[tinta], transform: `scale(${lato / (0.6 * alto)}, ${doppia ? 2 : 1})` }}>{testo}</Come>
+  return <Come className={`tt-t ${className}`} style={{ left: inizio * lato, top: r * alto, color: TINTE[tinta], transform: `scale(${lato / (0.6 * alto)}, ${doppia === true ? 2 : doppia || 1})` }}>{testo}</Come>
 }
 
 export function Fondo({ r, c = 0, righe = 1, colonne: larghe, tinta, className = '' }: { r: number; c?: number; righe?: number; colonne?: number; tinta: Tinta; className?: string }) {

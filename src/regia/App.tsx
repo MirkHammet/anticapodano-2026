@@ -18,10 +18,11 @@ import { Scaletta } from './Scaletta'
 import { Anno, Annuncio, ICONE_MODULI, InOnda, Mezzanotte } from './Serata'
 import { Punti } from './Punti'
 import { Gacha } from './Gacha'
-import { DaConsegnare, useCoda } from './Coda'
+import { DaConsegnare, RicordaCerimonia, useCoda } from './Coda'
 import { Facce } from './Facce'
 import { Salute, useSalute } from './Salute'
 import { Prova } from './Prova'
+import { Rientro } from './Rientro'
 import { StrisciaInstalla } from '../comune/Installa'
 
 export default function App() {
@@ -107,14 +108,14 @@ function Regia() {
               {scheda === 'punti' && <Punti />}
               {scheda === 'musica' && <Musica />}
               {scheda === 'annunci' && <><Annuncio serata={serata} comanda={comanda} /><Mezzanotte serata={serata} comanda={comanda} /></>}
-              {scheda === 'facce' && <><Facce /><Prova accesa={serata.prova} /></>}
+              {scheda === 'facce' && <><Facce /><div className="regia-colonna"><Rientro><Prova accesa={serata.prova} /></Rientro></div></>}
               {scheda === 'salute' && <Salute salute={salute} />}
             </div>
           </Finestra>
           {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
           <button className="regia-aiuto" aria-pressed={aiuto} aria-label="Spiegazioni" onClick={() => { localStorage.setItem('regia-aiuto', aiuto ? 'no' : 'si'); setAiuto(!aiuto) }}>?</button>
         </main>
-        {scheda !== 'gacha' && <DaConsegnare coda={coda} apri={() => setScheda('gacha')} />}
+        {scheda !== 'gacha' && (coda.length ? <DaConsegnare coda={coda} apri={() => setScheda('gacha')} /> : <RicordaCerimonia apri={() => setScheda('gacha')} />)}
         <Barra serata={serata} catena={catena} manda={(id) => { comanda({ modulo: id }); setScheda(comandiDi(id) ?? scheda) }} salute={<button aria-current={scheda === 'salute' ? 'page' : undefined} aria-pressed={scheda === 'salute'} onClick={() => setScheda('salute')}><Icona nome="cuore" />Salute{!!avvisi.salute && <b className="regia-conta" aria-label={`${avvisi.salute} da vedere`}>{avvisi.salute}</b>}</button>} />
       </div>
     </Aiuto.Provider>

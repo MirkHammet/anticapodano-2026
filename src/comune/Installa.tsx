@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import { linkPerRientrare, useSessione } from './sessione'
 import { Finestra, Icona } from './win98/Win98'
 
 // Installazione sul telefono o sul tablet: l'app parte dall'icona e va a schermo intero.
@@ -73,6 +74,17 @@ export function VoceInstalla() {
   return <><button role="menuitem" onClick={i.installa}><Icona nome="telefono" /><span>Installa l'app</span></button>{i.passaggi}</>
 }
 
+/** Su iPhone l'app installata non sa chi sei: si porta dietro un link per rientrare, copiato prima. */
+function PortaIlNome() {
+  const { profilo } = useSessione()
+  const [link, setLink] = useState<string | null>(null)
+  const [copiato, setCopiato] = useState(false)
+  const chi = profilo?.id
+  // Pronto prima del tocco: Safari lascia copiare solo subito.
+  useEffect(() => { if (chi) linkPerRientrare(chi).then(setLink) }, [chi])
+  return <button disabled={!link} onClick={() => navigator.clipboard.writeText(link!).then(() => setCopiato(true), () => undefined)}>{copiato ? 'Copiato' : 'Copia il mio link'}</button>
+}
+
 function Passaggi({ chiudi }: { chiudi: () => void }) {
   return createPortal(
     <div className="w98 sopra-tutto" role="dialog" aria-modal="true" aria-label="Installa l'app">
@@ -82,6 +94,7 @@ function Passaggi({ chiudi }: { chiudi: () => void }) {
             <li>Apri questa pagina in <b>Safari</b>.</li>
             <li>Tocca <b>Condividi</b>, il quadrato con la freccia in su.</li>
             <li>Scegli <b>Aggiungi alla schermata Home</b>, poi <b>Aggiungi</b>.</li>
+            <li>Torna qui e copia il tuo link: se l'app ti chiede chi sei, tocca <b>Sono già iscritto</b> e incollalo. Vale un'ora. <PortaIlNome /></li>
           </ol>
         ) : (
           <ol className="passi">
@@ -89,7 +102,7 @@ function Passaggi({ chiudi }: { chiudi: () => void }) {
             <li>Scegli <b>Aggiungi a schermata Home</b>, poi <b>Installa</b>.</li>
           </ol>
         )}
-        <p>Se poi ti chiede di entrare, usa lo stesso nome e la stessa password.</p>
+        {sistema() !== 'ios' && <p>L'app si ricorda di te, non devi fare altro.</p>}
         <button className="w98-principale" onClick={chiudi}>Ho capito</button>
       </Finestra>
     </div>,

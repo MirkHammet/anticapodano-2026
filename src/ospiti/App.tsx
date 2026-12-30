@@ -17,6 +17,8 @@ import { SCHERMI_OSPITE } from './registro'
 import { usePresenza } from './presenza'
 import { Barra, useVoci, type Pagina } from './Barra'
 import { Casa } from './Casa'
+import { ComeSiVince } from './ComeSiVince'
+import { Lire } from './Lire'
 import { useConto } from './Conto'
 import Faccia from './Faccia'
 import { Finale } from './Finale'
@@ -79,7 +81,7 @@ function Telefono() {
       {/* Una striscia di troppo coprirebbe il gioco: la tombola aspetta che le altre se ne vadano. */}
       {tombolata && !striscia && !novita && mostra !== 'tombola' && !(mostra === 'ora' && modulo.id === 'tombola') && modulo.musica !== 'muta' && <button className="chiamata" onClick={() => vai('tombola')}><Icona nome="tombola" />{tombolata}</button>}
       <main><Uscita.Provider value={alDesktop}>
-        {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'tombola' ? <Tombola /> : mostra === 'faccia' ? <Faccia />
+        {mostra === 'classifica' ? <Classifica /> : mostra === 'missioni' ? <Missioni /> : mostra === 'gadget' ? <Gadget /> : mostra === 'tombola' ? <Tombola /> : mostra === 'faccia' ? <Faccia /> : mostra === 'vince' ? <ComeSiVince /> : mostra === 'lire' ? <Lire conto={conto} />
           : mostra === 'regia' ? <Suspense fallback={<p>Attendere, prego...</p>}><MiniRegia /></Suspense>
             : mostra === 'ora' && Schermo ? <Schermo /> : <Casa ora={ora} vai={vai} voci={voci} conto={conto} adesso={adesso} />}
       </Uscita.Provider></main>

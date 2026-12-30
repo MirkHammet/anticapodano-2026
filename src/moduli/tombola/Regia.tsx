@@ -49,7 +49,7 @@ function Consegna({ t, fai }: { t: Tombola; fai: Fai }) {
 
 function Regole({ t, fai }: { t: Tombola; fai: Fai }) {
   const s = t.stato
-  const cambia = <K extends 'attivi' | 'punti' | 'lire'>(cosa: K, l: number, v: StatoTombola[K][number]) => fai('imposta', { [cosa]: s[cosa].map((x, i) => (i === l - 1 ? v : x)) })
+  const cambia = <K extends 'attivi' | 'lire'>(cosa: K, l: number, v: StatoTombola[K][number]) => fai('imposta', { [cosa]: s[cosa].map((x, i) => (i === l - 1 ? v : x)) })
   const scelte = (base: number[], ora: number) => [...new Set([...base, ora])].sort((a, b) => a - b)
   return (
     <Gruppo titolo="Premi e regole" spiega="Premio intero a chi ci arriva per primo, a pari chiamata a tutti. Chi ci arriva dopo prende metà, di consolazione.">
@@ -57,8 +57,8 @@ function Regole({ t, fai }: { t: Tombola; fai: Fai }) {
         {LIVELLI.map((l) => (
           <li key={l}>
             <label className="spunta cresce"><input type="checkbox" checked={s.attivi[l - 1]} onChange={(e) => cambia('attivi', l, e.target.checked)} />{nomePremio(l)}</label>
-            <select aria-label={`Punti: ${nomePremio(l)}`} value={s.punti[l - 1]} onChange={(e) => cambia('punti', l, Number(e.target.value))}>{scelte([0, 1, 2, 3, 4, 5, 6, 8, 10], s.punti[l - 1]).map((x) => <option key={x} value={x}>{conta(x, 'punto', 'punti')}</option>)}</select>
-            <select className="lire" aria-label={`Lire: ${nomePremio(l)}`} value={s.lire[l - 1]} onChange={(e) => cambia('lire', l, Number(e.target.value))}>{scelte([0, 5_000, 10_000, 15_000, 20_000, 30_000, 50_000], s.lire[l - 1]).map((x) => <option key={x} value={x}>{lire(x)}</option>)}</select>
+
+            <select className="lire" aria-label={`Lire: ${nomePremio(l)}`} value={s.lire[l - 1]} onChange={(e) => cambia('lire', l, Number(e.target.value))}>{scelte([0, 5_000, 10_000, 15_000, 20_000, 30_000, 40_000, 50_000, 80_000], s.lire[l - 1]).map((x) => <option key={x} value={x}>{lire(x)}</option>)}</select>
           </li>
         ))}
       </ul>
@@ -137,7 +137,7 @@ function InCorso({ t, fai, apri }: { t: Tombola; fai: Fai; apri: () => void }) {
             })}
           </ul>
         </Gruppo>
-        <Gruppo className="riempie" titolo={`Chiamate fatte: ${t.chiamate.length}`} spiega="Annullare toglie segni, punti, lire e i gacha non ancora consegnati.">
+        <Gruppo className="riempie" titolo={`Chiamate fatte: ${t.chiamate.length}`} spiega="Annullare toglie segni, lire e gacha in coda.">
           <ul className="regia-lista stretta scorre">
             {[...t.chiamate].reverse().map((c) => {
               const via = toglie(c)
@@ -166,9 +166,9 @@ function Premi({ t, fai, chiudi }: { t: Tombola; fai: Fai; chiudi: () => void })
           <Errore testo={errore} />
           <ul className="regia-lista to-vinti scorre">
             {vinti.map((p) => {
-              const { punti, lire: soldi } = quanto(s, p)
+              const soldi = quanto(s, p)
               const attesa = p.gacha && coda.find((g) => g.gioco === 'tombola' && g.profilo_id === p.chi)
-              return <li key={p.id}><b>{nomePremio(p.livello)}</b><span className="cresce">{nome(p.chi)}<small>{s.attivi[p.livello - 1] ? `${p.primo ? '' : 'consolazione: '}${conta(punti, 'punto', 'punti')} e ${migliaia(soldi)} lire` : 'solo il gacha'}</small></span>
+              return <li key={p.id}><b>{nomePremio(p.livello)}</b><span className="cresce">{nome(p.chi)}<small>{s.attivi[p.livello - 1] ? `${p.primo ? '' : 'consolazione: '}${migliaia(soldi)} lire` : 'solo il gacha'}</small></span>
                 {attesa ? <button onClick={async () => setErrore(await consegna([attesa.id]))}>Dai il gacha</button> : p.gacha && <span>gacha dato</span>}</li>
             })}
             {!vinti.length && <li>Ancora nessuno.</li>}

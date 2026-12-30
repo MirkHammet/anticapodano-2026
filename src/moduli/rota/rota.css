@@ -19,7 +19,7 @@
 .rota-lato .rota-tabellone { font-size: 54px; }
 .rota-lato .cromo { font-size: 58px; line-height: 1.1; }
 .rota-chi .cromo { display: block; font-size: 74px; }
-.rota-lato > img { margin: auto auto 0; height: 220px; min-height: 0; flex: 0 1 220px; object-fit: contain; border: 4px solid #ffe08a; box-shadow: 0 0 0 3px #000; background: #2a0b46; }
+.rota-lato > .figura { margin: auto auto 0; width: 260px; min-height: 0; flex: 0 1 280px; border: 4px solid #ffe08a; box-shadow: 0 0 0 3px #000; background: #2a0b46; }
 .ps1-tv .rota-attesa { position: absolute; inset: 320px 0 auto; text-align: center; font-size: 44px; }
 
 /* Telefono */

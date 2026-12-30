@@ -71,7 +71,9 @@ function Playlist({ playlist, anno }: { playlist: Record<number, string>; anno: 
     if (!error) setLink('')
   }
   return (
-    <Gruppo titolo={`Playlist degli anni: ${Object.keys(playlist).length} su ${ANNI.length + 1}`} spiega="Tocca un anno e incolla il link della sua playlist di Spotify. Quella generale suona quando non c'è un anno, o se manca la sua.">
+    <details className="gruppo-chiuso">
+      <summary>Impostazioni playlist: {Object.keys(playlist).length} su {ANNI.length + 1}</summary>
+      <p className="nota">Tocca un anno e incolla il link della sua playlist di Spotify. Quella generale suona quando non c'è un anno, o se manca la sua.</p>
       <div className="regia-anni">
         {[0, ...ANNI].map((a) => <button key={a} className={a ? '' : 'intera'} aria-pressed={a === scelto} onClick={() => { setScelto(a); setEsito(null) }}><Luce di={playlist[a] ? 'verde' : 'spenta'} />{a || 'Generale'}</button>)}
       </div>
@@ -80,6 +82,6 @@ function Playlist({ playlist, anno }: { playlist: Record<number, string>; anno: 
         <button className="w98-principale">Salva</button>
       </form>
       {esito && <p role="status">{esito}</p>}
-    </Gruppo>
+    </details>
   )
 }

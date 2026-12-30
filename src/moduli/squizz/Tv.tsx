@@ -8,7 +8,8 @@ import { Fondo, T, entro } from '../../comune/televideo/Teletext'
 import { useFacce } from '../../comune/facce'
 import { Ordine, Testa, inOrdine } from './Ordine'
 import { Contanti } from './Contanti'
-import { nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz } from './motore'
+import { Esatto } from './Esatto'
+import { esatto, nomeAnno, nomePosizione, senzaPunti, soluzione, useClassificaAnno, useImmagine, useMigliori, useSquizz } from './motore'
 import { useAnnunciaEstratti, useEstratto } from './estratti'
 import { CITAZIONE, Cruscotto, LETTERE, Lettore, iconaRound, inSerie, nomeSquizz, testoRound, titoloRound } from './Pezzi'
 import './squizz.css'
@@ -42,6 +43,7 @@ export default function Tv() {
 
   const esito = fase === 'esito'
   const bravi = (round.esiti ?? []).filter((e) => e.ok)
+  const esatti = esito ? (round.esiti ?? []).filter((e) => esatto(round, e)).map((e) => nome(e.p)) : []
   const righe = esito ? inOrdine(round, persone ?? []) : []
   const quante = inSerie(round, stato)
   const prossima = stato.prossimo_il && stato.attivo ? Math.max(0, Math.ceil((Date.parse(stato.prossimo_il) - adesso()) / 1000)) : null
@@ -58,6 +60,7 @@ export default function Tv() {
 
   return (
     <Schermo98 attivita={{ icona: iconaRound(round), nome: titoloRound(round) }}>
+      {esatti.length > 0 && <Esatto key={round.id} chi={esatti.length > 3 ? `In ${esatti.length}!` : esatti.join(', ')} premio={`${senzaPunti(round.anno) ? '' : '+1 punto e '}15.000 lire`} />}
       <Finestra className={esito ? 'sq-tv sq-finita' : 'sq-tv'} icona={iconaRound(round)} menu={MENU} stato={[piede, ...(esito && round.tipo !== 'prezzo' ? [presa] : []), ...((round.anno_vero ?? 0) > 1 ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) || round.tipo === 'videogioco' ? ['Senza punti'] : [])]}
         titolo={`${titoloRound(round)} - ${nomePosizione(round.posizione, round.anno)}${quante ? ` di ${quante}` : ''}`}>
         {brano && !esito ? (

@@ -5,7 +5,7 @@ const CHIAVE = 'sb_publishable_gDqALbaOfWy3MHV9UUB1CA_L3QizZKc'
 const { INVITO } = process.env
 const giro = Date.now().toString(36)
 // Casuale: il repository è pubblico e tra i profili di prova c'è anche una regia.
-const PASSWORD = crypto.randomUUID()
+const PASSWORD = (crypto.randomUUID() + crypto.randomUUID()).replaceAll('-', '')
 let falliti = 0
 const esito = (n, ok, x = '') => { if (!ok) falliti++; console.log(ok ? 'ok  ' : 'FAIL', n, x) }
 const accesso = (corpo) => fetch(`${URL_}/functions/v1/accesso`, { method: 'POST', headers: { apikey: CHIAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
@@ -16,9 +16,9 @@ const rest = async (via, t, opz = {}) => {
 }
 const negato = (r) => r.stato >= 400 || (Array.isArray(r.corpo) && r.corpo.length === 0)
 
-esito('senza invito non si entra', (await accesso({ nome: `prova-${giro}-x`, password: PASSWORD, invito: 'boh' })).status === 403)
-esito('invito ospite', (await accesso({ nome: `prova-${giro}-o`, password: PASSWORD, invito: INVITO })).ok)
-esito('nome già preso', (await accesso({ nome: `Prova ${giro} O`, password: 'altra-password', invito: INVITO })).status === 409)
+esito('senza invito non si entra', (await accesso({ nome: `prova-${giro}-x`, chiave: PASSWORD, invito: 'boh' })).status === 403)
+esito('invito ospite', (await accesso({ nome: `prova-${giro}-o`, chiave: PASSWORD, invito: INVITO })).ok)
+esito('nome già preso', (await accesso({ nome: `Prova ${giro} O`, chiave: 'f'.repeat(64), invito: INVITO })).status === 409)
 const s = await token(`prova-${giro}-o`)
 const t = s.access_token
 esito('ospite legge la serata', (await rest('serata?select=*', t)).corpo?.length === 1)

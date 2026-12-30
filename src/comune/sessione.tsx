@@ -7,7 +7,7 @@ import type { Profilo } from './tipi'
 import { Avviso, Finestra, Icona } from './win98/Win98'
 import './accesso.css'
 
-type Contesto = { sessione: Session | null; profilo: Profilo | null; esci: () => Promise<void> }
+type Contesto = { sessione: Session | null; profilo: Profilo | null; esci: () => Promise<void>; /** Il link per rientrare con cui si è aperta la pagina non ha funzionato. */ erroreLink: string | null }
 const ContestoSessione = createContext<Contesto | null>(null)
 
 export function useSessione(): Contesto {
@@ -33,42 +33,90 @@ function leggiInvito(): string {
 
 const RETE = 'Il telefono non riesce a collegarsi. Controlla la rete e riprova.'
 
-async function entra(nome: string, password: string): Promise<string | null> {
-  const slug = slugNome(nome)
-  if (!slug) return 'Scrivi il tuo nome'
-  if (password.length < 6) return 'La password deve avere almeno 6 caratteri'
-  const credenziali = { email: emailDaSlug(slug), password }
-  const primo = await supabase.auth.signInWithPassword(credenziali)
-  if (!primo.error) return null
-  if (!/invalid login credentials/i.test(primo.error.message)) return RETE
-  // Nome nuovo o password sbagliata: la funzione accesso crea il profilo oppure dice che il nome esiste.
+/** La chiave di questo telefono, fatta da lui la prima volta: se la rete cade a metà iscrizione, chi riprova con lo stesso nome rientra. */
+const CHIAVE_TELEFONO = 'anticapodano-2026-chiave'
+function chiaveTelefono(): string {
+  const c = localStorage.getItem(CHIAVE_TELEFONO) ?? [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, '0')).join('')
+  localStorage.setItem(CHIAVE_TELEFONO, c)
+  return c
+}
+
+/** Chiama la funzione "accesso". Senza `corpo` la rete non c'è. */
+async function chiedi(domanda: Record<string, string>): Promise<{ stato: number; corpo?: { messaggio?: string; errore?: string; gettone?: string } }> {
   try {
     const r = await fetch(`${SUPABASE_URL}/functions/v1/accesso`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY },
-      body: JSON.stringify({ nome, password, invito: leggiInvito() }),
+      body: JSON.stringify(domanda),
     })
-    const corpo = await r.json().catch(() => ({}))
-    if (!r.ok) return corpo.messaggio ?? 'Qualcosa è andato storto, riprova'
+    return { stato: r.status, corpo: await r.json().catch(() => ({})) }
   } catch {
-    return RETE
+    return { stato: 0 }
   }
-  const secondo = await supabase.auth.signInWithPassword(credenziali)
-  return secondo.error ? 'Profilo creato, ma l’accesso non è riuscito. Riprova.' : null
+}
+const STORTO = 'Qualcosa è andato storto, riprova'
+async function conGettone(gettone: string): Promise<string | null> {
+  const { error } = await supabase.auth.verifyOtp({ token_hash: gettone, type: 'magiclink' })
+  return error ? 'Il link va bene, ma l\'accesso non è riuscito. Fattene dare un altro.' : null
+}
+
+/** Solo il nome, niente password. `preso`: esiste già e questo telefono non è il suo. */
+async function entra(nome: string): Promise<{ errore: string | null; preso?: boolean }> {
+  const slug = slugNome(nome)
+  if (!slug) return { errore: 'Scrivi il tuo nome' }
+  const chiave = chiaveTelefono()
+  const { stato, corpo } = await chiedi({ nome, chiave, invito: leggiInvito() })
+  if (!corpo) return { errore: RETE }
+  if (corpo.gettone) return { errore: await conGettone(corpo.gettone) }
+  if (stato !== 200 && corpo.errore !== 'esiste') return { errore: corpo.messaggio ?? STORTO }
+  const { error } = await supabase.auth.signInWithPassword({ email: emailDaSlug(slug), password: chiave })
+  if (!error) return { errore: null }
+  if (!/invalid login credentials/i.test(error.message)) return { errore: RETE }
+  return stato === 200 ? { errore: STORTO } : { errore: corpo.messaggio ?? STORTO, preso: true }
+}
+
+/** Il codice dentro un link per rientrare, o il codice da solo. */
+const codiceDa = (testo: string) => testo.match(/ingresso=([0-9a-f]{64})/)?.[1] ?? testo.trim().match(/^[0-9a-f]{64}$/)?.[0] ?? null
+/** Il link personale vale una volta sola: chi era entrato su questo telefono lascia il posto. */
+async function rientra(testo: string): Promise<string | null> {
+  const codice = codiceDa(testo)
+  if (!codice) return 'Questo non è un link per rientrare. Copialo tutto intero.'
+  const { corpo } = await chiedi({ ingresso: codice })
+  return !corpo ? RETE : corpo.gettone ? conGettone(corpo.gettone) : corpo.messaggio ?? STORTO
+}
+/** Il codice arrivato nel link (?ingresso=...), tolto subito dall'indirizzo. */
+const ingressoDalLink = (() => {
+  const u = new URL(window.location.href)
+  const codice = u.searchParams.get('ingresso')
+  if (!codice) return null
+  u.searchParams.delete('ingresso')
+  window.history.replaceState(null, '', u.toString())
+  return codice
+})()
+let ingresso: Promise<string | null> | null = null
+
+/** Un link per rientrare: la regia lo fa per chiunque, ognuno per sé. Vale un'ora e una volta sola, e annulla quello di prima. */
+export async function linkPerRientrare(chi: string): Promise<string | null> {
+  const { data } = await supabase.rpc('ingresso_crea', { chi })
+  return data ? `${new URL(import.meta.env.BASE_URL, window.location.origin).href}?ingresso=${data}` : null
 }
 
 export function ProviderSessione({ children }: { children: ReactNode }) {
   const [sessione, setSessione] = useState<Session | null>(null)
   const [profilo, setProfilo] = useState<Profilo | null>(null)
   const [pronta, setPronta] = useState(false)
+  const [erroreLink, setErroreLink] = useState<string | null>(null)
   const idUtente = sessione?.user.id
 
   useEffect(() => {
     leggiInvito()
-    supabase.auth.getSession().then(({ data }) => {
+    const parti = async () => {
+      if (ingressoDalLink) setErroreLink(await (ingresso ??= rientra(ingressoDalLink)))
+      const { data } = await supabase.auth.getSession()
       setSessione(data.session)
       setPronta(true)
-    })
+    }
+    parti()
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSessione(s))
     return () => data.subscription.unsubscribe()
   }, [])
@@ -100,7 +148,7 @@ export function ProviderSessione({ children }: { children: ReactNode }) {
   }, [])
 
   if (!pronta) return <Attesa />
-  return <ContestoSessione.Provider value={{ sessione, profilo, esci }}>{children}</ContestoSessione.Provider>
+  return <ContestoSessione.Provider value={{ sessione, profilo, esci, erroreLink }}>{children}</ContestoSessione.Provider>
 }
 
 export function Attesa() {
@@ -126,45 +174,46 @@ export function Cancello({ soloStaff, sottotitolo, children }: { soloStaff?: boo
 }
 
 function SchermoAccesso({ sottotitolo }: { sottotitolo?: string }) {
+  const { erroreLink } = useSessione()
   const [nome, setNome] = useState('')
-  const [password, setPassword] = useState('')
-  const [vedi, setVedi] = useState(true)
-  const [errore, setErrore] = useState<string | null>(null)
+  const [link, setLink] = useState('')
+  const [preso, setPreso] = useState(!!erroreLink)
+  const [errore, setErrore] = useState<string | null>(erroreLink)
   const [attesa, setAttesa] = useState(false)
 
-  async function invia(e: FormEvent) {
+  const prova = (cosa: () => Promise<string | null>) => async (e: FormEvent) => {
     e.preventDefault()
     setAttesa(true)
     setErrore(null)
-    setErrore(await entra(nome, password))
+    setErrore(await cosa())
     setAttesa(false)
   }
 
   return (
     <div className="accesso w98 w98-scrivania">
       <Finestra titolo="Benvenuto" icona="persona" avviso chiudi={false}>
-        <form onSubmit={invia}>
-          <div className="accesso-testata">
-            <Icona nome="bicchiere" lato={64} />
-            <div><h1>AC98</h1><p>{sottotitolo ?? 'Sei stato invitato.'}</p></div>
-          </div>
-          <p>Scegli come ti chiami e una password qualsiasi, di almeno 6 caratteri.</p>
+        {!preso && <div className="accesso-testata">
+          <Icona nome="bicchiere" lato={64} />
+          <div><h1>AC98</h1><p>{sottotitolo ?? 'Sei stato invitato.'}</p></div>
+        </div>}
+        <form onSubmit={prova(async () => { const r = await entra(nome); setPreso(!!r.preso); return r.errore })}>
           <label>
-            Il tuo nome
-            <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="username" maxLength={40} required />
+            Come ti chiami?
+            <input value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="nickname" maxLength={40} required />
           </label>
-          <label>
-            Password
-            <span className="accesso-riga">
-              <input type={vedi ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password" autoCapitalize="none" minLength={6} required />
-              <button type="button" onClick={() => setVedi(!vedi)}>{vedi ? 'Nascondi' : 'Mostra'}</button>
-            </span>
-          </label>
-          <p>Se cambi telefono rientri con lo stesso nome e la stessa password.</p>
+          {!preso && <p>Niente password: questo telefono si ricorda di te.</p>}
           {errore && <p className="accesso-errore" role="alert"><Icona nome="errore" />{errore}</p>}
           <button className="w98-principale" disabled={attesa}>{attesa ? 'Entro...' : 'Entra'}</button>
         </form>
+        {preso ? (
+          <form onSubmit={prova(() => rientra(link))}>
+            <label>
+              Il tuo link per rientrare
+              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="Incollalo qui" autoComplete="off" autoCapitalize="none" required />
+            </label>
+            <button disabled={attesa}>Rientra col link</button>
+          </form>
+        ) : <button type="button" className="w98-piatto accesso-gia" onClick={() => setPreso(true)}>Sono già iscritto, ma con un altro telefono</button>}
       </Finestra>
     </div>
   )

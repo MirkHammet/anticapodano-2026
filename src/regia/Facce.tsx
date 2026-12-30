@@ -3,12 +3,14 @@ import type { Ovale } from '../comune/avatar'
 import { faiAvatar } from '../comune/avatarMancanti'
 import { Foto } from '../comune/Foto'
 import { useFacce } from '../comune/facce'
+import { useChiHaModello } from '../comune/figura/Figura'
 import { usePersone } from '../comune/persone'
 import { Attendi, Errore, Gruppo } from './Pezzi'
 
 /** Chi ha messo la faccia e chi no. La regia può caricarla per gli altri e fare gli avatar, anche a serata iniziata. */
 export function Facce() {
   const facce = useFacce()
+  const in3d = useChiHaModello()
   const { persone } = usePersone()
   const [avviso, setAvviso] = useState<string | null>(null)
   const [occupata, setOccupata] = useState<string | null>(null)
@@ -33,7 +35,7 @@ export function Facce() {
         {persone.map((p) => {
           const f = facce[p.id]
           return (
-            <li key={p.id}><span className="facce facce-piccole cresce">{f && <img src={f.faccia} alt="" />}{f?.avatar && <img src={f.avatar} alt={`Avatar di ${p.nome}`} />}{p.nome}{!f && ': manca'}</span>
+            <li key={p.id}><span className="facce facce-piccole cresce">{f && <img src={f.faccia} alt="" />}{f?.avatar && <img src={f.avatar} alt={`Avatar di ${p.nome}`} />}{p.nome}{!f && ': manca'}{f?.avatar && in3d && !in3d.has(p.id) && ': da rifare in 3D'}</span>
               {f && (occupata === p.id ? <span>Lo faccio...</span> : <>
                 <button disabled={!!occupata} onClick={() => fai(p)}>{f.avatar ? 'Rifai' : 'Fai'} avatar</button>
                 <button disabled={!!occupata} onClick={() => setAMano(p.id)}>A mano</button>

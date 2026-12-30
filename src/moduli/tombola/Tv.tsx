@@ -47,7 +47,7 @@ function Consegna({ t, da }: { t: Tombola; da: number | null }) {
           <div className="w98-incavo to-regole">
             <p><Icona nome="attenzione" lato={64} /><span><b>Succede qualcosa?</b> Segnalalo dal telefono. Se la regia conferma, si segna da sola.</span></p>
             <p><Icona nome="punto" lato={64} /><span><b>Caselle col "?"</b> Si scoprono solo quando succede. Inutile chiedere.</span></p>
-            <p><Icona nome="regalo" lato={64} /><span><b>Premi</b> Punti e lire, dall'ambo alla tombola. Metà a chi arriva dopo.{t.stato.gacha && ' Un gacha al tuo primo terno.'}</span></p>
+            <p><Icona nome="regalo" lato={64} /><span><b>Premi</b> Lire, dall'ambo alla tombola. Metà a chi arriva dopo.{t.stato.gacha && ' Un gacha al tuo primo terno.'}</span></p>
           </div>
         </div>
       </Finestra>

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { chiama } from '../comune/diretta'
+import { useAdesso } from '../comune/orologio'
 import { usePersone } from '../comune/persone'
+import { useSerata } from '../comune/serata'
 import { Icona } from '../comune/win98/Win98'
 import { useGadget, type Pallina } from '../moduli/gadget/motore'
 
@@ -8,6 +10,25 @@ import { useGadget, type Pallina } from '../moduli/gadget/motore'
 export const useCoda = (): Pallina[] => useGadget()?.coda ?? []
 
 export const consegna = (ids: number[]) => chiama('gacha_regia', { azione: 'consegna', valori: { ids } })
+
+/** Passata la mezzanotte ricorda la cerimonia finale, finché non si fa. Da sola non parte mai. "Dopo" tace per un quarto d'ora. */
+export function RicordaCerimonia({ apri }: { apri: () => void }) {
+  const { serata } = useSerata()
+  const g = useGadget()
+  const ora = useAdesso(1_000)
+  const [zitta, setZitta] = useState(0)
+  const passata = serata ? ora - Date.parse(serata.mezzanotte) : 0
+  // I primi minuti sono del brindisi.
+  if (!g?.gadget.length || passata < 5 * 60_000 || ora < zitta || [...g.palline, ...g.coda].some((p) => p.gioco === 'podio' || p.gioco === 're')) return null
+  return (
+    <aside className="regia-coda" role="status">
+      <Icona nome="coppa" />
+      <p><b>Mezzanotte passata</b><span>Quando avete finito di giocare, fai la cerimonia finale.</span></p>
+      <button className="w98-principale" onClick={apri}>Vai alla cerimonia</button>
+      <button onClick={() => setZitta(ora + 15 * 60_000)}>Dopo</button>
+    </aside>
+  )
+}
 
 /** Striscia sopra la barra, in ogni scheda, finché c'è un gacha da consegnare. "Dopo" la chiude fino alla prossima vincita. */
 export function DaConsegnare({ coda, apri }: { coda: Pallina[]; apri?: () => void }) {

@@ -7,7 +7,6 @@ const { chromium } = createRequire(import.meta.url)('playwright')
 const BASE = process.env.BASE ?? 'http://localhost:4173/anticapodano-2026/'
 const { REGIA, FOTO } = process.env
 const nome = `Prova musica ${Date.now().toString(36)}`
-const PASSWORD = crypto.randomUUID()
 let falliti = 0
 const esito = (n, ok, x = '') => { if (!ok) falliti++; console.log(ok ? 'ok  ' : 'FAIL', n, x) }
 
@@ -53,8 +52,7 @@ const errori = []
 const regia = await ctx.newPage()
 regia.on('pageerror', (e) => errori.push(e.message))
 await regia.goto(`${BASE}regia.html?invito=${REGIA}`)
-await regia.getByLabel('Il tuo nome').fill(nome)
-await regia.getByLabel('Password').fill(PASSWORD)
+await regia.getByLabel('Come ti chiami?').fill(nome)
 await regia.getByRole('button', { name: 'Entra' }).click()
 const scheda = (nome) => regia.getByLabel('Schede della regia').getByRole('button', { name: nome }).click()
 const manda = async (modulo) => { await regia.getByRole('button', { name: /^In onda/ }).click(); await regia.getByRole('menuitem', { name: modulo }).click() }

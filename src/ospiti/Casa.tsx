@@ -23,7 +23,7 @@ export function Casa({ ora, vai, voci, adesso, conto }: Casa) {
       <Finestra titolo={`Desktop di ${profilo.nome}`} icona="computer" avviso chiudi={false}>
         <div className="casa-conto">
           <p className="w98-incavo">Punti<b>{conto.punti ?? '...'}</b></p>
-          <p className="w98-incavo lire">Lire<b>{conto.lire ?? '...'}</b></p>
+          <button type="button" className="lire" aria-label={`Lire: ${conto.lire ?? '...'}. Vedi da dove arrivano`} onClick={() => vai('lire')}>Lire: vedi<b>{conto.lire ?? '...'}</b></button>
         </div>
         <div className="casa-riga">
           <span>{conto.posto ? `Sei ${conto.posto}° su ${conto.quanti}` : `Ciao ${profilo.nome}`}</span>

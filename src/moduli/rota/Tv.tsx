@@ -1,4 +1,5 @@
 import { useFacce } from '../../comune/facce'
+import { Figura } from '../../comune/figura/Figura'
 import { usePersone } from '../../comune/persone'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
@@ -31,7 +32,7 @@ export default function Tv() {
         {!turno?.aperto && stato.libera && fase !== 'gira' && <Riquadro><Cromo>Ruota libera</Cromo><p>Chi vuole tira la leva dal telefono</p></Riquadro>}
         {turno?.lasciato && fase !== 'gira' && <Riquadro tinta="viola"><Cromo k="s">{nome(turno.profilo_id)} si ritira</Cromo></Riquadro>}
         {fase === 'vuota' && !turno?.lasciato && !stato.libera && <Riquadro><p>Il destino aspetta la prossima vittima.</p></Riquadro>}
-        {avatar && <img src={avatar} alt="" />}
+        {chi && avatar && <Figura chi={chi} immagine={avatar} posa={fase === 'gira' ? 'balla' : com ? (male ? 'inchino' : 'esulta') : 'saluto'} busto giro={-0.25} />}
       </div>
     </SchermoPs1>
   )

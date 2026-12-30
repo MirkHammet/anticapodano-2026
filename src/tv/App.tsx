@@ -14,6 +14,7 @@ import { trovaModulo } from '../moduli/elenco'
 import { useSuona } from '../moduli/fotten/motore'
 import { MissioneSvelata } from '../moduli/missioni/Svelata'
 import { TombolaInTv } from '../moduli/tombola/Sopra'
+import { CambioAnno } from '../moduli/gadget/CambioAnno'
 import { GachaUscito } from '../moduli/gadget/Uscita'
 import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
 import { accendiAudio, bip } from './audio'
@@ -88,6 +89,7 @@ function Schermo() {
   const promemoria = usePromemoria(serata, ora)
   const [svelata, setSvelata] = useState(false)
   const [gacha, setGacha] = useState(false)
+  const [cambio, setCambio] = useState(false)
   const [tombola, setTombola] = useState(false)
   // Mai durante un gioco a tempo: per mezzo secondo la pagina si ferma.
   useAvatarMancanti(!!serata && !finale && ['attesa', 'classifica', 'missioni'].includes(modulo.id))
@@ -100,8 +102,9 @@ function Schermo() {
     <div className="tv">
       <Contenuto />
       <MissioneSvelata ferma={muta || modulo.id === 'asta' || modulo.id === 'rota'} inScena={setSvelata} />
-      <GachaUscito ferma={occupata} inScena={setGacha} />
-      <TombolaInTv ferma={occupata || appenaFinito || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
+      <GachaUscito ferma={occupata || cambio} inScena={setGacha} />
+      <CambioAnno inScena={setCambio} />
+      <TombolaInTv ferma={occupata || appenaFinito || cambio || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
       {annuncio && <Annuncio testo={annuncio} piccolo={muta || modulo.id === 'asta' || modulo.id === 'rota'} />}
       <Prossima nascosta={promemoria !== null || !!annuncio || tombola} />
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
