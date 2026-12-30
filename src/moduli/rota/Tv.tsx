@@ -32,7 +32,7 @@ export default function Tv() {
         {!turno?.aperto && stato.libera && fase !== 'gira' && <Riquadro><Cromo>Ruota libera</Cromo><p>Chi vuole tira la leva dal telefono</p></Riquadro>}
         {turno?.lasciato && fase !== 'gira' && <Riquadro tinta="viola"><Cromo k="s">{nome(turno.profilo_id)} si ritira</Cromo></Riquadro>}
         {fase === 'vuota' && !turno?.lasciato && !stato.libera && <Riquadro><p>Il destino aspetta la prossima vittima.</p></Riquadro>}
-        {chi && avatar && <Figura chi={chi} immagine={avatar} posa={fase === 'gira' ? 'balla' : com ? (male ? 'inchino' : 'esulta') : 'saluto'} giro={-0.25} />}
+        {chi && avatar && <Figura chi={chi} immagine={avatar} posa={fase === 'gira' ? 'balla' : com ? (male ? 'inchino' : 'esulta') : 'saluto'} busto giro={-0.25} />}
       </div>
     </SchermoPs1>
   )
