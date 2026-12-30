@@ -33,9 +33,10 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Catena dell'anno: tabella `scaletta`, `src/comune/scaletta.ts`, `src/regia/Scaletta.tsx`. `private.scaletta_finito()` dice quando un'attività è finita, la TV spinge
   `scaletta_avanza()`. Se la regia manda in onda altro si ferma e si riprende. Un gioco che finisce da solo va aggiunto lì.
 - `public.tv_stato`: la TV conferma cosa mostra, la regia lo vede.
-- L'ora è sempre quella del server: `adesso()` e `useAdesso()`, mai `Date.now()`.
+- L'ora è sempre quella della festa: `adesso()` e `useAdesso()` negli schermi, `private.adesso()` nel database (funzioni e valori predefiniti delle colonne), mai `Date.now()` o `clock_timestamp()`: in modalità test può essere simulata.
 - Promemoria della mezzanotte (`src/tv/promemoria.ts`): mai sopra una domanda. Con lo Squizz in onda la TV chiede il posto a `squizz_promemoria()`, che fa slittare la domanda dopo.
-- L'ultimo minuto (`inFinale()`) prende da solo tutti gli schermi.
+- L'ultimo minuto (`inFinale()`) prende da solo tutti gli schermi, fino a tre minuti dopo la mezzanotte. Intanto `private.in_finale()` (stessi tempi) tiene ferma la catena e non apre domande, nemmeno quelle che non farebbero in tempo a finire prima.
+- Comandi della catena: `avanti` porta con sé il passo e l'anno che si stavano guardando, `via` e `riprendi` non fanno niente se quell'anno sta già andando. Un comando nuovo che manda avanti qualcosa fa lo stesso, o un doppio tocco salta un pezzo.
 - Lo schema `bozze`, non esposto, contiene il materiale segreto dei giochi prima dell'uso.
 
 ## Grafica
@@ -58,6 +59,9 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `prova_regia('accendi' | 'azzera' | 'spegni')`, dalla scheda Serata. All'accensione i risultati della festa vanno in `private.festa_salvata`, allo spegnimento tornano.
 - Il materiale finto sta in `bozze_test`, stesse tabelle di `bozze`. Le funzioni leggono SEMPRE le viste di `materiale`, mai `bozze` direttamente. Eccezione voluta: `bozze.anni_schede`, vere anche in test.
 - Un gioco nuovo aggiunge le sue tabelle di risultati a `private.tabelle_serata()` (padri prima dei figli) e riporta a zero il suo stato quando cambia `prova`.
+- Orologio di prova: `orologio_regia('imposta' | 'salta' | 'vera')`, scheda che si apre toccando l'ora in regia (`src/regia/Orologio.tsx`), solo in modalità test. Tiene solo lo scarto dall'ora vera, `serata.ora_scarto_ms`; fuori dal test un vincolo lo vuole a zero.
+  Un salto sposta della stessa misura tutti gli orari già scritti (`private.orologio_sposta()`, ogni colonna `timestamptz` di `public` e `private`), così i giochi in corso non se ne accorgono e cambia solo la distanza dalla mezzanotte. Restano all'ora vera le tabelle di `private.tabelle_ora_vera()`: una tabella nuova che non c'entra con la serata va aggiunta lì.
+  Ciò che parte a una certa distanza dalla mezzanotte sta in `eventiATempo()` (`src/comune/finale.ts`): da lì nascono le scorciatoie.
 - Tempi e regole impostati in regia restano; mezzanotte e anno tornano com'erano. Al cambio ogni schermo riparte da zero (`ProviderSerata`).
 
 ## Anno in TV (`src/moduli/anni/`)
@@ -214,7 +218,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
 - I Mac non distinguono maiuscole e minuscole nei nomi: mai due file che differiscono solo per quelle (`Promemoria.tsx` e `promemoria.ts` facevano cadere check e build).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con

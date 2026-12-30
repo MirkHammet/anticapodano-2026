@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { adesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { Palco } from '../../comune/Palco'
 import { Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
@@ -19,7 +20,7 @@ export function MissioneSvelata({ ferma, inScena }: { ferma: boolean; inScena?: 
   const [mostrate, setMostrate] = useState<number[]>(() => { try { return JSON.parse(localStorage.getItem(CASSETTO) ?? '[]') } catch { return [] } })
   // Al gran finale si svela tutto insieme e c'è già la sua pagina.
   const prossima = ferma || !g?.stato.attive ? undefined
-    : g.missioni.find((m) => m.svelata_il && !mostrate.includes(m.id) && Date.now() - Date.parse(m.svelata_il) < VECCHIA_MS && (m.stato === 'riuscita' || m.stato === 'bruciata'))
+    : g.missioni.find((m) => m.svelata_il && !mostrate.includes(m.id) && adesso() - Date.parse(m.svelata_il) < VECCHIA_MS && (m.stato === 'riuscita' || m.stato === 'bruciata'))
   const id = prossima?.id
   // La tombola aspetta: un avviso alla volta.
   useEffect(() => { inScena?.(id !== undefined) }, [id, inScena])

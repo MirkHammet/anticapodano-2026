@@ -7,7 +7,7 @@ import { Errore, Gruppo } from './Pezzi'
 type Conta = { cosa: string; vere: number; finte: number }
 
 /** Modalità test: si prova tutto con materiale finto, e alla fine la festa torna com'era. Qui si vedono solo numeri. */
-export function Prova({ accesa }: { accesa: boolean }) {
+export function Prova({ accesa, orologio }: { accesa: boolean; orologio: () => void }) {
   const [errore, setErrore] = useState<string | null>(null)
   const [occupata, setOccupata] = useState(false)
   const [conta] = useDiretta(['serata'], async () => (await supabase.rpc('prova_materiale')).data as Conta[] | null, 30_000)
@@ -25,6 +25,7 @@ export function Prova({ accesa }: { accesa: boolean }) {
       <div className="scelte">
         {occupata ? <p>Attendere, prego...</p> : accesa ? (
           <>
+            <button onClick={orologio}>Cambia l'ora</button>
             <Conferma className="pericolo" testo="Spegni il test" domanda="Butto la prova e torno alla festa?" fai={() => comanda('spegni')} />
             <Conferma testo="Ricomincia la prova da zero" domanda="Azzero punti e giochi di prova?" fai={() => comanda('azzera')} />
           </>

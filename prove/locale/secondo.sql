@@ -65,7 +65,9 @@ begin
   assert pg_temp.lire(1, 'squizz:primo:1994') = 0 and pg_temp.lire(2, 'squizz:primo:1994') = 20000, 'cambia il primo, cambiano le lire';
   assert (select lire from public.portafogli where profilo_id = pg_temp.id(2)) = 135000, 'il portafogli non segue i punti';
   -- 1989: lire dei singoli sì, punti e ventimila no.
-  perform public.squizz_regia('avvia', '{"anno":1989,"quante":1}'); perform public.squizz_avanza(); r := pg_temp.ultimo();
+  perform public.squizz_regia('avvia', '{"anno":1989,"quante":1}'); r := pg_temp.ultimo(); perform public.squizz_avanza();
+  assert (pg_temp.ultimo()).id = r.id, 'mentre la TV dice chi ha vinto l''anno la domanda aspetta';
+  update public.palline set vinta_il = vinta_il - interval '11 seconds' where gioco = 'anno'; perform public.squizz_avanza(); r := pg_temp.ultimo();
   perform public.squizz_rispondi(r.id, pg_temp.giusta()); perform pg_temp.scade(); perform pg_temp.prossima();
   assert pg_temp.lire(0, 'squizz:veloce:1989:%') = 1000 and not exists (select 1 from public.punti where riferimento like '%1989%') and not exists (select 1 from public.lire where riferimento = 'squizz:primo:1989'), 'il 1989';
   perform public.squizz_regia('azzera', '{"anno":1994}'); perform public.squizz_regia('azzera', '{"anno":1989}');

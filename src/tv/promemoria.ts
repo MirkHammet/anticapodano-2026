@@ -29,7 +29,8 @@ export function usePromemoria(serata: Serata | null, ora: number): number | null
   useEffect(() => {
     if (!serata || secondi === null || (mostra && ora < mostra.a)) return
     const dovuto = [...serata.promemoria_min].sort((a, b) => a - b).find((m) => !fatti.current.has(m) && secondi <= m * 60
-      && secondi > m * 60 - (rimandato.current === m ? RIMANDATO_S : NORMALE_S))
+      // Durante lo Squizz lo tiene a mente il server: una TV ricaricata mentre aspettava non lo perde, e uno già visto non torna.
+      && secondi > m * 60 - (squizz || rimandato.current === m ? RIMANDATO_S : NORMALE_S))
     if (dovuto === undefined) return
     // Un incontro di Fotten dura circa due minuti: si aspetta che finisca, ma non oltre.
     if (combattono && secondi > dovuto * 60 - RIMANDATO_S + SQUIZZ_S) {
@@ -43,7 +44,7 @@ export function usePromemoria(serata: Serata | null, ora: number): number | null
     rimandato.current = dovuto
     if (Date.now() - chiesto.current < 700) return
     chiesto.current = Date.now()
-    supabase.rpc('squizz_promemoria', { durata_s: SQUIZZ_S }).then(({ data }) => {
+    supabase.rpc('squizz_promemoria', { durata_s: SQUIZZ_S, minuti: dovuto }).then(({ data }) => {
       if (!data || fatti.current.has(dovuto)) return
       fatti.current.add(dovuto)
       const da = Math.max(adesso(), Date.parse(data as string))

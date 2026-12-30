@@ -60,11 +60,11 @@ export function useAnni(guida = false) {
   const a = dopo?.ordine
   useEffect(() => {
     if (!guida || !scaduta) return
-    const vai = () => { comandaAnni('vai', { da, a }).then(ricarica) }
+    const vai = () => { comandaAnni('vai', { da, a, anno, auto: true }).then(ricarica) }
     vai()
     const t = window.setInterval(vai, 3_000)
     return () => clearInterval(t)
-  }, [guida, scaduta, da, a, ricarica])
-  const vai = async (altra: Pagina | null) => { const e = altra && await comandaAnni('vai', { da, a: altra.ordine }); ricarica(); return e }
+  }, [guida, scaduta, da, a, anno, ricarica])
+  const vai = async (altra: Pagina | null) => { const e = altra && await comandaAnni('vai', { da, a: altra.ordine, anno }); ricarica(); return e }
   return { stato, pagina, prima, dopo, vai, ricarica, numero: i, quante: righe.filter((p) => p.ordine > 0).length, righe }
 }

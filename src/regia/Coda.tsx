@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { chiama } from '../comune/diretta'
 import { useAdesso } from '../comune/orologio'
 import { usePersone } from '../comune/persone'
+import { CERIMONIA_MS } from '../comune/finale'
 import { useSerata } from '../comune/serata'
 import { Icona } from '../comune/win98/Win98'
 import { useGadget, type Pallina } from '../moduli/gadget/motore'
@@ -18,8 +19,7 @@ export function RicordaCerimonia({ apri }: { apri: () => void }) {
   const ora = useAdesso(1_000)
   const [zitta, setZitta] = useState(0)
   const passata = serata ? ora - Date.parse(serata.mezzanotte) : 0
-  // I primi minuti sono del brindisi.
-  if (!g?.gadget.length || passata < 5 * 60_000 || ora < zitta || [...g.palline, ...g.coda].some((p) => p.gioco === 'podio' || p.gioco === 're')) return null
+  if (!g?.gadget.length || passata < CERIMONIA_MS || ora < zitta || [...g.palline, ...g.coda].some((p) => p.gioco === 'podio' || p.gioco === 're')) return null
   return (
     <aside className="regia-coda" role="status">
       <Icona nome="coppa" />

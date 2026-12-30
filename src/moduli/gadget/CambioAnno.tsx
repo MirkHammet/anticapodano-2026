@@ -9,7 +9,7 @@ import sipario from '../../comune/ps1/scene/sipario.webp'
 import { useGadget } from './motore'
 import './gadget.css'
 
-/** Come sul server: la presentazione dell'anno nuovo parte dieci secondi dopo il cambio. */
+/** Come sul server (`private.premio_in_scena()`): la presentazione dell'anno nuovo e la prima domanda partono dopo questi dieci secondi. */
 const DURATA_MS = 10_000
 
 /** In TV, appena si cambia anno: chi era in testa alla classifica e vince il gacha. Che sia già consegnato o in coda non importa, il pezzo non si vede. */

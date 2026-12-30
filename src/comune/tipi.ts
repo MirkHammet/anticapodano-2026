@@ -9,6 +9,8 @@ export type Serata = {
   mezzanotte: string
   /** Modalità test: materiale finto, risultati buttati allo spegnimento. Si cambia solo con prova_regia(). */
   prova: boolean
+  /** Solo in modalità test: millisecondi tra l'ora simulata e quella vera. Si cambia solo con orologio_regia(). */
+  ora_scarto_ms: number
   promemoria_min: number[]
   finale_attivo: boolean
   annuncio: string | null

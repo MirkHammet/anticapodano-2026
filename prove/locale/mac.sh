@@ -1,9 +1,9 @@
 #!/bin/bash
 # Le prove di avvia.sh su un Mac, senza PostgreSQL, PostgREST o Docker: serve solo Node 22 (https://nodejs.org).
-# Uso, dalla cartella del repository: prove/locale/mac.sh [tombola schermi giochi prova catena fotten accesso regia]
+# Uso, dalla cartella del repository: prove/locale/mac.sh [tombola schermi giochi prova catena fotten accesso regia orologio]
 # Senza argomenti tutte, due per volta. La prima volta scarica anche il browser di prova.
 # DIRETTA=si davanti al comando imita anche Realtime, come in avvia.sh. Non tocca il database vero. Alla fine: esito-prove.txt e le schermate in foto-prove/.
-PLAYWRIGHT=1.66.1 PGLITE=0.6.4
+PLAYWRIGHT=1.66.1 PGLITE=0.6.4 JSDOM=27.4.0
 cd "$(dirname "$0")/../.." || exit 1
 command -v node >/dev/null || { echo 'Manca Node: si scarica da https://nodejs.org (versione 22 o dopo).'; exit 1; }
 [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ] || { echo "Node è troppo vecchio ($(node -v)): serve la versione 22 o dopo."; exit 1; }
@@ -14,14 +14,14 @@ di() { echo "$@" | tee -a "$ESITO"; }
 passo() { local nome="$1"; shift; local fuori; if fuori=$("$@" 2>&1); then di "ok   $nome"; else di "FAIL $nome"; echo "$fuori" | tail -30 | tee -a "$ESITO"; return 1; fi; }
 di "Prove del $(date '+%d/%m %H:%M'), versione $(git rev-parse --short HEAD), Node $(node -v)"
 passo 'pacchetti' npm ci || exit 1
-passo 'attrezzi di prova' npm install --no-save --no-package-lock "playwright@$PLAYWRIGHT" "@electric-sql/pglite@$PGLITE" || exit 1
+passo 'attrezzi di prova' npm install --no-save --no-package-lock "playwright@$PLAYWRIGHT" "@electric-sql/pglite@$PGLITE" "jsdom@$JSDOM" || exit 1
 passo 'browser di prova' node_modules/.bin/playwright install chromium || exit 1
 passo 'npm run check' npm run check || exit 1
 passo 'npm run build' npm run build || exit 1
 TMP="$(mktemp -d)"
 trap 'kill $(cat "$TMP"/*.pid 2>/dev/null) 2>/dev/null; rm -rf "$TMP"' EXIT
 
-for m in tombola prova catena fotten squizz giochi secondo; do node prove/locale/pglite.mjs motore $m > "$TMP/motore-$m" 2>&1 & done; wait
+for m in tombola prova catena fotten squizz giochi secondo orologio; do node prove/locale/pglite.mjs motore $m > "$TMP/motore-$m" 2>&1 & done; wait
 cat "$TMP"/motore-* | tee -a "$ESITO"
 
 node_modules/.bin/vite preview --port 4173 --strictPort >/dev/null 2>&1 & echo $! > "$TMP/pagine.pid"
@@ -40,7 +40,7 @@ schermi() {
 }
 fila() { local porta=$1 prova; shift; for prova in "$@"; do schermi "$prova" "$porta"; done; }
 uno=() due=() n=0
-for prova in ${@:-tombola schermi giochi prova catena fotten accesso regia}; do if [ $((n % 2)) = 0 ]; then uno+=("$prova"); else due+=("$prova"); fi; n=$((n + 1)); done
+for prova in ${@:-tombola schermi giochi prova catena fotten accesso regia orologio}; do if [ $((n % 2)) = 0 ]; then uno+=("$prova"); else due+=("$prova"); fi; n=$((n + 1)); done
 fila 3111 "${uno[@]}" & A=$!
 if [ ${#due[@]} -gt 0 ]; then fila 3112 "${due[@]}" & B=$!; wait $B; fi
 wait $A
