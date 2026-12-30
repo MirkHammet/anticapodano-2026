@@ -48,6 +48,7 @@
 .radio-tv .radio-barre { gap: 5px; }
 .radio-tv .radio-barre i { height: 8px; }
 .radio-tv > .in-prova { position: absolute; top: 4px; left: 0; right: 0; text-align: center; font-size: 20px; line-height: 24px; color: var(--oro); background: none; margin: 0; padding: 0; }
+.radio-tv .radio-anno { display: flex; align-items: center; gap: 14px; flex: none; padding: 9px 16px; color: var(--r3); }
 
 /* Telefoni bassi: prima si restringe chi parla. */
 @media (max-height: 640px) {

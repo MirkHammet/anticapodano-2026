@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import { useAnniATempo } from '../comune/anniATempo'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { useSchermoSveglio } from '../comune/schermoSveglio'
@@ -18,7 +19,8 @@ import { Scaletta } from './Scaletta'
 import { Anno, Annuncio, ICONE_MODULI, InOnda, Mezzanotte } from './Serata'
 import { Punti } from './Punti'
 import { Gacha } from './Gacha'
-import { DaConsegnare, RicordaCerimonia, useCoda } from './Coda'
+import { AnnoInArrivo } from './AnniATempo'
+import { DaConsegnare, RicordaCerimonia, useCoda, useRicordaCerimonia } from './Coda'
 import { Facce } from './Facce'
 import { Salute, useSalute } from './Salute'
 import { Prova } from './Prova'
@@ -66,6 +68,10 @@ function Regia() {
   const missioni = useMissioni()
   const [tombola] = useTombola()
   const coda = useCoda()
+  const dopoCerimonia = useRicordaCerimonia()
+  const anni = useAnniATempo()?.coda ?? []
+  /** L'ultimo anno a cui si è risposto "Dopo": la striscia torna allo scatto seguente, la coda resta nella scheda Anni. */
+  const [annoDopo, setAnnoDopo] = useState(0)
   // Al cambio di modalità test la pagina riparte da zero: la scheda aperta resta quella.
   const [aperta, setAperta] = useState<Scheda>(() => SCHEDE.find(([id]) => id === sessionStorage.getItem('regia-scheda'))?.[0] ?? 'serata')
   // Spento il test, l'orologio di prova non c'è più.
@@ -85,7 +91,9 @@ function Regia() {
   if (!serata) return <Attesa />
   const [, , icona, titolo] = SCHEDE.find(([id]) => id === scheda)!
   const Gioco: ComponentType | undefined = PANNELLI_REGIA[scheda]
+  const cerimonia = scheda !== 'gacha' && !coda.length && dopoCerimonia
   const avvisi: Partial<Record<Scheda, number>> = {
+    anni: anni.length,
     missioni: missioni?.contestazioni.filter((c) => c.stato === 'aperta').length,
     tombola: daConfermare(tombola).length,
     gacha: coda.length,
@@ -120,7 +128,10 @@ function Regia() {
           {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
           <button className="regia-aiuto" aria-pressed={aiuto} aria-label="Spiegazioni" onClick={() => { localStorage.setItem('regia-aiuto', aiuto ? 'no' : 'si'); setAiuto(!aiuto) }}>?</button>
         </main>
-        {scheda !== 'gacha' && (coda.length ? <DaConsegnare coda={coda} apri={() => setScheda('gacha')} /> : <RicordaCerimonia apri={() => setScheda('gacha')} />)}
+        {/* Una striscia per volta, o i comandi non ci stanno più. */}
+        {cerimonia ? <RicordaCerimonia apri={() => setScheda('gacha')} dopo={cerimonia} />
+          : anni.length > 0 && anni.at(-1)! > annoDopo ? <AnnoInArrivo coda={anni} dopo={() => setAnnoDopo(anni.at(-1)!)} />
+            : scheda !== 'gacha' && <DaConsegnare coda={coda} apri={() => setScheda('gacha')} />}
         <Barra serata={serata} catena={catena} orologio={serata.prova ? () => setScheda('orologio') : undefined} manda={(id) => { comanda({ modulo: id }); setScheda(comandiDi(id) ?? scheda) }} salute={<button aria-current={scheda === 'salute' ? 'page' : undefined} aria-pressed={scheda === 'salute'} onClick={() => setScheda('salute')}><Icona nome="cuore" />Salute{!!avvisi.salute && <b className="regia-conta" aria-label={`${avvisi.salute} da vedere`}>{avvisi.salute}</b>}</button>} />
       </div>
     </Aiuto.Provider>

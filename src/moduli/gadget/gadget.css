@@ -101,3 +101,4 @@
 .ga-tv.ga-anno .figura ~ .ps1-riquadro { left: 500px; right: 60px; }
 .ga-anno .ps1-riquadro h2 { margin: 18px 0; font-size: 120px; overflow: hidden; text-overflow: ellipsis; }
 .ga-anno .figura ~ .ps1-riquadro h2 { font-size: 92px; }
+.ga-tv .ps1-anno { left: auto; right: 30px; }

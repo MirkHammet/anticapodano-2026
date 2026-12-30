@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useFacce } from '../facce'
+import { useSerata } from '../serata'
 import { useSessione } from '../sessione'
 import { ACCESI, SEGMENTI } from '../win98/Win98'
 import './radio.css'
@@ -32,6 +33,12 @@ const Barre = () => <span className="radio-barre" aria-hidden>{[100, 87, 74, 61,
 
 export function Frequenza({ testo, alto = 34, doppia }: { testo: string; alto?: number; doppia?: boolean }) {
   return <div className="radio-frequenza radio-riquadro"><Barre /><Cifre testo={testo} alto={alto} />{doppia && <Barre />}</div>
+}
+
+/** In TV: l'anno in corso, come una seconda frequenza. */
+export function AnnoRadio() {
+  const { serata } = useSerata()
+  return serata?.anno ? <div className="radio-riquadro radio-anno tv-anno"><span>Anno</span><Cifre testo={String(serata.anno)} alto={44} nome="Anno" /></div> : null
 }
 
 /** L'avatar tinto di verde, l'iniziale se manca. */

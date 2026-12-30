@@ -9,7 +9,7 @@ import './finale.css'
 
 export function Finale({ serata, ora }: { serata: Serata; ora: number }) {
   const { totale_s } = mancano(serata.mezzanotte, ora)
-  return <div className="finale">{totale_s > 0 ? <Conto secondi={totale_s} prova={serata.prova} /> : <Duemila />}</div>
+  return <div className="finale">{totale_s > 0 ? <Conto secondi={totale_s} serata={serata} /> : <Duemila />}</div>
 }
 
 // Una casella al secondo, tutto intorno allo schermo: 20 sopra, 10 a destra, 20 sotto, 10 a sinistra.
@@ -22,13 +22,14 @@ const calice = (pieno: boolean): Disegno => {
   return [[w, null, null, w], [w, null, null, w], [w, g, g, w], [w, g, g, w], [w, g, g, w], [w, g, g, w], [null, w, w, null], [null, w, w, null], [w, w, w, w]]
 }
 
-function Conto({ secondi, prova }: { secondi: number; prova: boolean }) {
+function Conto({ secondi, serata: { prova, anno } }: { secondi: number; serata: Serata }) {
   const ultimi = secondi <= 10
   const { pieni } = useBicchieri()
   const quanti = Math.min(10, Math.max(pieni, useClassifica()?.length ?? 10))
   return (
     <Palco><div className="tt-tv"><Foglio>
       {CORNICE.map(([r, c], i) => <i key={i} className="tt-fondo" style={{ left: c * 52 + 3, top: Math.round(r * 58.3) + 3, width: 46, height: 52, background: i < secondi ? (ultimi ? TINTE.rosso : i % 2 ? TINTE.verde : TINTE.giallo) : TINTE.buio }} />)}
+      {anno && <><Fondo r={22} c={32.5} colonne={5} tinta="ciano" /><T r={22} c={33} tinta="nero" className="tv-anno">{anno}</T></>}
       {prova && <T r={22} centro className="in-prova">MODALITÀ TEST</T>}
       <T r={ultimi ? 3 : 2.4} centro tinta={ultimi ? 'giallo' : 'ciano'} doppia>{ultimi ? 'TUTTI IN PIEDI!' : 'ULTIMO MINUTO DEL 1999'}</T>
       <Cifre key={ultimi ? secondi : 'minuto'} r={ultimi ? 6 : 5} testo={String(secondi)} tinta={ultimi ? 'bianco' : 'giallo'} grosse={ultimi ? 8 : 7} className={`cifroni ${ultimi ? 'botta' : ''}`} />

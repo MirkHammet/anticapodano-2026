@@ -52,6 +52,8 @@
 .ft-vs-numeri b:last-child { color: #ffb090; text-align: right; }
 .ft-vs-numeri i { height: 16px; background: linear-gradient(to left, #2a78e0 calc(var(--parte) * 100%), transparent 0); }
 .ft-vs-numeri span + i { background: linear-gradient(to right, #e04a28 calc(var(--parte) * 100%), transparent 0); }
+.ft-vs .ps1-anno, .ft-anno .ps1-anno { left: 0; right: 0; text-align: center; }
+.ft-anno .ps1-anno { top: auto; bottom: 8px; font-size: 34px; }
 @keyframes ft-vs-corsa { to { transform: translateX(1280px); } }
 @keyframes ft-vs-arriva { from { transform: translateX(var(--da)); } }
 @keyframes ft-vs-botta { from { transform: scale(4); opacity: 0; } 70% { transform: scale(0.9); opacity: 1; } }

@@ -113,6 +113,13 @@
 .w98 .regia-salti button { flex-direction: column; gap: 2px; padding: 4px; }
 .regia-salti small { font-size: 16.5px; }
 
+/* Un anno ogni mezz'ora */
+.regia-scatti { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+.w98.regia .regia-scatti button { flex-direction: column; gap: 0; padding: 2px 0; line-height: 1.1; }
+.regia-scatti small { font-size: 16.5px; font-weight: 400; }
+.w98.regia .regia-scatti .in-coda { background: #ffffe1; font-weight: 700; }
+.regia-a-tempo .conferma { flex: none; }
+
 /* Codice per rientrare */
 .regia-rientro { display: grid; gap: 8px; text-align: center; } .regia-rientro svg { width: 100%; max-height: min(300px, 36dvh); }
 

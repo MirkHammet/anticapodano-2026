@@ -37,6 +37,7 @@
 .avventura-frase { position: absolute; left: 0; right: 0; top: 496px; height: 72px; padding: 0 24px; display: flex; align-items: center; gap: 18px; background: #14143c; color: #b088e0; font-size: 56px; white-space: nowrap; }
 .avventura .avventura-frase p:first-child { font-size: 74.67px; }
 .avventura .avventura-frase h2 { font-size: 74.67px; color: #fff; flex: 1; }
+.avventura-frase .tv-anno { color: #ffb0ff; }
 .avventura-frase .anni-numero { color: #f8d048; }
 .avventura-verbi { position: absolute; left: 24px; top: 572px; display: grid; grid-template-columns: repeat(3, 190px); grid-auto-rows: 48px; }
 .avventura-verbi li { color: #a848c0; line-height: 48px; }

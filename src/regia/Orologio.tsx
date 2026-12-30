@@ -44,7 +44,7 @@ export function Orologio({ serata }: { serata: Serata }) {
       </Gruppo>
       <Gruppo titolo={`Salta a ${ANTICIPO_S} secondi prima di`} spiega="Avanti o indietro, quante volte vuoi: tornando indietro ciò che era già comparso ricompare.">
         <div className="regia-salti">
-          {eventiATempo(serata).map((e) => (
+          {eventiATempo(serata, ora).map((e) => (
             <button key={e.nome} disabled={occupato} onClick={() => comanda('salta', { secondi: e.secondi - ANTICIPO_S })}>{e.nome}<small>{oraItaliana(mezzanotte + e.secondi * 1000, true)}</small></button>
           ))}
         </div>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSerata } from '../../comune/serata'
 import { useComando } from '../../regia/comando'
 import { Attendi, Errore, Gruppo, Scelta } from '../../regia/Pezzi'
+import { AnniATempo } from '../../regia/AnniATempo'
 import { Anno } from '../../regia/Serata'
 import { comandaAnni, useAnni } from './motore'
 
@@ -29,6 +30,7 @@ export default function Regia() {
         <Scelta nome="Ogni pagina dura" valori={[12, 18, 25]} attuale={stato.durata_s} fai={(v) => comanda('durata', { secondi: v })} scrivi={(v) => `${v} s`} />
       </Gruppo>
       <Anno serata={serata} comanda={cambia} />
+      <AnniATempo serata={serata} comanda={cambia} />
     </>
   )
 }

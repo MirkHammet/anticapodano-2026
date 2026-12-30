@@ -10,6 +10,7 @@ import { Pezzo } from '../gadget/Pezzo'
 import { chiaveImmagine, useImmagini } from '../gadget/motore'
 import { lire, migliaia } from '../squizz/motore'
 import { AVVISI, useAsta } from './motore'
+import { useDiceInGioco } from '../../tv/occupata'
 import './asta.css'
 
 export default function Tv() {
@@ -20,6 +21,7 @@ export default function Tv() {
   const martello = useMartello(avviso)
   const finito = useDopo(a?.lotto?.stato === 'venduto' ? a.lotto.id : null, 2_200)
   const lotto = a?.lotto
+  useDiceInGioco(lotto?.stato === 'aperto')
   useEffetto(a ? lotto?.stato === 'aperto' ? lotto.id : null : undefined, 'lotto')
   useEffetto(a ? lotto?.offerta ? `${lotto.id} ${lotto.offerta}` : null : undefined, 'offerta')
   useEffetto(a ? lotto && avviso ? `${lotto.id} ${lotto.offerta} ${avviso}` : null : undefined, avviso === 'aggiudicato' ? 'aggiudicato' : 'martello')

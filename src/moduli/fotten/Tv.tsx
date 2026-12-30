@@ -1,6 +1,9 @@
 import { useEffect } from 'react'
 import { useAdesso } from '../../comune/orologio'
 import { useEffetto } from '../../comune/suono'
+import { Palco } from '../../comune/Palco'
+import { Cromo } from '../../comune/ps1/Ps1'
+import { useSerata } from '../../comune/serata'
 import { Fondo, T, entro } from '../../comune/televideo/Teletext'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { supabase } from '../../comune/supabase'
@@ -15,6 +18,7 @@ export default function Tv() {
   const t = useTorneo()
   const accesso = useAccesso()
   const { vivo } = usePonte()
+  const { serata } = useSerata()
   useRitorno(t)
   const pronti = [t?.attuale?.pronto_a, t?.attuale?.pronto_b].filter(Boolean).length
   useEffetto(t ? t.attuale && `${t.attuale.id} ${t.attuale.tentativo} ${pronti}` : undefined, () => (pronti ? 'pronto' : null))
@@ -26,6 +30,8 @@ export default function Tv() {
     <div className="ft-tv">
       {indirizzo && <Gioco torneo={t} accesso={{ ...accesso, indirizzo }} />}
       {!(inGioco && vivo) && <div className="ft-sopra">{inGioco ? <InCorso t={t} aspetta={!!indirizzo} /> : <Pausa key={`${t.fatti.length}.${t.attuale?.id}`} t={t} />}</div>}
+      {/* Sopra il gioco solo l'anno, in basso al centro: barre, tempo e avvisi di Fotten stanno in alto. */}
+      {inGioco && vivo && serata?.anno && <Palco className="sopra"><div className="ps1 ft-anno"><Cromo k="i" className="tv-anno ps1-anno">{serata.anno}</Cromo></div></Palco>}
     </div>
   )
 }

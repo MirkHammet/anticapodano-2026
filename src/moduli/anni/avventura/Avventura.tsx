@@ -52,14 +52,14 @@ const tipo = (t: string) => TIPI[t.toLowerCase()] ?? ['Guarda', 7]
 const Oggetto = ({ n, nuovo }: { n: number; nuovo?: boolean }) => <li className={nuovo ? 'nuovo' : ''}><i style={{ backgroundPositionX: n * -64 }} /></li>
 
 /** Scena sopra, col testo parlato; sotto frase, verbi e inventario, che raccoglie un oggetto per ogni ricordo visto. */
-export function PaginaAvventura({ pagina, quante, righe }: Vista) {
+export function PaginaAvventura({ anno, pagina, quante, righe }: Vista) {
   const [verbo] = tipo(pagina.tipo)
   const visti = righe.filter((r) => r.ordine > 0 && r.ordine <= pagina.ordine)
   return (
     <Schermo className="avventura-pagina">
       {pagina.immagine && <img className="avventura-scena" src={pagina.immagine} alt="" />}
       <p className="avventura-parlato"><Battute testo={pagina.testo} /></p>
-      <div className="avventura-frase"><p>{verbo}</p><h2>{pagina.titolo}</h2><p>{pagina.data}</p><p className="anni-numero">{pagina.ordine}/{quante}</p></div>
+      <div className="avventura-frase"><p>{verbo}</p><h2>{pagina.titolo}</h2><p>{pagina.data}</p><p className="tv-anno">{anno}</p><p className="anni-numero">{pagina.ordine}/{quante}</p></div>
       <ul className="avventura-verbi">{VERBI.map((v) => <li key={v} className={v === verbo ? 'acceso' : ''}>{v}</li>)}</ul>
       {/* Il pollo di gomma c'è sempre: non serve a niente, come da tradizione. */}
       <ul className="avventura-oggetti"><Oggetto n={0} />{visti.map((r) => <Oggetto key={r.ordine} n={tipo(r.tipo)[1]} nuovo={r === pagina} />)}</ul>

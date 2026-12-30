@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { adesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { Palco } from '../../comune/Palco'
-import { Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
+import { AnnoRadio, Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
 import { useSerata } from '../../comune/serata'
 import { effetto } from '../../comune/suono'
 import { useMissioni } from './motore'
@@ -45,7 +45,7 @@ export function MissioneSvelata({ ferma, inScena }: { ferma: boolean; inScena?: 
         {serata?.prova && <p className="in-prova">MODALITÀ TEST</p>}
         <header className="mi-tv-svelata">
           <Ritratto chi={prossima.profilo_id} nome={chi} />
-          <div><Frequenza testo="500.04" alto={84} doppia /><div className="radio-riquadro"><h2>Missione svelata</h2><span>{g!.missioni.filter((m) => m.svelata_il).length} finora</span></div></div>
+          <div><Frequenza testo="500.04" alto={84} doppia /><div className="radio-riquadro"><h2>Missione svelata</h2><AnnoRadio /><span>{g!.missioni.filter((m) => m.svelata_il).length} finora</span></div></div>
         </header>
         <div className="radio-riquadro mi-tv-testo"><div><p className="mi-nota">{chi} doveva:</p><p className="mi-forte">{prossima.testo}</p></div><Esito m={prossima} punti={g!.stato.punti_riuscita} /></div>
         <footer className="mi-tv-piede"><span>{sgamato ? `L'ha sgamata ${nome(sgamato.da)}` : testimone ? `Confermata da ${nome(testimone)}` : ''}</span><span>Da contestare entro {g!.stato.contesta_min} minuti, dal telefono</span></footer>

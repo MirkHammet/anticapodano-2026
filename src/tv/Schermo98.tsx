@@ -16,7 +16,7 @@ export function Schermo98({ attivita, children }: { attivita: { icona: string; n
           <span className="w98-start"><Bandierina />Start</span>
           <span className="w98-attivita attiva"><Icona nome={attivita.icona} />{attivita.nome}</span>
           {serata?.prova && <span className="w98-attivita in-prova">MODALITÀ TEST</span>}
-          <span className="w98-vassoio">{oraItaliana(ora)}</span>
+          <span className="w98-vassoio">{serata?.anno && <><Icona nome="calendario" /><b className="tv-anno">{serata.anno}</b></>}{oraItaliana(ora)}</span>
         </footer>
       </div>
     </Palco>

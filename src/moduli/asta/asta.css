@@ -25,6 +25,7 @@
 .ps1-tv .asta-preso { position: absolute; left: 26px; right: 26px; bottom: 24px; font-size: 44px; animation: entra 0.4s steps(6); }
 .asta-preso .cromo { font-size: 92px; } .asta-preso .cromo.lungo { font-size: 58px; }
 .asta-preso p:last-child { text-align: right; color: #a8c0ff; font-size: 38px; }
+.asta-tv .ps1-anno { left: 18px; top: 214px; }
 
 /* Telefono */
 .ps1-telefono.asta-telefono { background: linear-gradient(#3a0c18, #0c0408); }

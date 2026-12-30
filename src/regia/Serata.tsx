@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ANNI } from '../comune/anniATempo'
 import { adesso, cifre, mancano, useAdesso } from '../comune/orologio'
 import { MEZZANOTTE } from '../comune/config'
 import type { Serata } from '../comune/tipi'
@@ -25,8 +26,6 @@ export function InOnda({ serata, comanda, grandi, apri }: Parte & { grandi?: boo
     </Gruppo>
   )
 }
-
-const ANNI = Array.from({ length: 12 }, (_, i) => 1989 + i)
 
 export function Anno({ serata, comanda }: Parte) {
   return (

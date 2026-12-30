@@ -5,6 +5,7 @@ import { useSchermoSveglio } from '../comune/schermoSveglio'
 import { adesso, mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Annuncio } from './Annuncio'
+import { AvvisoAnno, useAvvisoAnno } from './AvvisoAnno'
 import { Finale } from './Finale'
 import { Prossima } from './Prossima'
 import { Promemoria } from './PromemoriaTv'
@@ -21,7 +22,7 @@ import { accendiAudio } from './audio'
 import { effetto, useEffetto } from '../comune/suono'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
 import { useSottofondo, useSuoni } from './musica'
-import { useAppenaFinito, useOccupata } from './occupata'
+import { useAppenaFinito, useInGioco, useOccupata } from './occupata'
 import { usePromemoria } from './promemoria'
 import { useAvatarMancanti } from '../comune/avatarMancanti'
 
@@ -96,22 +97,27 @@ function Schermo() {
   const [gacha, setGacha] = useState(false)
   const [cambio, setCambio] = useState(false)
   const [tombola, setTombola] = useState(false)
+  const annuncio = serata?.annuncio && serata.annuncio_scade_il && Date.parse(serata.annuncio_scade_il) > ora ? serata.annuncio : null
+  // Le pagine di un anno e del tutorial si lasciano coprire, come col promemoria: se no con la catena non resterebbe mai un momento libero.
+  const inGioco = useInGioco() || (occupata && modulo.id !== 'anni' && modulo.id !== 'tutorial')
+  const anno = useAvvisoAnno(!serata || finale || inGioco || appenaFinito || cambio || svelata || gacha || tombola || !!annuncio || promemoria !== null)
+  useEffetto(serata ? anno.anno : undefined, 'promemoria')
   // Mai durante un gioco a tempo: per mezzo secondo la pagina si ferma.
   useAvatarMancanti(!!serata && !finale && ['attesa', 'classifica', 'missioni'].includes(modulo.id))
 
   if (!serata || secondi === null) return <Attesa />
   if (finale) return <Finale serata={serata} ora={ora} />
   const Contenuto = SCHERMI_TV[modulo.id] ?? SCHERMI_TV.attesa
-  const annuncio = serata.annuncio && serata.annuncio_scade_il && Date.parse(serata.annuncio_scade_il) > ora ? serata.annuncio : null
   return (
     <div className="tv">
       <Contenuto />
-      <MissioneSvelata ferma={muta || modulo.id === 'asta' || modulo.id === 'rota'} inScena={setSvelata} />
-      <GachaUscito ferma={occupata || cambio} inScena={setGacha} />
+      <MissioneSvelata ferma={muta || modulo.id === 'asta' || modulo.id === 'rota' || anno.prenotato} inScena={setSvelata} />
+      <GachaUscito ferma={occupata || cambio || anno.prenotato} inScena={setGacha} />
       <CambioAnno inScena={setCambio} />
-      <TombolaInTv ferma={occupata || appenaFinito || cambio || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
+      <TombolaInTv ferma={occupata || anno.prenotato || appenaFinito || cambio || svelata || gacha || !!annuncio || promemoria !== null} inScena={setTombola} />
       {annuncio && <Annuncio testo={annuncio} piccolo={muta || modulo.id === 'asta' || modulo.id === 'rota'} />}
-      <Prossima nascosta={promemoria !== null || !!annuncio || tombola} />
+      <Prossima nascosta={promemoria !== null || !!annuncio || tombola || anno.anno !== null} />
+      {anno.anno !== null && <AvvisoAnno anno={anno.anno} prima={anno.prima} />}
       {promemoria !== null && <Promemoria minuti={promemoria} alCentro={modulo.id === 'squizz'} />}
       {!collegato && <p className="avviso tv-avviso">Rete assente, ci riprovo da solo</p>}
     </div>
