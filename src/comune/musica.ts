@@ -19,6 +19,8 @@ const comandi = creaFonte(['musica_stato', 'musica_playlist'], async () => {
 const vera = creaFonte(['musica_tv'], async () =>
   (await supabase.from('musica_tv').select('suona, brano, link, problema, visto_il').eq('id', 1).maybeSingle()).data as MusicaTv | null, { ogniMs: 5_000 })
 
+/** Dopo un comando: chi l'ha dato lo vede subito, senza aspettare la lettura dopo. */
+export const rileggiMusica = () => comandi.ricarica()
 /** Comandi della regia e playlist: ciò che serve alla TV. */
 export const useComandiMusica = () => useFonte(comandi)[0]
 /** Il volume generale, da 0 a 1. Finché non si sa, pieno. */

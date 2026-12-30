@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../comune/supabase'
-import { uriSpotify, useMusica, type Modo, type MusicaStato } from '../comune/musica'
+import { rileggiMusica, uriSpotify, useMusica, type Modo, type MusicaStato } from '../comune/musica'
 import { useSerata } from '../comune/serata'
 import { useAdesso } from '../comune/orologio'
 import { Blocchi } from '../comune/win98/Win98'
@@ -14,6 +14,7 @@ export function useComandoMusica() {
   const comanda = async (cambi: Partial<MusicaStato>) => {
     const { data, error } = await supabase.from('musica_stato').update(cambi).eq('id', 1).select('id')
     setErrore(error || !data?.length ? 'Comando non arrivato. Riprova.' : null)
+    rileggiMusica()
   }
   return { comanda, errore }
 }

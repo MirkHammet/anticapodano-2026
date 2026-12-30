@@ -127,12 +127,13 @@ if (fa('regia')) {
   await regia.tocca('Effetti accesi')
   await regia.tocca(/^Sottofondo/); await regia.tocca('Silenzio')
   esito('Silenzio: la soundtrack si spegne', await tv.aspetta(() => !c.colonna()))
+  await regia.aspetta(() => regia.tasti('Sottofondo: Silenzio').length)
   await regia.tocca(/^Sottofondo/); await regia.tocca('Soundtrack'); await tv.aspetta(() => c.colonna() === 'missioni')
   esito('riaccesa riprende da dov\'era', c.vivi().at(-1).da > 0.3, c.vivi().at(-1).da.toFixed(1))
   tv.chiudi(); tv = await apriTv(); await tv.aspetta(() => tv.c.colonna() === 'missioni')
   esito('TV ricaricata: soundtrack sì, effetti vecchi no', tv.c.colonna() === 'missioni' && !tv.c.effetti().length, tv.c.effetti().join())
-  await regia.tocca('Musica'); await regia.aspetta('Suoni della TV')
-  esito('gli stessi comandi nella scheda Musica', regia.tasti('Silenzio').length === 1 && regia.tasti('Alza: volume generale').length === 1 && /Soundtrack: Missioni/.test(regia.testo()))
+  await regia.tocca('Musica')
+  esito('gli stessi comandi nella scheda Musica', await regia.aspetta(() => regia.tasti('Silenzio').length === 1 && regia.tasti('Alza: volume generale').length === 1 && /Soundtrack: Missioni/.test(regia.testo())))
   regia.chiudi(); tv.chiudi()
 }
 
