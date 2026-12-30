@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { supabase } from '../comune/supabase'
 import { adesso } from '../comune/orologio'
 import { useComandiMusica } from '../comune/musica'
+import { regola } from './audio'
 import { ascolto, ferma, metteVolume, salta, spotifyCollegato, spotifyPronto, suona } from './spotify'
 
 const OGNI_MS = 4_000
@@ -18,7 +19,7 @@ export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) 
   const deve = vuoleMusica === null || !musica ? null : {
     suona: vuoleMusica && musica.stato.modo === 'auto',
     playlist: musica.playlist[anno ?? 0] ?? musica.playlist[0] ?? null,
-    volume: musica.stato.volume,
+    volume: Math.round(musica.stato.volume * musica.stato.generale / 100),
     salti: musica.stato.salti,
   }
   const voluto = useRef(deve)
@@ -84,4 +85,17 @@ export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) 
 
   // Un cambio non aspetta il giro successivo.
   useEffect(() => { passo.current() }, [deve?.suona, deve?.playlist, deve?.volume, deve?.salti])
+}
+
+/**
+ * Soundtrack, effetti e volume generale secondo i comandi della regia.
+ * @param colonna il modulo in onda, o null quando la soundtrack non c'entra (finale, o ancora non si sa).
+ * @param zitta schermo e audio sono di Fotten.
+ */
+export function useSuoni(colonna: string | null, zitta: boolean) {
+  const s = useComandiMusica()?.stato
+  const [soundtrack, volume, generale, effetti] = [s?.modo === 'soundtrack', (s?.volume ?? 50) / 100, (s?.generale ?? 100) / 100, s?.effetti ?? true]
+  useEffect(() => { regola({ generale, volume, effetti, zitta, colonna: soundtrack ? colonna : null }) }, [generale, volume, effetti, zitta, soundtrack, colonna])
+  // Una pagina che riparte (modalità test) non lascia suonare quella di prima.
+  useEffect(() => () => regola({ zitta: false, colonna: null }), [])
 }

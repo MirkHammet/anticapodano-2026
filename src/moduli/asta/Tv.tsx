@@ -5,7 +5,7 @@ import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import colpo from '../../comune/ps1/scene/colpo.webp'
 import sala from '../../comune/ps1/scene/asta.webp'
 import premioScena from '../../comune/ps1/scene/premio.webp'
-import { bip } from '../../tv/audio'
+import { useEffetto } from '../../comune/suono'
 import { Pezzo } from '../gadget/Pezzo'
 import { chiaveImmagine, useImmagini } from '../gadget/motore'
 import { lire, migliaia } from '../squizz/motore'
@@ -19,11 +19,10 @@ export default function Tv() {
   const avviso = a?.avviso ?? null
   const martello = useMartello(avviso)
   const finito = useDopo(a?.lotto?.stato === 'venduto' ? a.lotto.id : null, 2_200)
-  useEffect(() => {
-    if (avviso === 'aggiudicato') bip(330, 0.8)
-    else if (avviso) bip(avviso === 'uno' ? 660 : 880, 0.25)
-  }, [avviso])
   const lotto = a?.lotto
+  useEffetto(a ? lotto?.stato === 'aperto' ? lotto.id : null : undefined, 'lotto')
+  useEffetto(a ? lotto?.offerta ? `${lotto.id} ${lotto.offerta}` : null : undefined, 'offerta')
+  useEffetto(a ? lotto && avviso ? `${lotto.id} ${lotto.offerta} ${avviso}` : null : undefined, avviso === 'aggiudicato' ? 'aggiudicato' : 'martello')
   if (!a || !lotto) {
     return (
       <SchermoPs1 fondale={sala} className="asta-tv">

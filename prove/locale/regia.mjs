@@ -61,6 +61,10 @@ const guarda = async (nome) => {
 // ---------- appena accesa, con le spiegazioni aperte
 await scheda(regia, 'Serata'); await regia.locator('.regia-passi').waitFor({ timeout: 15000 })
 await guarda('Serata')
+for (const [t, nome] of [['Suoni della TV', 'suoni'], [/^Sottofondo/, 'sottofondo']]) {
+  const b = tasto(regia.locator('.regia-barra'), t).first()
+  await b.click(); await regia.locator('.regia-menu').waitFor(); await guarda(`Barra ${nome}`); await b.click()
+}
 for (const s of ['Tutorial', 'Anni', 'Squizz', 'Missioni', 'Tombola', 'Asta', 'Ruota', 'Fotten', 'Gacha', 'Punti', 'Musica', 'Annunci', 'Facce', 'Salute']) {
   await scheda(regia, s); await regia.locator('.regia-scheda > *').first().waitFor(); await regia.waitForTimeout(600)
   await guarda(s)

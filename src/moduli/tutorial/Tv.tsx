@@ -1,4 +1,5 @@
 import { Fondo, T } from '../../comune/televideo/Teletext'
+import { useEffetto } from '../../comune/suono'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { aCapo, useTutorial } from './motore'
 import { PAGINE } from './testi'
@@ -12,6 +13,7 @@ const LARGO = 37
 /** Una frase per riga, alta il doppio: si legge dal divano. Più la pagina è corta, più le frasi respirano; se è troppo lunga si stringono quanto basta. */
 export default function Tv() {
   const pagina = useTutorial()
+  useEffetto(pagina ?? undefined, 'pagina')
   if (!pagina) return <PaginaTv pagina={NUMERO}><T r={11} centro tinta="ciano" doppia>Attendere, prego...</T></PaginaTv>
   const { titolo, righe } = PAGINE[pagina - 1]
   const frasi = righe.map((x) => aCapo(x, LARGO))

@@ -169,7 +169,15 @@
 .regia-onda { min-width: 0; white-space: nowrap; }
 .regia-spazio { margin-left: auto; }
 .regia-barra .w98-vassoio { margin-left: 0; }
-.w98-barra > .regia-menu { height: auto; position: absolute; bottom: 58px; left: 260px; z-index: 5; width: 340px; }
+.w98-barra > .regia-menu { height: auto; position: absolute; bottom: 58px; left: 150px; z-index: 5; width: 340px; }
+.w98-barra > .regia-menu.del-modo { left: 4px; width: 220px; }
+.w98-barra > .regia-menu.dei-suoni { left: auto; right: 4px; width: 480px; display: grid; gap: 8px; padding: 12px; }
+.w98 .dei-suoni.regia-menu button { justify-content: center; }
+.w98 .regia-barra > .regia-cassa { padding-inline: 6px; }
+.regia-effetti button { flex: 1; }
+/* Aperte le playlist non c'è posto per tutto: i suoni restano nell'altoparlante della barra. */
+.regia-suoni:has(> details[open]) > .gruppo { display: none; }
+.mini-regia .regia-volume { flex-wrap: wrap; } .mini-regia .regia-volume > span { flex: 1 0 100%; }
 .w98 .regia-menu button { justify-content: flex-start; min-height: 52px; }
 .w98 .regia-menu button[aria-current='true'] { background: var(--blu); color: #fff; }
 

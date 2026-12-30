@@ -1,13 +1,16 @@
 import { creaFonte, useFonte } from './diretta'
 import { supabase } from './supabase'
 
-export type MusicaStato = { modo: 'auto' | 'ferma'; volume: number; salti: number }
+/** auto = Spotify; ferma = silenzio; soundtrack = la musica originale dell'attività in onda. */
+export type Modo = 'auto' | 'ferma' | 'soundtrack'
+/** `volume` è quello del sottofondo, `generale` vale per tutto ciò che esce dalla TV. */
+export type MusicaStato = { modo: Modo; volume: number; salti: number; effetti: boolean; generale: number }
 export type MusicaTv = { suona: boolean; brano: string | null; link: string | null; problema: string | null; visto_il: string | null }
 export type Musica = { stato: MusicaStato; tv: MusicaTv; playlist: Record<number, string> }
 
 const comandi = creaFonte(['musica_stato', 'musica_playlist'], async () => {
   const [s, p] = await Promise.all([
-    supabase.from('musica_stato').select('modo, volume, salti').eq('id', 1).maybeSingle(),
+    supabase.from('musica_stato').select('modo, volume, salti, effetti, generale').eq('id', 1).maybeSingle(),
     supabase.from('musica_playlist').select('anno, uri'),
   ])
   if (!s.data || !p.data) return null
@@ -18,6 +21,8 @@ const vera = creaFonte(['musica_tv'], async () =>
 
 /** Comandi della regia e playlist: ciò che serve alla TV. */
 export const useComandiMusica = () => useFonte(comandi)[0]
+/** Il volume generale, da 0 a 1. Finché non si sa, pieno. */
+export const useGenerale = () => (useComandiMusica()?.stato.generale ?? 100) / 100
 /** Comandi, playlist e cosa suona davvero, per la regia. */
 export function useMusica(): Musica | null {
   const [c] = useFonte(comandi)

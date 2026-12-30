@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../comune/supabase'
-import { uriSpotify, useMusica, type MusicaStato } from '../comune/musica'
+import { uriSpotify, useMusica, type Modo, type MusicaStato } from '../comune/musica'
 import { useSerata } from '../comune/serata'
 import { useAdesso } from '../comune/orologio'
 import { Blocchi } from '../comune/win98/Win98'
@@ -18,7 +18,37 @@ export function useComandoMusica() {
   return { comanda, errore }
 }
 
-/** Sottofondo di Spotify. Questi brani non c'entrano con quelli da indovinare nello Squizz. */
+export const MODI: [modo: Modo, nome: string, icona: string][] = [['auto', 'Musica', 'nota'], ['ferma', 'Silenzio', 'muto'], ['soundtrack', 'Soundtrack', 'cassetta']]
+
+/** Un volume da 0 a 100, a passi di dieci. */
+function Livello({ nome, valore, cambia }: { nome: string; valore: number; cambia: (v: number) => void }) {
+  const passo = (d: number) => cambia(Math.min(100, Math.max(0, valore + d)))
+  return (
+    <div className="riga regia-volume">
+      <span>{nome}</span>
+      <button aria-label={`Abbassa: ${nome.toLowerCase()}`} onClick={() => passo(-10)}>-10</button>
+      <div className="regia-livello" role="img" aria-label={`${nome} ${valore}`}><Blocchi resta={valore / 100} quanti={10} /></div>
+      <button aria-label={`Alza: ${nome.toLowerCase()}`} onClick={() => passo(10)}>+10</button>
+      <b>{valore}</b>
+    </div>
+  )
+}
+
+/** Volume generale della TV ed effetti sonori: nella barra, nella scheda Musica e nella mini regia. */
+export function Suoni({ stato, comanda }: { stato: MusicaStato; comanda: (cambi: Partial<MusicaStato>) => void }) {
+  return (
+    <>
+      <Livello nome="Volume generale" valore={stato.generale} cambia={(generale) => comanda({ generale })} />
+      <div className="riga regia-effetti">
+        <span>Effetti sonori</span>
+        <button aria-pressed={stato.effetti} aria-label="Effetti accesi" onClick={() => comanda({ effetti: true })}>Accesi</button>
+        <button aria-pressed={!stato.effetti} aria-label="Effetti spenti" onClick={() => comanda({ effetti: false })}>Spenti</button>
+      </div>
+    </>
+  )
+}
+
+/** Il sottofondo: Spotify o le soundtrack originali. Questi brani non c'entrano con quelli da indovinare nello Squizz. */
 export function Musica({ breve = false }: { breve?: boolean }) {
   const musica = useMusica()
   const { serata } = useSerata()
@@ -27,33 +57,31 @@ export function Musica({ breve = false }: { breve?: boolean }) {
   if (!musica || !serata) return null
   const { stato, tv, playlist } = musica
   const collegata = tv.visto_il ? ora - Date.parse(tv.visto_il) < 25_000 : false
-  const muta = trovaModulo(serata.modulo).musica === 'muta'
-  const volume = (d: number) => comanda({ volume: Math.min(100, Math.max(0, stato.volume + d)) })
+  const modulo = trovaModulo(serata.modulo)
 
   return (
     <>
-      <Gruppo titolo="Musica" className="regia-musica" spiega="Il sottofondo esce dal Mac e segue l'anno in corso. Con lo Squizz tace da solo e riparte alla fine. Chi usa l'app di Spotify ha la precedenza.">
+      <Gruppo titolo="Musica" className="regia-musica" spiega="Musica è Spotify, con la playlist dell'anno. Soundtrack è la musica originale di ogni attività. Tutte e due tacciono coi brani dello Squizz e con Fotten.">
         <div className="w98-incavo regia-brano">
-          {!collegata ? <p className="male">Spotify non è collegato alla TV</p>
+          {stato.modo === 'soundtrack' ? <p>Soundtrack: <b>{modulo.nome}</b></p>
+            : !collegata ? <p className="male">Spotify non è collegato alla TV</p>
             : tv.problema ? <p className="male">{tv.problema}</p>
               : tv.suona && tv.brano ? <p>Suona su Spotify: <a href={tv.link ?? undefined} target="_blank" rel="noreferrer">{tv.brano}</a></p>
-                : <p>{muta ? 'In silenzio: il gioco in onda ha i suoi suoni' : 'In silenzio'}</p>}
+                : <p>{modulo.musica === 'muta' ? 'In silenzio: il gioco in onda ha i suoi suoni' : 'In silenzio'}</p>}
         </div>
         <div className="regia-tre">
-          <button aria-pressed={stato.modo === 'auto'} onClick={() => comanda({ modo: 'auto' })}>Musica</button>
-          <button aria-pressed={stato.modo === 'ferma'} onClick={() => comanda({ modo: 'ferma' })}>Silenzio</button>
-          <button onClick={() => comanda({ salti: stato.salti + 1 })}>Salta brano</button>
+          {MODI.map(([modo, nome]) => <button key={modo} aria-pressed={stato.modo === modo} onClick={() => comanda({ modo })}>{nome}</button>)}
         </div>
-        <div className="riga regia-volume">
-          <span>Volume</span>
-          <button aria-label="Abbassa il volume" onClick={() => volume(-10)}>-10</button>
-          <div className="regia-livello" role="img" aria-label={`Volume ${stato.volume}`}><Blocchi resta={stato.volume / 100} quanti={10} /></div>
-          <button aria-label="Alza il volume" onClick={() => volume(10)}>+10</button>
-          <b>{stato.volume}</b>
-        </div>
+        <Livello nome="Volume musica" valore={stato.volume} cambia={(volume) => comanda({ volume })} />
+        {stato.modo === 'auto' && <button onClick={() => comanda({ salti: stato.salti + 1 })}>Salta brano</button>}
         <Errore testo={errore} />
       </Gruppo>
-      {!breve && <Playlist playlist={playlist} anno={serata.anno} />}
+      <div className="regia-colonna regia-suoni">
+        <Gruppo titolo="Suoni della TV" spiega="Gli effetti di ruota, asta, premi e risposte, e il volume di tutto ciò che esce dalla TV. Si regolano anche dall'altoparlante nella barra.">
+          <Suoni stato={stato} comanda={comanda} />
+        </Gruppo>
+        {!breve && <Playlist playlist={playlist} anno={serata.anno} />}
+      </div>
     </>
   )
 }

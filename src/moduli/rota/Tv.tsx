@@ -1,22 +1,27 @@
 import { useFacce } from '../../comune/facce'
 import { Figura } from '../../comune/figura/Figura'
 import { usePersone } from '../../comune/persone'
+import { useEffetto } from '../../comune/suono'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import sipario from '../../comune/ps1/scene/sipario.webp'
-import { esitoCorto, racconta, useRota } from './motore'
+import { esitoCorto, racconta, useRota, type Giro } from './motore'
 import { Ruota } from './Ruota'
 import { Tabellone } from './Tabellone'
 import './rota.css'
+
+const perde = (g: Giro) => (g.valore ?? 0) < 0 || g.esito === 'niente'
 
 export default function Tv() {
   const r = useRota()
   const { nome } = usePersone()
   const facce = useFacce()
+  const fermo = r && r.fase === 'esito' ? r.giro : null
+  useEffetto(r ? fermo && fermo.id : undefined, () => (fermo!.esito === 'gadget' ? 'jackpot' : perde(fermo!) ? 'male' : 'bene'))
   if (!r) return <SchermoPs1 fondale={sipario} className="rota-tv"><p className="rota-attesa">Attendere, prego...</p></SchermoPs1>
   const { fase, turno, giro, stato } = r
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null
-  const male = (giro?.valore ?? 0) < 0 || giro?.esito === 'niente'
+  const male = !!giro && perde(giro)
   const chi = turno && (turno.aperto || giro) ? turno.profilo_id : null
   const avatar = chi && facce?.[chi]?.avatar
   return (

@@ -4,6 +4,7 @@ import { usePersone } from '../../comune/persone'
 import { Palco } from '../../comune/Palco'
 import { Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
 import { useSerata } from '../../comune/serata'
+import { effetto } from '../../comune/suono'
 import { useMissioni } from './motore'
 import { Esito } from './Tv'
 import './missioni.css'
@@ -26,6 +27,7 @@ export function MissioneSvelata({ ferma, inScena }: { ferma: boolean; inScena?: 
   useEffect(() => { inScena?.(id !== undefined) }, [id, inScena])
   useEffect(() => {
     if (!id) return
+    effetto('missione')
     const t = window.setTimeout(() => setMostrate((v) => {
       const nuove = [...v, id]
       localStorage.setItem(CASSETTO, JSON.stringify(nuove))

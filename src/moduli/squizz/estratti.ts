@@ -1,5 +1,7 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
+import { useGenerale } from '../../comune/musica'
 import { adesso } from '../../comune/orologio'
+import { silenzio } from '../../comune/suono'
 import { comandaSquizz, type Fase, type Round } from './motore'
 
 // Gli estratti restano sul Mac, nessuno li carica in rete: aperta dal Mac la TV li trova da sola (vite.config.ts), altrimenti si sceglie la cartella.
@@ -43,12 +45,20 @@ export function useAnnunciaEstratti() {
 export function useEstratto(round: Round | null, fase: Fase) {
   const file = (round && (fase === 'pronti' || fase === 'rispondi') && round.file) || null
   const via = round ? Date.parse(round.inizia_il) : 0
+  const generale = useGenerale()
+  const volume = useRef(generale)
+  volume.current = generale
+  const suona = useRef<HTMLAudioElement | null>(null)
   useEffect(() => {
     const dato = file ? estratti.get(file) : undefined
     if (!dato) return
     const indirizzo = typeof dato === 'string' ? dato : URL.createObjectURL(dato)
     const audio = new Audio(indirizzo)
     audio.preload = 'auto'
+    audio.volume = volume.current
+    suona.current = audio
+    // Da quando si legge la domanda a quando il brano si è spento, dalla TV esce solo lui.
+    const libera = silenzio('tutto')
     audio.load()
     // Non al prossimo ridisegno della pagina: allo scadere preciso. Chi ricarica a metà domanda lo sente dal punto giusto.
     const parte = window.setTimeout(() => {
@@ -58,14 +68,20 @@ export function useEstratto(round: Round | null, fase: Fase) {
     }, Math.max(0, via - adesso()))
     return () => {
       clearTimeout(parte)
+      suona.current = null
       const t = window.setInterval(() => {
         audio.volume = Math.max(0, audio.volume - 0.1)
         if (audio.volume > 0) return
         clearInterval(t)
         audio.pause()
+        libera()
         if (dato !== indirizzo) URL.revokeObjectURL(indirizzo)
       }, 60)
     }
   }, [file, via])
+  useEffect(() => { if (suona.current) suona.current.volume = generale }, [generale])
+  // La soundtrack tace anche mentre si legge la soluzione: torna con la domanda dopo.
+  const musicale = !!round?.file && estratti.has(round.file) && fase !== 'fine' ? round.id : null
+  useEffect(() => (musicale ? silenzio('colonna') : undefined), [musicale])
   return { manca: !!file && !estratti.has(file) }
 }

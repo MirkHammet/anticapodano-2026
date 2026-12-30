@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { adesso } from '../../comune/orologio'
-import { bip } from '../../tv/audio'
+import { effetto } from '../../comune/suono'
 import { dipingi } from './disegna'
 import type { Giro, Serie, Spicchio } from './motore'
 
@@ -41,6 +41,7 @@ export function Ruota({ spicchi, serie, giro, grande }: { spicchi: Spicchio[]; s
     const arrivo0 = 90 - (spicchi.findIndex((s) => s.id === giro.spicchio) + 0.5 + scarto(giro.id)) * ANGOLO
     const durata = Date.parse(giro.fermo_il) - 500 - adesso()
     if (durata < 500) return metti(arrivo0)
+    if (grande) effetto('leva')
     const partenza = angolo.current
     const giri = 2 + Math.round(giro.forza * 1.5)
     const arrivo = arrivo0 + 360 * (Math.ceil((partenza - arrivo0) / 360) + giri)
@@ -59,7 +60,7 @@ export function Ruota({ spicchi, serie, giro, grande }: { spicchi: Spicchio[]; s
       const s = Math.floor(angolo.current / ANGOLO)
       if (s !== spicchio) {
         spicchio = s
-        if (grande) bip(1400, 0.03)
+        if (grande) effetto('spicchio')
         freccia.current?.animate([{ transform: 'rotate(16deg)' }, { transform: 'none' }], 130)
       }
       if (ms > lancio) setVicina(true)

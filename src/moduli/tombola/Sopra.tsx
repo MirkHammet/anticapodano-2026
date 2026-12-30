@@ -7,7 +7,7 @@ import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import scena from '../../comune/ps1/scene/premio.webp'
 import { Avviso, Finestra } from '../../comune/win98/Win98'
-import { bip } from '../../tv/audio'
+import { effetto } from '../../comune/suono'
 import { LIVELLI, conta, inPalio, insieme, nomePremio, useTombola, vale, type Chiamata, type Premio, type Tombola } from './motore'
 import './tombola.css'
 
@@ -36,7 +36,7 @@ export function TombolaInTv({ ferma, inScena }: { ferma: boolean; inScena?: (v: 
   useEffect(() => { inScena?.(chiave !== undefined) }, [chiave, inScena])
   useEffect(() => {
     if (!chiave) return
-    bip(premio ? 1320 : 660, premio ? 0.6 : 0.25)
+    effetto(premio ? 'premio' : 'casella')
     const fine = window.setTimeout(() => setViste((v) => {
       const nuove = [...v, chiave].slice(-200)
       try { localStorage.setItem(CASSETTO, JSON.stringify(nuove)) } catch { /* si rivedrà dopo una ricarica */ }
