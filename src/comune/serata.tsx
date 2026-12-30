@@ -2,7 +2,7 @@ import { Fragment, createContext, useContext, useEffect, useRef, useState, type 
 import { direttaViva, suCambio, suDiretta } from './collegamento'
 import { creaFonte, useFonte } from './diretta'
 import { supabase } from './supabase'
-import { rimisuraOrologio, sincronizzaOrologio } from './orologio'
+import { rimisuraOrologio, simulaOra, sincronizzaOrologio } from './orologio'
 import type { RigaClassifica, Serata } from './tipi'
 
 type Contesto = { serata: Serata | null; collegato: boolean }
@@ -31,9 +31,15 @@ export function ProviderSerata({ children }: { children: ReactNode }) {
   useEffect(() => {
     let vivo = true
     let inCorso = false
-    // Un messaggio vecchio arrivato in ritardo non deve riportare indietro lo stato.
-    const accetta = (nuova: Serata) =>
-      setSerata((v) => (v && Date.parse(v.aggiornato_il) > Date.parse(nuova.aggiornato_il) ? v : nuova))
+    // Un messaggio vecchio arrivato in ritardo non deve riportare indietro lo stato, né l'orologio di prova.
+    let accettata = 0
+    const accetta = (nuova: Serata) => {
+      const il = Date.parse(nuova.aggiornato_il)
+      if (il < accettata) return
+      accettata = il
+      simulaOra(nuova.ora_scarto_ms ?? 0)
+      setSerata(nuova)
+    }
 
     ricevi = accetta
 
@@ -81,8 +87,9 @@ export function ProviderSerata({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  // Entrando o uscendo dalla modalità test ogni schermo riparte da zero: i dati di prima non c'entrano più.
-  return <ContestoSerata.Provider value={{ serata, collegato }}><Fragment key={String(serata?.prova)}>{children}</Fragment></ContestoSerata.Provider>
+  // Entrando o uscendo dalla modalità test ogni schermo riparte da zero: i dati di prima non c'entrano più. Lo stesso quando
+  // si sposta l'orologio di prova: gli orari nel database si sono spostati con lui, e ciò che era già comparso può tornare.
+  return <ContestoSerata.Provider value={{ serata, collegato }}><Fragment key={`${serata?.prova} ${serata?.ora_scarto_ms ?? 0}`}>{children}</Fragment></ContestoSerata.Provider>
 }
 
 const classifica = creaFonte(['punti', 'profili'], async () => {

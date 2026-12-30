@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { supabase } from '../comune/supabase'
+import { adesso } from '../comune/orologio'
 import { useComandiMusica } from '../comune/musica'
 import { ascolto, ferma, metteVolume, salta, spotifyCollegato, spotifyPronto, suona } from './spotify'
 
@@ -67,7 +68,7 @@ export function useSottofondo(vuoleMusica: boolean | null, anno: number | null) 
       }
       const dire = JSON.stringify([ora, problema])
       if (dire !== detto || Date.now() - dettoIl > VIVO_MS) {
-        const { error } = await supabase.from('musica_tv').update({ ...ora, problema, visto_il: new Date().toISOString() }).eq('id', 1)
+        const { error } = await supabase.from('musica_tv').update({ ...ora, problema, visto_il: new Date(adesso()).toISOString() }).eq('id', 1)
         if (!error) { detto = dire; dettoIl = Date.now() }
       }
       if (ancora) { ancora = false; giro() }

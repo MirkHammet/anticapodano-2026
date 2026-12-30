@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { useSchermoSveglio } from '../comune/schermoSveglio'
-import { mancano, useAdesso } from '../comune/orologio'
+import { adesso, mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Annuncio } from './Annuncio'
 import { Finale } from './Finale'
@@ -118,7 +118,7 @@ function useConferma(modulo: string | null) {
   useEffect(() => {
     if (!modulo) return
     const manda = async () => {
-      await supabase.from('tv_stato').update({ modulo, visto_il: new Date().toISOString() }).eq('id', 1)
+      await supabase.from('tv_stato').update({ modulo, visto_il: new Date(adesso()).toISOString() }).eq('id', 1)
     }
     manda()
     const t = window.setInterval(manda, 10_000)

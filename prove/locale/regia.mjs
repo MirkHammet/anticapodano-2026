@@ -108,5 +108,13 @@ await scheda(regia, 'Fotten')
 for (const t of ['Impostazioni', 'Chi gioca e calendario']) { await tasto(regia, t).click(); await regia.waitForTimeout(300); await guarda(`Fotten ${t}`); await scheda(regia, 'Punti'); await scheda(regia, 'Fotten') }
 await scheda(regia, 'Tombola'); await tasto(regia, 'Premi e regole').click(); await guarda('Tombola premi')
 await scheda(regia, 'Punti'); await regia.locator('.gruppo').getByRole('button', { name: 'Lire', exact: true }).click(); await guarda('Punti lire')
+
+// ---------- modalità test: l'orologio di prova si apre dall'ora nella barra
+await rpc('prova_regia', { azione: 'accendi' }); await regia.locator('.in-prova').waitFor({ timeout: 15000 })
+await scheda(regia, 'Facce'); await tasto(regia, 'Spegni il test').waitFor(); await guarda('Facce in prova')
+await rpc('gacha_regia', { azione: 'dai', valori: { chi: [persone[0].id], motivo: 'Un motivo piuttosto lungo, come capita davvero', richiesta: 'prova' } })
+await scheda(regia, 'Orologio di prova'); await regia.locator('.regia-salti').waitFor(); await guarda('Orologio')
+await tasto(regia, /^Promemoria 1 h\d/).click(); await regia.getByText('Ora simulata').waitFor(); await guarda('Orologio simulato')
+await rpc('prova_regia', { azione: 'spegni' })
 await Promise.all(tel.map((p) => p.close()))
 await fine()

@@ -3,7 +3,7 @@ import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { useSchermoSveglio } from '../comune/schermoSveglio'
 import { mancano, oraItaliana, useAdesso } from '../comune/orologio'
-import { comandaScaletta, useScaletta, type Catena } from '../comune/scaletta'
+import { useComandoScaletta, useScaletta, type Catena } from '../comune/scaletta'
 import { useMusica } from '../comune/musica'
 import { Finestra, Icona } from '../comune/win98/Win98'
 import { MODULI, trovaModulo } from '../moduli/elenco'
@@ -22,6 +22,7 @@ import { DaConsegnare, RicordaCerimonia, useCoda } from './Coda'
 import { Facce } from './Facce'
 import { Salute, useSalute } from './Salute'
 import { Prova } from './Prova'
+import { Orologio } from './Orologio'
 import { Rientro } from './Rientro'
 import { StrisciaInstalla } from '../comune/Installa'
 
@@ -50,9 +51,10 @@ const SCHEDE = [
   ['annunci', 'Annunci', 'megafono', 'Annunci e mezzanotte'],
   ['facce', 'Facce, test', 'persona', 'Facce e modalità test'],
   ['salute', 'Salute', 'cuore', 'Salute'],
+  ['orologio', 'Orologio', 'orologio', 'Orologio di prova'],
 ] as const
-/** Salute sta vicino all'ora, come le icone di Windows: a sinistra i tasti sono già alti quanto basta. */
-const A_SINISTRA = SCHEDE.filter(([id]) => id !== 'salute')
+/** Salute sta vicino all'ora, come le icone di Windows: a sinistra i tasti sono già alti quanto basta. L'orologio di prova si apre toccando l'ora, solo in modalità test. */
+const A_SINISTRA = SCHEDE.filter(([id]) => id !== 'salute' && id !== 'orologio')
 type Scheda = (typeof SCHEDE)[number][0]
 
 // Pensata per il Galaxy Tab S10 FE in orizzontale: schede a sinistra, una finestra per volta, e in basso ciò che serve sempre.
@@ -65,7 +67,9 @@ function Regia() {
   const [tombola] = useTombola()
   const coda = useCoda()
   // Al cambio di modalità test la pagina riparte da zero: la scheda aperta resta quella.
-  const [scheda, setAperta] = useState<Scheda>(() => SCHEDE.find(([id]) => id === sessionStorage.getItem('regia-scheda'))?.[0] ?? 'serata')
+  const [aperta, setAperta] = useState<Scheda>(() => SCHEDE.find(([id]) => id === sessionStorage.getItem('regia-scheda'))?.[0] ?? 'serata')
+  // Spento il test, l'orologio di prova non c'è più.
+  const scheda: Scheda = aperta === 'orologio' && serata && !serata.prova ? 'facce' : aperta
   const setScheda = (id: Scheda) => { sessionStorage.setItem('regia-scheda', id); setAperta(id) }
   /** La scheda coi comandi di un modulo. Conto alla rovescia e classifica non ce l'hanno. */
   const comandiDi = (id: string) => SCHEDE.find(([x]) => x === id && PANNELLI_REGIA[x])?.[0]
@@ -108,25 +112,27 @@ function Regia() {
               {scheda === 'punti' && <Punti />}
               {scheda === 'musica' && <Musica />}
               {scheda === 'annunci' && <><Annuncio serata={serata} comanda={comanda} /><Mezzanotte serata={serata} comanda={comanda} /></>}
-              {scheda === 'facce' && <><Facce /><div className="regia-colonna"><Rientro><Prova accesa={serata.prova} /></Rientro></div></>}
+              {scheda === 'facce' && <><Facce /><div className="regia-colonna"><Rientro><Prova accesa={serata.prova} orologio={() => setScheda('orologio')} /></Rientro></div></>}
               {scheda === 'salute' && <Salute salute={salute} />}
+              {scheda === 'orologio' && <Orologio serata={serata} />}
             </div>
           </Finestra>
           {serata.prova && <p className="in-prova">MODALITÀ TEST</p>}
           <button className="regia-aiuto" aria-pressed={aiuto} aria-label="Spiegazioni" onClick={() => { localStorage.setItem('regia-aiuto', aiuto ? 'no' : 'si'); setAiuto(!aiuto) }}>?</button>
         </main>
         {scheda !== 'gacha' && (coda.length ? <DaConsegnare coda={coda} apri={() => setScheda('gacha')} /> : <RicordaCerimonia apri={() => setScheda('gacha')} />)}
-        <Barra serata={serata} catena={catena} manda={(id) => { comanda({ modulo: id }); setScheda(comandiDi(id) ?? scheda) }} salute={<button aria-current={scheda === 'salute' ? 'page' : undefined} aria-pressed={scheda === 'salute'} onClick={() => setScheda('salute')}><Icona nome="cuore" />Salute{!!avvisi.salute && <b className="regia-conta" aria-label={`${avvisi.salute} da vedere`}>{avvisi.salute}</b>}</button>} />
+        <Barra serata={serata} catena={catena} orologio={serata.prova ? () => setScheda('orologio') : undefined} manda={(id) => { comanda({ modulo: id }); setScheda(comandiDi(id) ?? scheda) }} salute={<button aria-current={scheda === 'salute' ? 'page' : undefined} aria-pressed={scheda === 'salute'} onClick={() => setScheda('salute')}><Icona nome="cuore" />Salute{!!avvisi.salute && <b className="regia-conta" aria-label={`${avvisi.salute} da vedere`}>{avvisi.salute}</b>}</button>} />
       </div>
     </Aiuto.Provider>
   )
 }
 
 /** Sempre a portata di dito: musica, cosa va in onda, ora e quanto manca. */
-function Barra({ serata, catena, manda, salute }: { serata: Serata; catena: Catena | null; manda: (id: string) => void; salute: ReactNode }) {
+function Barra({ serata, catena, manda, salute, orologio }: { serata: Serata; catena: Catena | null; manda: (id: string) => void; salute: ReactNode; /** Solo in modalità test: l'ora diventa un tasto. */ orologio?: () => void }) {
   const [aperto, setAperto] = useState(false)
   const musica = useMusica()
   const { comanda: comandaMusica } = useComandoMusica()
+  const { fai, occupato } = useComandoScaletta(catena)
   const ora = useAdesso(500)
   const m = mancano(serata.mezzanotte, ora)
   const modulo = trovaModulo(serata.modulo)
@@ -142,10 +148,11 @@ function Barra({ serata, catena, manda, salute }: { serata: Serata; catena: Cate
           {MODULI.map((x) => <button key={x.id} role="menuitem" className="w98-piatto" aria-current={x.id === modulo.id} onClick={() => { setAperto(false); manda(x.id) }}><Icona nome={ICONE_MODULI[x.id]} />{x.nome}</button>)}
         </div>
       )}
-      {catena?.viva && catena.prossimo && <button onClick={() => comandaScaletta('avanti')}>Avanti: {catena.prossimo.nome}{catena.tra ? ` (${catena.tra})` : ''}</button>}
+      {catena?.viva && catena.prossimo && <button disabled={occupato} onClick={() => fai('avanti')}>Avanti: {catena.prossimo.nome}{catena.tra ? ` (${catena.tra})` : ''}</button>}
       <span className="regia-spazio" />
       {salute}
-      <span className="w98-vassoio"><b>{oraItaliana(ora)}</b>{m.totale_s > 0 && <span>mancano {m.giorni ? `${m.giorni}g ` : ''}{m.ore}:{String(m.minuti).padStart(2, '0')}</span>}</span>
+      {orologio ? <button className="regia-ora" aria-label="Orologio di prova" onClick={orologio}><Icona nome="orologio" /><b>{oraItaliana(ora, true)}</b>{serata.ora_scarto_ms ? 'simulata' : 'vera'}</button>
+        : <span className="w98-vassoio"><b>{oraItaliana(ora)}</b>{m.totale_s > 0 && <span>mancano {m.giorni ? `${m.giorni}g ` : ''}{m.ore}:{String(m.minuti).padStart(2, '0')}</span>}</span>}
     </footer>
   )
 }

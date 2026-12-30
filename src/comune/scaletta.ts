@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { trovaModulo } from '../moduli/elenco'
 import { chiama, creaFonte, useFonte } from './diretta'
 import { useAdesso } from './orologio'
@@ -16,6 +16,20 @@ export const comandaScaletta = async (azione: string, valori: Record<string, unk
   const errore = await chiama('scaletta_regia', { azione, valori })
   catena.ricarica()
   return errore
+}
+
+/** Dopo un comando i tasti cambiano posto: per un attimo stanno fermi, così un doppio tocco non preme quello che arriva sotto il dito. */
+const RIPOSO_MS = 700
+/** Un comando per volta. "Avanti" dice al server quale passo si stava guardando: se intanto la catena è andata da sola non se ne salta un altro. */
+export function useComandoScaletta(c: Pick<Scaletta, 'passo' | 'anno'> | null) {
+  const [errore, setErrore] = useState<string | null>(null)
+  const [occupato, setOccupato] = useState(false)
+  const fai = async (azione: string, valori: Record<string, unknown> = {}) => {
+    setOccupato(true)
+    setErrore(await comandaScaletta(azione, azione === 'avanti' && c ? { da: c.passo, anno: c.anno } : valori))
+    window.setTimeout(() => setOccupato(false), RIPOSO_MS)
+  }
+  return { fai, errore, occupato }
 }
 
 /** @param ogniMs ogni quanto questo schermo chiede al server se è ora di andare avanti: la TV spesso, la regia nel caso la TV taccia. */

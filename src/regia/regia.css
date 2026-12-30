@@ -23,6 +23,7 @@
 .scheda-serata { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
 .scheda-facce { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .scheda-salute { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); }
+.scheda-orologio { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
 .scheda-rota { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
 
 .gruppo { position: relative; display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 20px 12px 12px; box-shadow: inset 0 0 0 1px #808080, inset 2px 2px 0 -1px #fff, 1px 1px 0 #fff; }
@@ -105,6 +106,12 @@
 .regia-tavolo:has(> .regia-coda) .scheda-serata .regia-anni { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .regia-tavolo:has(> .regia-coda) .regia-moduli .w98-icona { width: 32px; height: 32px; }
 .w98.regia-tavolo:has(> .regia-coda) .regia-moduli button { min-height: 70px; }
+
+/* Orologio di prova: l'ora nella barra si tocca, solo in modalità test */
+.regia-ora { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.regia-salti { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.w98 .regia-salti button { flex-direction: column; gap: 2px; padding: 4px; }
+.regia-salti small { font-size: 16.5px; }
 
 /* Codice per rientrare */
 .regia-rientro { display: grid; gap: 8px; text-align: center; } .regia-rientro svg { width: 100%; max-height: min(300px, 36dvh); }

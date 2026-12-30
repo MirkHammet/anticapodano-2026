@@ -4,10 +4,16 @@ import { supabase } from './supabase'
 // Tutti gli schermi contano sull'ora del server: i telefoni possono avere l'orologio sbagliato.
 let scarto = 0
 let precisione = Infinity
+/** Modalità test: quanto l'ora simulata dista da quella vera (`serata.ora_scarto_ms`). Lo tiene aggiornato ProviderSerata. */
+let simulato = 0
+export const simulaOra = (ms: number) => { simulato = ms }
 
+/** L'ora della festa: quella del server, o quella simulata in modalità test. Come `private.adesso()` nel database. */
 export function adesso(): number {
-  return Date.now() + scarto
+  return Date.now() + scarto + simulato
 }
+/** L'ora del server anche quando la festa ne segue una simulata: serve solo a mostrarla in regia. */
+export const oraVera = () => Date.now() + scarto
 
 export async function sincronizzaOrologio(): Promise<void> {
   // Più misure, si tiene quella con l'andata e ritorno più breve.
