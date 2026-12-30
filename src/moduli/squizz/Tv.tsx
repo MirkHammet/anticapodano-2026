@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useClassifica } from '../../comune/serata'
 import { adesso } from '../../comune/orologio'
+import { useEffetto } from '../../comune/suono'
 import { Avviso, Blocchi, Finestra, Icona, Spunta } from '../../comune/win98/Win98'
 import { Schermo98 } from '../../tv/Schermo98'
 import { PaginaTv } from '../../tv/PaginaTv'
@@ -25,6 +26,13 @@ export default function Tv() {
   const { manca } = useEstratto(round, fase)
   const facce = useFacce()
   const aEsito = fase === 'esito'
+  useEffetto(stato ? round && fase === 'pronti' ? round.id : null : undefined, 'domanda')
+  useEffetto(stato ? round && fase === 'rispondi' && secondi <= 5 ? `${round.id} ${secondi}` : null : undefined, 'tic')
+  useEffetto(stato ? round && fase === 'conti' && round.risposto.length < (persone?.length ?? 0) ? round.id : null : undefined, 'tempo')
+  useEffetto(stato ? round && aEsito ? round.id : null : undefined, () => {
+    const giusti = (round!.esiti ?? []).filter((e) => e.ok)
+    return giusti.some((e) => esatto(round!, e)) ? 'esatto' : giusti.length ? 'giusta' : 'nessuno'
+  })
   const anno = useClassificaAnno(round?.anno ?? null, aEsito, aEsito ? round : null)
   const totali = useMemo(() => anno ? new Map(anno.map((r) => [r.p, r.punti])) : undefined, [anno])
   const nome = (id: string) => persone?.find((p) => p.profilo_id === id)?.nome ?? '...'

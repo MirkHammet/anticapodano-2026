@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { adesso } from '../../comune/orologio'
+import { useGenerale } from '../../comune/musica'
 import { useSerata } from '../../comune/serata'
 import { supabase } from '../../comune/supabase'
 import { comandaFotten, type Accesso, type Torneo } from './motore'
@@ -17,6 +18,7 @@ const ATTACCO_MS = 1_500
 /** Il gioco di Zan in un riquadro che resta sempre acceso, anche sotto il tabellone. Parla con noi solo a messaggi. */
 export function Gioco({ torneo, accesso }: { torneo: Torneo; accesso: Accesso & { indirizzo: string } }) {
   const { serata } = useSerata()
+  const generale = useGenerale()
   const { stato, attuale, numero } = torneo
   const riquadro = useRef<HTMLIFrameElement>(null)
   const [giro, setGiro] = useState(0)
@@ -36,7 +38,7 @@ export function Gioco({ torneo, accesso }: { torneo: Torneo; accesso: Accesso & 
   const { url, origine } = useMemo(() => { const u = new URL('?hub=1', accesso.indirizzo); return { url: u.href, origine: u.origin } }, [accesso.indirizzo])
   const messaggio = JSON.stringify({
     fonte: 'anticapodano', v: 1, tipo: 'stato', prova: !!serata?.prova,
-    scena: inGioco && attacca && !superato ? 'gioco' : 'riposo', volume: stato.volume, giocatori: accesso.giocatori ?? [],
+    scena: inGioco && attacca && !superato ? 'gioco' : 'riposo', volume: Math.round(stato.volume * generale), giocatori: accesso.giocatori ?? [],
     incontro: attuale && !stato.libera ? { id: attuale.id, tentativo: attuale.tentativo, numero: numero(attuale), lati: [attuale.a, attuale.b] } : null,
   })
   const daDire = useRef(messaggio)

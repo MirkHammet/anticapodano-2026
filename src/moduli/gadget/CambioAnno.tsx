@@ -3,6 +3,7 @@ import { useFacce } from '../../comune/facce'
 import { Figura } from '../../comune/figura/Figura'
 import { useAdesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
+import { useEffetto } from '../../comune/suono'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import sipario from '../../comune/ps1/scene/sipario.webp'
@@ -21,6 +22,7 @@ export function CambioAnno({ inScena }: { inScena?: (v: boolean) => void }) {
   const si = !!premio
   const avatar = useFacce(premio?.profilo_id ?? '-')?.[premio?.profilo_id ?? '']?.avatar
   useEffect(() => { inScena?.(si) }, [si, inScena])
+  useEffetto(g ? premio?.id ?? null : undefined, 'vincitore')
   if (!premio) return null
   return (
     <SchermoPs1 sopra fondale={sipario} className="ga-tv ga-anno">

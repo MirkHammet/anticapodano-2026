@@ -19,9 +19,13 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 - `public.serata`, riga unica: `modulo` in onda, mezzanotte, promemoria, annuncio. Si legge con `useSerata()`.
 - `serata.anno`: anno che si sta ripercorrendo. Lo sceglie la regia; lo leggono blocco degli anni, Squizz e musica.
-- `musica` in `src/moduli/elenco.ts`: `sottofondo` o `muta`. Chi comanda Spotify segue questo campo e `serata.anno`.
+- `musica` in `src/moduli/elenco.ts`: `sottofondo` o `muta`. Chi comanda Spotify segue questo campo e `serata.anno`; la soundtrack no, suona anche nello Squizz tra una domanda musicale e l'altra.
 - Spotify: lo comanda solo la pagina TV (`src/tv/musica.ts`), collegata a un solo account; la regia scrive in `musica_stato` e
   legge `musica_tv`. Agisce solo ai cambi, così chi usa l'app di Spotify ha la precedenza. Mai Spotify dentro un gioco.
+- Suoni della TV (`src/tv/audio.ts`): soundtrack di ogni modulo ed effetti, musiche originali. `musica_stato.modo` = `auto` (Spotify), `ferma`, `soundtrack`; `volume` è del sottofondo, `generale` di tutto ciò che esce dalla TV (Spotify, suoni, estratti, Fotten), `effetti` accende gli effetti.
+  Nel repository ci sono i MIDI (`src/tv/suoni/midi/`) e un banco ridotto di FluidR3_GM (`strumenti.sf3`, licenze in `public/licenze-suoni.txt`): li suona `operaio.ts` con FluidSynth, la stessa ricetta degli estratti dello Squizz. Mai file audio già fatti.
+  Musiche in `strumenti/suoni/brani.mjs` (nome = id del modulo), effetti in `effetti.mjs`; dopo una modifica si rilancia `strumenti/suoni/componi.mjs`, che rifà MIDI, banco e `catalogo.json` coi volumi. I MIDI non si cambiano a mano.
+  Un gioco chiede un suono con `effetto()` o `useEffetto()` di `src/comune/suono.ts`: sui telefoni e in regia non fanno niente. Chi ha un audio suo chiama `silenzio('tutto')` finché dura: con un estratto dello Squizz o un incontro di Fotten non suona altro.
 - I profili veri sono in `public.profili`: Fotten e gli altri usano `profili.id`, senza anagrafi parallele.
 - `public.punti`: unico registro dei punti, col nome del modulo in `gioco`. Usa `riferimento` per non assegnare due volte.
 - `public.lire`: le lire NON seguono i punti (Mirko, 30/12), ogni gioco scrive le sue con `riferimento` e `motivo` leggibile. Vanno rifatte con la stessa funzione dei punti, così annulli e
@@ -196,7 +200,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 ## Regia (`src/regia/`)
 
 Stile Windows 98 (scelto da Mirko; quello da RPG PS1 si riproverà come alternativa). Riferimento Galaxy Tab S10 FE in orizzontale: lo schermo vero è circa 988x582 con la barra di stato, e deve stare anche in 1280x720.
-Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Gruppo` (`Pezzi.tsx`), barra in basso con musica, menu "In onda" e ora.
+Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Gruppo` (`Pezzi.tsx`), barra in basso con sottofondo (Musica, Silenzio, Soundtrack), menu "In onda", altoparlante (volume generale ed effetti) e ora.
 - Ogni `Gruppo` ha `spiega`, la riga che dice a cosa serve: si accende e spegne col "?" nel titolo. Mirko le vuole ovunque.
 - Tasto premuto = `aria-pressed`, principale = `w98-principale`, rosso = `pericolo`. Ciò che toglie o azzera passa da `Conferma`.
 - `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia.
@@ -207,7 +211,7 @@ Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Grup
 
 ## Aggiungere un modulo
 
-1. Una riga in `src/moduli/elenco.ts` e gli schermi in `src/moduli/<id>/`.
+1. Una riga in `src/moduli/elenco.ts` e gli schermi in `src/moduli/<id>/`. La sua soundtrack è facoltativa: senza, con Soundtrack tace.
 2. Una riga in ciascun registro che serve: `src/ospiti/registro.ts`, `src/tv/registro.ts`, `src/regia/registro.ts`.
 3. Lo stato del modulo sta nelle SUE tabelle (`<id>_*`), non in `serata`: così si interrompe e si riprende dov'era.
 4. Ogni modulo funziona anche se gli altri non partono mai.
@@ -218,7 +222,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
 - I Mac non distinguono maiuscole e minuscole nei nomi: mai due file che differiscono solo per quelle (`Promemoria.tsx` e `promemoria.ts` facevano cadere check e build).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con

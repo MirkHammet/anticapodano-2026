@@ -13,7 +13,7 @@ import type { Serata } from '../comune/tipi'
 import { PANNELLI_REGIA } from './registro'
 import { useComando } from './comando'
 import { Aiuto, Errore } from './Pezzi'
-import { Musica, useComandoMusica } from './Musica'
+import { MODI, Musica, Suoni, useComandoMusica } from './Musica'
 import { Scaletta } from './Scaletta'
 import { Anno, Annuncio, ICONE_MODULI, InOnda, Mezzanotte } from './Serata'
 import { Punti } from './Punti'
@@ -127,30 +127,39 @@ function Regia() {
   )
 }
 
-/** Sempre a portata di dito: musica, cosa va in onda, ora e quanto manca. */
+/** Sempre a portata di dito: sottofondo, cosa va in onda, suoni della TV, ora e quanto manca. */
 function Barra({ serata, catena, manda, salute, orologio }: { serata: Serata; catena: Catena | null; manda: (id: string) => void; salute: ReactNode; /** Solo in modalità test: l'ora diventa un tasto. */ orologio?: () => void }) {
-  const [aperto, setAperto] = useState(false)
+  const [aperto, setAperto] = useState<'onda' | 'modo' | 'suoni' | null>(null)
+  const tocca = (quale: typeof aperto) => setAperto(aperto === quale ? null : quale)
   const musica = useMusica()
-  const { comanda: comandaMusica } = useComandoMusica()
+  const { comanda: comandaMusica, errore } = useComandoMusica()
   const { fai, occupato } = useComandoScaletta(catena)
   const ora = useAdesso(500)
   const m = mancano(serata.mezzanotte, ora)
   const modulo = trovaModulo(serata.modulo)
-  useEffect(() => setAperto(false), [serata.modulo])
-  const modo = musica?.stato.modo
+  useEffect(() => setAperto((a) => (a === 'onda' ? null : a)), [serata.modulo])
+  const stato = musica?.stato
+  const [, nomeModo, iconaModo] = MODI.find(([m]) => m === stato?.modo) ?? MODI[0]
+  const muta = !!stato && (!stato.effetti || !stato.generale)
   return (
     <footer className="w98-barra regia-barra">
-      <button aria-pressed={modo === 'auto'} aria-label="Musica accesa" onClick={() => comandaMusica({ modo: 'auto' })}><Icona nome="nota" />Musica</button>
-      <button aria-pressed={modo === 'ferma'} aria-label="Musica spenta" onClick={() => comandaMusica({ modo: 'ferma' })}>Silenzio</button>
-      <button className="regia-onda" aria-expanded={aperto} onClick={() => setAperto(!aperto)}><Icona nome={ICONE_MODULI[modulo.id]} />In onda:<b>{modulo.nome}</b></button>
-      {aperto && (
+      <button className="regia-modo" aria-expanded={aperto === 'modo'} aria-label={`Sottofondo: ${nomeModo}`} onClick={() => tocca('modo')}><Icona nome={iconaModo} />{nomeModo}</button>
+      {aperto === 'modo' && (
+        <div className="regia-menu del-modo w98-finestra" role="menu" aria-label="Sottofondo">
+          {MODI.map(([m, nome, icona]) => <button key={m} role="menuitem" className="w98-piatto" aria-current={m === stato?.modo} onClick={() => { setAperto(null); comandaMusica({ modo: m }) }}><Icona nome={icona} />{nome}</button>)}
+        </div>
+      )}
+      <button className="regia-onda" aria-expanded={aperto === 'onda'} onClick={() => tocca('onda')}><Icona nome={ICONE_MODULI[modulo.id]} />In onda:<b>{modulo.nome}</b></button>
+      {aperto === 'onda' && (
         <div className="regia-menu w98-finestra" role="menu" aria-label="Manda in onda">
-          {MODULI.map((x) => <button key={x.id} role="menuitem" className="w98-piatto" aria-current={x.id === modulo.id} onClick={() => { setAperto(false); manda(x.id) }}><Icona nome={ICONE_MODULI[x.id]} />{x.nome}</button>)}
+          {MODULI.map((x) => <button key={x.id} role="menuitem" className="w98-piatto" aria-current={x.id === modulo.id} onClick={() => { setAperto(null); manda(x.id) }}><Icona nome={ICONE_MODULI[x.id]} />{x.nome}</button>)}
         </div>
       )}
       {catena?.viva && catena.prossimo && <button disabled={occupato} onClick={() => fai('avanti')}>Avanti: {catena.prossimo.nome}{catena.tra ? ` (${catena.tra})` : ''}</button>}
       <span className="regia-spazio" />
       {salute}
+      <button className="regia-cassa" aria-expanded={aperto === 'suoni'} aria-label={muta ? 'Suoni della TV, qualcosa è spento' : 'Suoni della TV'} onClick={() => tocca('suoni')}><Icona nome={muta ? 'muto' : 'altoparlante'} /></button>
+      {aperto === 'suoni' && stato && <div className="regia-menu dei-suoni w98-finestra" role="group" aria-label="Suoni della TV"><Suoni stato={stato} comanda={comandaMusica} /><Errore testo={errore} /></div>}
       {orologio ? <button className="regia-ora" aria-label="Orologio di prova" onClick={orologio}><Icona nome="orologio" /><b>{oraItaliana(ora, true)}</b>{serata.ora_scarto_ms ? 'simulata' : 'vera'}</button>
         : <span className="w98-vassoio"><b>{oraItaliana(ora)}</b>{m.totale_s > 0 && <span>mancano {m.giorni ? `${m.giorni}g ` : ''}{m.ore}:{String(m.minuti).padStart(2, '0')}</span>}</span>}
     </footer>

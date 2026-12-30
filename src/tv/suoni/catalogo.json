@@ -1,0 +1,178 @@
+{
+ "brani": {
+  "attesa": {
+   "durata": 100,
+   "guadagno": 2.481
+  },
+  "tutorial": {
+   "durata": 66.207,
+   "guadagno": 1.426
+  },
+  "anni": {
+   "durata": 80,
+   "guadagno": 1.471
+  },
+  "squizz": {
+   "durata": 68.571,
+   "guadagno": 2.397
+  },
+  "rota": {
+   "durata": 58.182,
+   "guadagno": 1.297
+  },
+  "asta": {
+   "durata": 76.8,
+   "guadagno": 1.904
+  },
+  "fotten": {
+   "durata": 55.652,
+   "guadagno": 1.038
+  },
+  "missioni": {
+   "durata": 83.478,
+   "guadagno": 1.525
+  },
+  "tombola": {
+   "durata": 60.952,
+   "guadagno": 1.707
+  },
+  "classifica": {
+   "durata": 60.952,
+   "guadagno": 1.143
+  }
+ },
+ "effetti": {
+  "annuncio": {
+   "durata": 2.2,
+   "guadagno": 2.488
+  },
+  "promemoria": {
+   "durata": 3.4,
+   "guadagno": 1.186
+  },
+  "secondo": {
+   "durata": 0.8,
+   "guadagno": 1.886
+  },
+  "mezzanotte": {
+   "durata": 6.5,
+   "guadagno": 0.731
+  },
+  "stacco": {
+   "durata": 1.7,
+   "guadagno": 0.73
+  },
+  "anno": {
+   "durata": 3.2,
+   "guadagno": 0.65
+  },
+  "pagina": {
+   "durata": 0.42,
+   "guadagno": 2.439
+  },
+  "domanda": {
+   "durata": 1.1,
+   "guadagno": 0.977
+  },
+  "tic": {
+   "durata": 0.16,
+   "guadagno": 2.162
+  },
+  "tempo": {
+   "durata": 0.9,
+   "guadagno": 0.679
+  },
+  "giusta": {
+   "durata": 1.5,
+   "guadagno": 0.952
+  },
+  "nessuno": {
+   "durata": 1.9,
+   "guadagno": 1.654
+  },
+  "esatto": {
+   "durata": 3,
+   "guadagno": 0.708
+  },
+  "leva": {
+   "durata": 1.3,
+   "guadagno": 1.625
+  },
+  "spicchio": {
+   "durata": 0.09,
+   "guadagno": 1.273
+  },
+  "bene": {
+   "durata": 2,
+   "guadagno": 0.781
+  },
+  "male": {
+   "durata": 2.3,
+   "guadagno": 1.35
+  },
+  "jackpot": {
+   "durata": 3.6,
+   "guadagno": 0.709
+  },
+  "lotto": {
+   "durata": 1.9,
+   "guadagno": 1.027
+  },
+  "offerta": {
+   "durata": 0.7,
+   "guadagno": 1.057
+  },
+  "martello": {
+   "durata": 0.7,
+   "guadagno": 1.477
+  },
+  "aggiudicato": {
+   "durata": 3.8,
+   "guadagno": 0.809
+  },
+  "manovella": {
+   "durata": 0.42,
+   "guadagno": 1.848
+  },
+  "pallina": {
+   "durata": 1.5,
+   "guadagno": 2.61
+  },
+  "pezzo": {
+   "durata": 2.2,
+   "guadagno": 0.7
+  },
+  "foil": {
+   "durata": 4.6,
+   "guadagno": 0.648
+  },
+  "vincitore": {
+   "durata": 4.2,
+   "guadagno": 0.794
+  },
+  "missione": {
+   "durata": 2.6,
+   "guadagno": 1.155
+  },
+  "casella": {
+   "durata": 2.1,
+   "guadagno": 1.194
+  },
+  "premio": {
+   "durata": 4.2,
+   "guadagno": 0.77
+  },
+  "sfida": {
+   "durata": 2.6,
+   "guadagno": 0.609
+  },
+  "pronto": {
+   "durata": 0.9,
+   "guadagno": 0.848
+  },
+  "campione": {
+   "durata": 5,
+   "guadagno": 0.649
+  }
+ }
+}

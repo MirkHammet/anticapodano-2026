@@ -5,7 +5,7 @@ import { usePersone } from '../../comune/persone'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
 import sipario from '../../comune/ps1/scene/sipario.webp'
-import { bip } from '../../tv/audio'
+import { effetto } from '../../comune/suono'
 import { MACCHINA_MS, Macchina } from './Macchina'
 import { Palla } from './Palla'
 import { useModello } from './modelli'
@@ -45,9 +45,9 @@ export function GachaUscito({ ferma, inScena }: { ferma: boolean; inScena?: (v: 
   useEffect(() => {
     if (!id) return
     const tempi = [
-      ...[300, 800, 1_300, 1_800].map((ms) => window.setTimeout(() => bip(200, 0.08), ms)),
-      window.setTimeout(() => { setFase({ id, passo: 'gacha' }); bip(440, 0.2) }, MACCHINA_MS),
-      window.setTimeout(() => { setFase({ id, passo: 'pezzo' }); bip(foil ? 1320 : 880, foil ? 1 : 0.5); chiama('pallina_vista', { pallina: id }) }, ATTESA_MS),
+      ...[300, 800, 1_300, 1_800].map((ms) => window.setTimeout(() => effetto('manovella'), ms)),
+      window.setTimeout(() => { setFase({ id, passo: 'gacha' }); effetto('pallina') }, MACCHINA_MS),
+      window.setTimeout(() => { setFase({ id, passo: 'pezzo' }); effetto(foil ? 'foil' : 'pezzo'); chiama('pallina_vista', { pallina: id }) }, ATTESA_MS),
       window.setTimeout(() => setMostrate((v) => {
         const nuove = [...v, id]
         try { sessionStorage.setItem(VISTE, JSON.stringify(nuove)) } catch { /* si rivedrà dopo una ricarica */ }

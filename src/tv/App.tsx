@@ -17,9 +17,10 @@ import { TombolaInTv } from '../moduli/tombola/Sopra'
 import { CambioAnno } from '../moduli/gadget/CambioAnno'
 import { GachaUscito } from '../moduli/gadget/Uscita'
 import { PREPARATIVI_TV, SCHERMI_TV } from './registro'
-import { accendiAudio, bip } from './audio'
+import { accendiAudio } from './audio'
+import { effetto, useEffetto } from '../comune/suono'
 import { collegaSpotify, completaCollegamento, spotifyCollegato, spotifyPronto } from './spotify'
-import { useSottofondo } from './musica'
+import { useSottofondo, useSuoni } from './musica'
 import { useAppenaFinito, useOccupata } from './occupata'
 import { usePromemoria } from './promemoria'
 import { useAvatarMancanti } from '../comune/avatarMancanti'
@@ -83,10 +84,14 @@ function Schermo() {
   useSchermoSveglio()
   useConferma(serata ? (finale ? 'finale' : modulo.id) : null)
   const secondi = serata ? mancano(serata.mezzanotte, ora).totale_s : null
-  useBip(finale ? secondi : null)
+  useConto(finale ? secondi : null)
   useSottofondo(serata ? !finale && !muta : null, serata?.anno ?? null)
+  useSuoni(serata && !finale ? modulo.id : null, suona)
 
   const promemoria = usePromemoria(serata, ora)
+  useEffetto(serata ? (finale ? null : modulo.id) : undefined, 'stacco')
+  useEffetto(serata ? (serata.annuncio && !finale ? serata.annuncio_scade_il : null) : undefined, 'annuncio')
+  useEffetto(serata ? promemoria : undefined, 'promemoria')
   const [svelata, setSvelata] = useState(false)
   const [gacha, setGacha] = useState(false)
   const [cambio, setCambio] = useState(false)
@@ -126,13 +131,14 @@ function useConferma(modulo: string | null) {
   }, [modulo])
 }
 
-function useBip(secondi: number | null) {
+/** Gli ultimi dieci secondi e la mezzanotte. */
+function useConto(secondi: number | null) {
   const ultimo = useRef<number | null>(null)
   useEffect(() => {
     if (secondi === null || secondi === ultimo.current) return
     const primo = ultimo.current === null
     ultimo.current = secondi
-    if (secondi > 0 && secondi <= 10) bip(880, 0.12)
-    else if (secondi === 0 && !primo) bip(1320, 1.2)
+    if (secondi > 0 && secondi <= 10) effetto('secondo')
+    else if (secondi === 0 && !primo) effetto('mezzanotte')
   }, [secondi])
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
+import { useEffetto } from '../../comune/suono'
 import { T, Fondo, entro } from '../../comune/televideo/Teletext'
 import { Finestra, Icona } from '../../comune/win98/Win98'
 import { PaginaTv } from '../../tv/PaginaTv'
@@ -12,6 +13,7 @@ import './anni.css'
 
 export default function Tv() {
   const { stato, pagina, quante, righe } = useAnni(true)
+  useEffetto(stato && pagina ? `${stato.anno} ${pagina.ordine}` : undefined, pagina?.ordine ? 'pagina' : 'anno')
   if (!stato?.anno || !pagina) return <PaginaTv pagina={301}><T r={12} centro tinta="ciano">Attendere, prego...</T></PaginaTv>
   const vista = { anno: stato.anno, pagina, quante, righe, stato }
   const stile = stileAnno(stato.anno)

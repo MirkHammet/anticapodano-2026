@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useAdesso } from '../../comune/orologio'
+import { useEffetto } from '../../comune/suono'
 import { Fondo, T, entro } from '../../comune/televideo/Teletext'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { supabase } from '../../comune/supabase'
@@ -15,6 +16,9 @@ export default function Tv() {
   const accesso = useAccesso()
   const { vivo } = usePonte()
   useRitorno(t)
+  const pronti = [t?.attuale?.pronto_a, t?.attuale?.pronto_b].filter(Boolean).length
+  useEffetto(t ? t.attuale && `${t.attuale.id} ${t.attuale.tentativo} ${pronti}` : undefined, () => (pronti ? 'pronto' : null))
+  useEffetto(t ? t.finito && t.stato.fase === 'tabellone' ? `${t.fatti.length} ${t.primi.map((p) => p.id)}` : null : undefined, 'campione')
   if (!t || !accesso) return <PaginaTv pagina={700}><T r={11} centro tinta="ciano" doppia>Attendere, prego...</T></PaginaTv>
   const { indirizzo } = accesso
   const inGioco = t.stato.fase === 'gioco'
@@ -29,6 +33,8 @@ export default function Tv() {
 /** Tabellone e VS a turno. Dopo ogni risultato, o se cambia chi gioca, si ricomincia dal tabellone. */
 function Pausa({ t }: { t: Torneo }) {
   const incontro = useVersus(t)
+  // La VS torna ogni mezzo minuto: la sfida si sente solo la prima volta.
+  useEffetto(incontro && incontro.id, 'sfida')
   return incontro ? <Versus t={t} incontro={incontro} /> : <Tabellone t={t} />
 }
 
