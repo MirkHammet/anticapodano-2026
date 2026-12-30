@@ -34,6 +34,7 @@
 .ft-vs-sfidante.b { --da: 700px; right: 0; align-items: flex-end; }
 .ft-vs-ritratto { flex: none; width: 350px; height: 304px; margin: 0 38px; overflow: hidden; transform: skewX(-11.3deg); display: grid; place-items: center; background: #0a0418; box-shadow: 0 0 0 4px #000, 0 0 0 9px #ffe08a, 0 0 0 13px #b07a20, 0 0 0 17px #000, 18px 20px 0 17px #00000073; }
 .ft-vs-ritratto > * { transform: skewX(11.3deg) scale(1.22); }
+.ft-vs-ritratto .figura { width: 100%; height: 100%; }
 .ft-vs-ritratto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; }
 .ft-vs-ritratto .cromo { font-size: 240px; line-height: 1; }
 .ft-vs-sfidante h2 { height: 96px; display: flex; align-items: flex-end; margin-top: 8px; white-space: nowrap; }

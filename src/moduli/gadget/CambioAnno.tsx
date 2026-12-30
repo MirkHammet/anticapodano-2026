@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { useFacce } from '../../comune/facce'
+import { Figura } from '../../comune/figura/Figura'
 import { useAdesso } from '../../comune/orologio'
 import { usePersone } from '../../comune/persone'
 import { Cromo, Riquadro } from '../../comune/ps1/Ps1'
@@ -17,10 +19,12 @@ export function CambioAnno({ inScena }: { inScena?: (v: boolean) => void }) {
   const ora = useAdesso(500)
   const premio = g && [...g.consegnate, ...g.coda].find((p) => p.gioco === 'anno' && ora - Date.parse(p.vinta_il) < DURATA_MS)
   const si = !!premio
+  const avatar = useFacce(premio?.profilo_id ?? '-')?.[premio?.profilo_id ?? '']?.avatar
   useEffect(() => { inScena?.(si) }, [si, inScena])
   if (!premio) return null
   return (
     <SchermoPs1 sopra fondale={sipario} className="ga-tv ga-anno">
+      {avatar && <Figura chi={premio.profilo_id} immagine={avatar} posa="esulta" />}
       <Riquadro key={premio.id}>
         <p>{premio.motivo}</p>
         <Cromo come="h2">{nome(premio.profilo_id)}</Cromo>

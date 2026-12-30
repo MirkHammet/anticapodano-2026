@@ -16,7 +16,7 @@ const MIR = M.map((p) => {
   return b
 })
 export const css = (c, k = 1) => `rgb(${c.map((v) => clamp(v * k, 0, 255) | 0).join()})`
-const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)),
+export const mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)),
   lum = (c) => c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11,
   add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k)
 // ---- punti scelti per il modello a pochi poligoni (meta' x<0 e linea di mezzo); l'altra meta' e' specchiata
@@ -1288,10 +1288,6 @@ export function testa(s) {
     ])
       ba([Q[0] + q * Q[3] * 0.97, Q[1] + 0.02, Q[2] - 0.05], [cx + q * w * 1.06, Q[1] + 0.03, -0.42], 0.024)
   }
-  // collo
-  const co = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.24, 0.6, 7, 1), sm)
-  co.position.set(cx, bot - 0.06, -0.4)
-  g.add(co)
   Object.assign(g.userData, { w, top, bot, cx, face })
   return g
 }

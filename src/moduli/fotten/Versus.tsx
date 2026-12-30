@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { useFacce } from '../../comune/facce'
+import { Figura } from '../../comune/figura/Figura'
 import { adesso, useAdesso } from '../../comune/orologio'
 import { Cromo } from '../../comune/ps1/Ps1'
 import { SchermoPs1 } from '../../comune/ps1/SchermoPs1'
@@ -60,7 +61,7 @@ function Sfidante({ lato, chi, nome, n }: { lato: 'a' | 'b'; chi: string; nome: 
   const k = lato === 'a' ? 'i' : 'r'
   return (
     <article className={`ft-vs-sfidante ${lato}`}>
-      <div className="ft-vs-ritratto">{foto ? <img src={foto} alt="" /> : <Cromo k={k}>{[...nome][0]?.toUpperCase()}</Cromo>}</div>
+      <div className="ft-vs-ritratto">{faccia?.avatar ? <Figura chi={chi} immagine={faccia.avatar} posa="guardia" busto giro={lato === 'a' ? 0.75 : -0.05} /> : foto ? <img src={foto} alt="" /> : <Cromo k={k}>{[...nome][0]?.toUpperCase()}</Cromo>}</div>
       {/* Il nome riempie la sua metà: più è lungo, più è piccolo. */}
       <Cromo k={k} come="h2"><span style={{ fontSize: Math.min(84, 800 / corto.length) }}>{corto}</span></Cromo>
       <p>{n.ultimi.length ? `${n.posto}º posto, ultimi 5:` : 'Al primo incontro'}</p>

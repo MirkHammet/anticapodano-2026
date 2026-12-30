@@ -13,6 +13,8 @@ export type Opzioni = {
   occhiali?: [number, number, number] | null
   /** Colore dello sfondo del ritratto. */
   sfondo?: string
+  /** Sceglie i dettagli fantasy di abiti e accessori: stesso seme, stessi dettagli. */
+  seme?: number
 }
 
 /** La foto non ha un volto riconoscibile: va richiesto l'ovale. */
@@ -33,7 +35,7 @@ function inFila<T>(lavoro: () => Promise<T>): Promise<T> {
   return esito
 }
 
-type Aspetto = Omit<Opzioni, 'sfondo'>
+type Aspetto = Omit<Opzioni, 'sfondo' | 'seme'>
 
 async function prepara(foto: HTMLImageElement, aspetto: Aspetto) {
   const persona = await import('./persona.js')
@@ -53,11 +55,11 @@ function salva(tela: HTMLCanvasElement, massimo: number) {
   return url
 }
 
-/** Mezzo busto 256x256, come data URI sotto i 200.000 caratteri. */
-export function generaAvatar(foto: HTMLImageElement, { sfondo = '#7a5ad0', ...aspetto }: Opzioni = {}): Promise<string> {
+/** Mezzo busto 256x256 come data URI sotto i 200.000 caratteri, e il personaggio 3D da muovere con `Figura`. */
+export function generaAvatar(foto: HTMLImageElement, { sfondo = '#7a5ad0', seme = 0, ...aspetto }: Opzioni = {}): Promise<{ avatar: string; modello: string }> {
   return inFila(async () => {
     const { persona, scheda } = await prepara(foto, aspetto)
-    return salva(persona.ritratto(scheda, sfondo, '#1c1430'), MASSIMO)
+    return { avatar: salva(persona.ritratto(scheda, sfondo, '#1c1430', seme), MASSIMO), modello: persona.modello(scheda, seme) }
   })
 }
 

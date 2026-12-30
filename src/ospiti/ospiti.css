@@ -71,3 +71,7 @@
 .regole dd.meno { color: #b00000; }
 .regole ul { display: grid; gap: 6px; padding-left: 24px; list-style: square; }
 .w98 .casa-conto button { display: block; min-height: 0; padding: 6px 10px; text-align: left; font: inherit; }
+
+/* Il proprio personaggio: si gira col dito, riempie lo spazio che resta. */
+.faccia-figura { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.faccia-figura .figura { flex: 1 1 260px; min-height: 150px; max-height: 420px; width: 100%; background: radial-gradient(#3a6ea5, #0a1a3a); box-shadow: var(--incavo); }
