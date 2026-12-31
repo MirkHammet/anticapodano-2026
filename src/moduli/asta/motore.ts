@@ -19,6 +19,8 @@ export type Lotto = {
 export type StatoAsta = { prima_s: number; rilancio_s: number; base: number; passo: number; preset: number[]; un_lotto_a_testa: boolean }
 
 const TOLLERANZA_MS = 800
+/** I tasti che alzano la cifra libera senza spedirla. */
+export const CALIBRA = [1_000, 2_000, 5_000]
 const nomePezzo = (gadget: Gadget[], l: Lotto) => `${gadget.find((g) => g.id === l.gadget_id)?.nome ?? 'Un gadget'}${l.oro ? ', FOIL' : ''}`
 
 const asta = creaFonte(['asta_stato', 'asta_lotti'], async () => {
@@ -56,8 +58,8 @@ export function useAsta(ritardoSpinta: number | null) {
     avviso: !lotto?.migliore ? null : lotto.stato === 'venduto' || (lotto.stato === 'aperto' && resta === 0) ? 'aggiudicato' as const
       : lotto.stato !== 'aperto' || resta > 4 ? null : resta > 2 ? 'uno' as const : 'due' as const,
     minimo: lotto?.offerta ? lotto.offerta + dati.stato.passo : dati.stato.base,
-    /** Le tre offerte pronte, già sommate a quella in testa. */
-    pronte: dati.stato.preset.map((x) => (lotto?.offerta ?? dati.stato.base - dati.stato.preset[0]) + x),
+    /** Le offerte pronte (`asta_stato.preset`), già sommate a quella in testa. Senza offerte la prima è `base`. */
+    pronte: dati.stato.preset.map((x, i) => lotto?.offerta ? lotto.offerta + x : dati.stato.base + (i ? x : 0)),
   }
 }
 export const AVVISI = { uno: 'E UNO...', due: 'E DUE...', aggiudicato: 'AGGIUDICATO!' }

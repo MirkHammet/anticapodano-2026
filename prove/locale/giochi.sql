@@ -241,6 +241,7 @@ begin
   select * into l from public.asta_lotti order by id desc limit 1;
   assert (select modulo from public.serata) = 'asta' and l.scade_il > now() + interval '20 s', 'apertura';
   perform pg_temp.sono(1);
+  assert (select preset from public.asta_stato) = '{500,1000,2000,5000,10000,50000}', 'sei offerte pronte';
   assert public.asta_offri(l.id, 5000) ? 'no', 'sotto la base';
   assert public.asta_offri(l.id, 10000) ? 'ok' and public.asta_offri(l.id, 10000) ? 'ok', 'offerta rimandata';
   assert public.asta_offri(l.id, 20000) ? 'no', 'rilancio su sé stesso';

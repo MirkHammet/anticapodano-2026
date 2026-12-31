@@ -136,6 +136,8 @@ Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installa
 - Nomi dei gadget, delle serie e penitenze stanno solo nel database.
 - Asta: ogni offerta fa ripartire `scade_il`; chiude `asta_avanza()`, chiamata dalla TV o dai telefoni. Lire: vista `portafogli`.
   Rilancio minimo in `asta_stato.passo` (500 lire), prima offerta in `asta_stato.base`: il telefono legge entrambi, non riscriverli nel codice.
+  Offerte pronte (un tocco le spedisce) in `asta_stato.preset`: +500, 1.000, 2.000, 5.000, 10.000, 50.000; senza offerte la prima è `base`. La cifra libera parte dal rilancio minimo, i tasti di `CALIBRA` (`motore.ts`) la alzano senza spedirla:
+  alzata coi tasti riparte dal nuovo minimo solo se la superano, scritta a mano resta com'è. Prova: `prove/locale/mac.sh asta`.
 - Missioni: RLS dà a ognuno la sua, quella di cui è testimone e quelle svelate. La regia usa `missioni_elenco()`, senza testi.
   I punti si rifanno da capo con `private.missioni_punti()`; ogni decisione è in `missioni_decisioni` e si annulla.
 - Missioni, regole votate da Mirko: due sgamate a testa in tutto, giuste comprese; nessun orario di chiusura; un cambio gratis, poi cambi e missioni extra

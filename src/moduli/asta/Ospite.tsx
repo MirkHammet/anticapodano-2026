@@ -4,7 +4,7 @@ import { Cromo, Riquadro, Tacche } from '../../comune/ps1/Ps1'
 import { useSessione } from '../../comune/sessione'
 import { chiaveImmagine, useImmagini } from '../gadget/motore'
 import { lire, migliaia } from '../squizz/motore'
-import { AVVISI, useAsta, useOfferta } from './motore'
+import { AVVISI, CALIBRA, useAsta, useOfferta } from './motore'
 import './asta.css'
 
 export default function Ospite() {
@@ -14,7 +14,9 @@ export default function Ospite() {
   const { profilo } = useSessione()
   const immagini = useImmagini()
   const { invio, errore, offri } = useOfferta(a?.ricarica ?? (() => undefined))
-  const [cifra, setCifra] = useState('')
+  // La cifra libera toccata da te, per questo lotto. Finché è null segue il rilancio minimo.
+  const [mia, setMia] = useState<{ lotto: number; lire: number; aMano?: boolean } | null>(null)
+  const [scrivo, setScrivo] = useState(false)
   const lotto = a?.lotto
   if (!a || !profilo || !lotto) {
     return <section className="ps1 ps1-telefono asta-telefono vuota"><Cromo>Asta in lire</Cromo><p>{a ? 'Tra poco si apre il primo lotto.' : 'Attendere, prego...'}</p></section>
@@ -26,7 +28,10 @@ export default function Ospite() {
   const aperto = lotto.stato === 'aperto'
   const fuori = a.stato.un_lotto_a_testa && mio?.ha_vinto && lotto.stato !== 'venduto'
   const posso = aperto && a.avviso !== 'aggiudicato' && !inTesta && !fuori && !invio
-  const libera = Number(cifra)
+  const scelta = mia?.lotto === lotto.id ? mia : null
+  // Scritta a mano resta com'è; alzata coi tasti, se ti superano riparte dal nuovo minimo.
+  const libera = !scelta ? a.minimo : scelta.aMano ? scelta.lire : Math.max(scelta.lire, a.minimo)
+  const rilancia = (quanto: number) => { offri(lotto.id, quanto); setMia(null) }
   const superato = !inTesta && hoPuntato && aperto
   const mostraTasti = !fuori && !inTesta && (aperto || lotto.stato === 'sospeso')
   const pezzo = immagini[chiaveImmagine(lotto.gadget_id, lotto.oro)] ?? immagini[chiaveImmagine(lotto.gadget_id, false)]
@@ -56,13 +61,22 @@ export default function Ospite() {
       {mostraTasti && (
         <>
           <div className="asta-pronte">
-            {a.pronte.map((x) => <button key={x} className="blu" disabled={!posso || x > tasca} onClick={() => offri(lotto.id, x)}>{migliaia(x)}</button>)}
+            {a.pronte.map((x, i) => <button key={i} className="blu" disabled={!posso || x > tasca} onClick={() => rilancia(x)}>{migliaia(x)}</button>)}
           </div>
-          <form onSubmit={(e) => { e.preventDefault(); if (posso && libera) { offri(lotto.id, libera); setCifra('') } }}>
+          <form onSubmit={(e) => { e.preventDefault(); if (posso && libera >= a.minimo && libera <= tasca) rilancia(libera) }}>
+            {/* Toccando il campo si svuota, così le cifre battute non si attaccano a quella proposta. */}
             <input inputMode="numeric" autoComplete="off" aria-label="La tua cifra in lire" placeholder={`Da ${migliaia(a.minimo)}`}
-              value={libera ? migliaia(libera) : ''} onChange={(e) => setCifra(e.target.value.replace(/\D/g, '').slice(0, 7))} />
+              value={(scrivo && !scelta?.aMano) || !libera ? '' : migliaia(libera)} onFocus={() => setScrivo(true)} onBlur={() => setScrivo(false)}
+              onChange={(e) => {
+                const cifre = e.target.value.replace(/\D/g, '').slice(0, 7)
+                setMia(cifre ? { lotto: lotto.id, lire: Number(cifre), aMano: true } : null)
+              }} />
             <button className="verde" disabled={!posso || libera < a.minimo || libera > tasca}>Offri</button>
           </form>
+          <div className="asta-calibra">
+            {CALIBRA.map((x) => <button key={x} type="button" disabled={Math.max(libera, a.minimo) + x > tasca} onClick={() => setMia({ lotto: lotto.id, lire: Math.max(libera, a.minimo) + x })}>+{migliaia(x)}</button>)}
+            <button type="button" aria-label="Torna al rilancio minimo" disabled={!scelta} onClick={() => setMia(null)}>↺</button>
+          </div>
         </>
       )}
       {(errore || libera > tasca) && <p className="asta-errore" role="alert">{errore ?? 'Non hai abbastanza lire'}</p>}
