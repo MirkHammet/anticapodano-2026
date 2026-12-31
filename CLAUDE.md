@@ -62,7 +62,7 @@ Quando il lavoro non parte dal Claude di Mirko, chi lo fa lascia una nota in `do
 - TV: ogni schermo si disegna su `<Palco>` (1280x720, ingrandito da solo). `Schermo98` = scrivania con barra. Ogni modulo disegna da sé tutto lo schermo.
 - Telefono: finestra, poi barra con Start, gioco in onda, punti e lire. Le voci di Start e casa stanno in `useVoci()`.
 - `useSchermoSveglio()` (`src/comune/schermoSveglio.ts`) tiene acceso lo schermo di telefoni, regia, mini regia e TV.
-- Le schermate devono stare in 360x560 senza nascondere risposte o tasti: prima spariscono gli abbellimenti.
+- Le schermate devono stare in 360x560 senza nascondere risposte o tasti: prima spariscono gli abbellimenti. Nello Squizz ci pensa `Adatta` (`Ospite.tsx`): misura e stringe a gradi (`data-stretto`).
 
 ## Un anno ogni mezz'ora
 
@@ -252,7 +252,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; `medico` = dieci telefoni con la diretta in ritardo, `medico-regia` = i suoi comandi con un modello finto, idem; `donna` = chi ha l'avatar da donna e il suo tasto in regia, idem; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; `medico` = dieci telefoni con la diretta in ritardo, `medico-regia` = i suoi comandi con un modello finto, idem; `donna` = chi ha l'avatar da donna e il suo tasto in regia, idem; `adatta` = le quattro risposte dello Squizz sempre a schermo, su telefoni piccoli e coi caratteri grandi; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
 - I Mac non distinguono maiuscole e minuscole nei nomi: mai due file che differiscono solo per quelle (`Promemoria.tsx` e `promemoria.ts` facevano cadere check e build).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con

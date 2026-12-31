@@ -67,8 +67,8 @@
 .sq-telefono .sq-domanda.lunga { font-size: 22px; }
 .sq-telefono .sq-cerca { flex: none; padding: 0 4px; margin-bottom: -6px; }
 .sq-telefono .sq-tempo { flex: none; height: 28px; }
-.sq-telefono .sq-opzioni { flex: 1; grid-auto-rows: minmax(54px, 1fr); max-height: 440px; }
-.sq-telefono .sq-opzioni button { justify-content: flex-start; padding: 6px 12px; }
+.sq-telefono .sq-opzioni { flex: 1; grid-auto-rows: minmax(max-content, 1fr);  }
+.sq-telefono .sq-opzioni button { justify-content: flex-start; padding: 6px 12px; min-height: 54px; }
 .sq-telefono .sq-opzioni button:disabled:not(.giusta):not(.spenta) { color: #000; text-shadow: none; }
 .w98.telefono .sq-opzioni .scelta:not(.giusta):not(.sbagliata) { background: #ececec; font-weight: 700; box-shadow: var(--premuto); outline: 2px dotted #000; outline-offset: -10px; }
 .sq-telefono .sq-opzioni .sbagliata { color: #000; text-shadow: none; text-decoration: line-through; }
@@ -110,7 +110,6 @@
   .sq-telefono .sq-domanda { font-size: 27.5px; }
   .sq-telefono .sq-domanda.media { font-size: 22px; }
   .sq-telefono .sq-cruscotto { display: none; }
-  .sq-telefono .sq-opzioni { grid-auto-rows: minmax(46px, 1fr); }
   .sq-telefono .sq-risultato { padding: 6px 12px; }
   .sq-telefono .sq-risultato img { width: 52px; height: 52px; }
   .sq-telefono .sq-prezzo :is(.sq-oggetto-riquadro, .sq-blu-piccolo) { display: none; }
@@ -126,6 +125,24 @@
   .sq-telefono .w98-corpo:has(.sq-cerca) { gap: 5px; }
   .sq-telefono .w98-corpo:has(.sq-cerca) .sq-tempo { height: 22px; }
 }
+/* Quanto stringere lo decide Adatta (Ospite.tsx), misurando: 1 = via gli abbellimenti, poi caratteri e spazi più piccoli. */
+.sq-telefono.sq-telefono.sq-telefono [data-stretto] { gap: 6px; padding: 6px; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto] :is(.sq-cruscotto, .sq-lettore) { display: none; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto] .sq-opzioni { gap: 6px; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto] .sq-opzioni button { padding: 4px 10px; min-height: 44px; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='2'], [data-stretto='3'], [data-stretto='4']) .sq-opzioni { font-size: 18px; line-height: 1.05; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='2'], [data-stretto='3'], [data-stretto='4']) .sq-opzioni img { width: 32px; height: 32px; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='2'], [data-stretto='3'], [data-stretto='4']) .sq-domanda { font-size: 20px; line-height: 1.1; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='2'], [data-stretto='3'], [data-stretto='4']) .sq-tempo { height: 20px; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='3'], [data-stretto='4']) .sq-opzioni { font-size: 16px; line-height: 1; gap: 4px; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='3'], [data-stretto='4']) .sq-opzioni button { padding: 2px 8px; gap: 8px; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='3'], [data-stretto='4']) .sq-domanda { font-size: 17px; line-height: 1.05; }
+.sq-telefono.sq-telefono.sq-telefono :is([data-stretto='3'], [data-stretto='4']) .sq-cerca { display: none; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto='4'] { gap: 3px; padding: 4px; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto='4'] .sq-opzioni { font-size: 14px; gap: 3px; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto='4'] .sq-opzioni button { min-height: 38px; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto='4'] .sq-opzioni img { width: 24px; height: 24px; }
+.sq-telefono.sq-telefono.sq-telefono [data-stretto='4'] .sq-domanda { font-size: 15px; }
 .sq-piede { min-height: 0; }
 
 /* Classifica di una domanda. */
