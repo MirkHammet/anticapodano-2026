@@ -3,6 +3,7 @@ import { supabase } from '../../comune/supabase'
 import { creaFonte, useFonte } from '../../comune/diretta'
 import { portafogli } from '../../comune/portafogli'
 import { useAdesso } from '../../comune/orologio'
+import { lire as scriviLire } from '../squizz/motore'
 import { catalogo, type Gadget } from '../gadget/motore'
 
 // Logica dell'asta lato client. Il tempo riguarda solo il prossimo rilancio: ogni offerta lo fa ripartire.
@@ -71,7 +72,7 @@ export function useOfferta(ricarica: () => void) {
     for (let giro = 0; giro < 4; giro++) {
       const { data, error } = await supabase.rpc('asta_offri', { lotto, lire }).abortSignal(AbortSignal.timeout(2_500))
       if (!error) {
-        setErrore(data.no ? `${data.no}${data.minimo ? ` ${data.minimo / 1000}.000 lire` : ''}` : null)
+        setErrore(data.no ? `${data.no}${data.minimo ? ` ${scriviLire(data.minimo)}` : ''}` : null)
         setInvio(false)
         return ricarica()
       }
