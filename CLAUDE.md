@@ -113,7 +113,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 ## Medico dello Squizz
 
 Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installazione e come si toglie: `docs/medico-squizz.md`.
-- Registro fine (`diagnosi_stato.acceso`, o `persone` per un telefono solo): spento non scrive niente. Si accende e si spegne da Salute, mini regia o menu Start, anche a domanda aperta. Lo scrive `src/moduli/squizz/sonda.ts`, solo tempi e numeri: mai testo, opzioni o risposte.
+- Registro fine (`diagnosi_stato.acceso`): spento non scrive niente. Si accende e si spegne solo da Salute o mini regia, anche a domanda aperta: agli invitati non si dà nessun comando. Lo scrive `src/moduli/squizz/sonda.ts`, solo tempi e numeri: mai testo, opzioni o risposte.
 - Decidono le regole di `src/moduli/squizz/medico.ts` (`analizza()`, soglie in `SOGLIE`). Il modello sul Mac (`strumenti/medico/llm.mjs`, ponte in `vite.config.ts`) spiega e propone; un suo rimedio si accende solo se passa da `ammesso()`. Senza modello funziona tutto lo stesso.
 - Il modello gira sul Mac della TV: parla solo quando non c'è un gioco in corso, o se lo chiede la regia.
 - Un rimedio nuovo non cambia punti né regole, si può togliere, e sta in `diagnosi_stato.rimedi`: lo leggono gli schermi con `rimedioDi()`.

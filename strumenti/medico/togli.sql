@@ -28,7 +28,7 @@ declare f record;
 begin
   -- Prima le porte pubbliche, poi ciò che chiamano.
   for f in select p.oid::regprocedure as firma from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace
-           where n.nspname in ('public', 'private') and p.proname ~ '^diagnosi_(scrivi|io|regia|vedi|referto)$' order by n.nspname = 'private' loop
+           where n.nspname in ('public', 'private') and p.proname ~ '^diagnosi_(scrivi|regia|vedi|referto)$' order by n.nspname = 'private' loop
     execute format('drop function %s', f.firma);
   end loop;
 end $$;

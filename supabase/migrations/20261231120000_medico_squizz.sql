@@ -30,14 +30,13 @@ end $$;
 create table public.diagnosi_stato (
   id smallint primary key default 1 check (id = 1),
   acceso boolean not null default false,
-  persone uuid[] not null default '{}',
   da_solo boolean not null default true,
   rimedi jsonb not null default '{}',
   llm text check (char_length(llm) <= 120),
   llm_il timestamptz,
   visita_il timestamptz
 );
-comment on table public.diagnosi_stato is 'Registro fine dello Squizz: acceso per tutti, o solo per le persone che l''hanno acceso sul proprio telefono.';
+comment on table public.diagnosi_stato is 'Registro fine dello Squizz. Lo accende e lo spegne solo la regia.';
 comment on column public.diagnosi_stato.rimedi is '{"fitto" | "leggero" | "ricollega": {"<profilo o *>": "<da quando>"}}. Li leggono gli schermi (src/comune/diagnosi.ts).';
 insert into public.diagnosi_stato (id) values (1);
 
@@ -93,25 +92,12 @@ declare
   io uuid := (select auth.uid());
 begin
   if not private.e_membro() then raise exception 'Solo per gli invitati'; end if;
-  -- La TV scrive anche quando il registro l'ha acceso un telefono solo.
-  if not exists (select 1 from public.diagnosi_stato d where d.acceso or io = any (d.persone) or (diagnosi_scrivi.schermo = 'tv' and d.persone <> '{}')) then return; end if;
+  if not exists (select 1 from public.diagnosi_stato d where d.acceso) then return; end if;
   insert into private.diagnosi_righe (profilo_id, schermo, round_id, tipo, dati)
   select io, case when private.e_staff() and diagnosi_scrivi.schermo = 'tv' then 'tv' else 'telefono' end, (x.r ->> 'round')::bigint, x.r ->> 'tipo', coalesce(x.r -> 'dati', '{}')
   from jsonb_array_elements(righe) with ordinality x (r, n) where x.n <= 40;
   -- Una serata intera di dieci telefoni sta sotto le 5.000 righe.
   delete from private.diagnosi_righe d where d.id < (select max(m.id) - 20000 from private.diagnosi_righe m);
-end;
-$$;
-
--- Ognuno accende e spegne il proprio telefono.
-create function private.diagnosi_io(si boolean) returns void
-language plpgsql security definer set search_path = '' as $$
-declare
-  io uuid := (select auth.uid());
-begin
-  if not private.e_membro() then raise exception 'Solo per gli invitati'; end if;
-  update public.diagnosi_stato set persone = case when si then array_remove(persone, io) || io else array_remove(persone, io) end
-  where id = 1 and (io = any (persone)) is distinct from si;
 end;
 $$;
 
@@ -126,8 +112,8 @@ begin
     delete from private.diagnosi_righe where creato_il < public.ora() - interval '12 hours';
     update public.diagnosi_stato set acceso = true where id = 1;
   elsif azione = 'spegni' then
-    -- Per tutti, anche per chi l'aveva acceso da sé. I rimedi restano: si tolgono a parte.
-    update public.diagnosi_stato set acceso = false, persone = '{}' where id = 1;
+    -- I rimedi restano: si tolgono a parte.
+    update public.diagnosi_stato set acceso = false where id = 1;
   elsif azione = 'da_solo' then
     update public.diagnosi_stato set da_solo = (valori ->> 'si')::boolean where id = 1;
   elsif azione = 'rimedio' then
@@ -198,8 +184,6 @@ $$;
 
 create function public.diagnosi_scrivi(schermo text, righe jsonb) returns void
 language sql set search_path = '' as $$ select private.diagnosi_scrivi(schermo, righe); $$;
-create function public.diagnosi_io(si boolean) returns void
-language sql set search_path = '' as $$ select private.diagnosi_io(si); $$;
 create function public.diagnosi_regia(azione text, valori jsonb default '{}') returns void
 language sql set search_path = '' as $$ select private.diagnosi_regia(azione, valori); $$;
 create function public.diagnosi_vedi(ultime int default 10) returns jsonb
