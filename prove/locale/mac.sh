@@ -1,6 +1,6 @@
 #!/bin/bash
 # Le prove di avvia.sh su un Mac, senza PostgreSQL, PostgREST o Docker: serve solo Node 22 (https://nodejs.org).
-# Uso, dalla cartella del repository: prove/locale/mac.sh [tombola schermi giochi prova catena fotten accesso regia orologio audio mezzora medico medico-regia donna]
+# Uso, dalla cartella del repository: prove/locale/mac.sh [tombola schermi giochi prova catena fotten accesso regia orologio audio mezzora medico medico-regia donna asta]
 # Senza argomenti tutte, due per volta. La prima volta scarica anche il browser di prova.
 # DIRETTA=si davanti al comando imita anche Realtime, come in avvia.sh. Non tocca il database vero. Alla fine: esito-prove.txt e le schermate in foto-prove/.
 PLAYWRIGHT=1.66.1 PGLITE=0.6.4 JSDOM=27.4.0
@@ -46,7 +46,7 @@ schermi() {
 }
 fila() { local porta=$1 prova; shift; for prova in "$@"; do schermi "$prova" "$porta"; done; }
 uno=() due=() n=0
-for prova in ${@:-tombola schermi giochi prova catena fotten accesso regia orologio audio mezzora medico medico-regia donna}; do if [ $((n % 2)) = 0 ]; then uno+=("$prova"); else due+=("$prova"); fi; n=$((n + 1)); done
+for prova in ${@:-tombola schermi giochi prova catena fotten accesso regia orologio audio mezzora medico medico-regia donna asta}; do if [ $((n % 2)) = 0 ]; then uno+=("$prova"); else due+=("$prova"); fi; n=$((n + 1)); done
 fila 3111 "${uno[@]}" & A=$!
 if [ ${#due[@]} -gt 0 ]; then fila 3112 "${due[@]}" & B=$!; wait $B; fi
 wait $A
