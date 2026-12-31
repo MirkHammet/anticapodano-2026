@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useSessione } from '../../comune/sessione'
 import { useClassifica } from '../../comune/serata'
 import { useFacce } from '../../comune/facce'
@@ -73,6 +73,7 @@ export default function Ospite() {
           : <Prezzo key={round.id} round={round} aperta={aperta} secondi={secondi} oggetto={oggetto} manda={(valore) => rispondi({ valore })} />)
         : (
           <>
+            <Adatta key={`${round.id}${!!mia}`} />
             {round.tipo === 'citazione' && <p className="sq-blu-piccolo sq-cerca">{CITAZIONE}</p>}
             <p className={`sq-domanda ${taglia(testoRound(round))}`}>{testoRound(round)}</p>
             <div className={`sq-opzioni ${(round.opzioni ?? []).some((o) => o.length > 24) ? 'fitte' : ''}`}>
@@ -91,6 +92,28 @@ export default function Ospite() {
         )}
     </Finestra>
   )
+}
+
+/** Le quattro risposte devono stare tutte a schermo su ogni telefono, anche coi caratteri ingranditi: si misura, e si stringe solo quanto serve. */
+function Adatta() {
+  const segno = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    const corpo = segno.current?.closest<HTMLElement>('.w98-corpo')
+    if (!corpo) return
+    let vivo = true
+    const misura = () => {
+      if (!vivo) return
+      delete corpo.dataset.stretto
+      for (let n = 1; n <= 4 && corpo.scrollHeight > corpo.clientHeight + 1; n++) corpo.dataset.stretto = String(n)
+    }
+    misura()
+    document.fonts?.ready.then(misura, () => undefined)
+    window.addEventListener('resize', misura)
+    const guarda = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(misura)
+    guarda?.observe(corpo)
+    return () => { vivo = false; guarda?.disconnect(); window.removeEventListener('resize', misura); delete corpo.dataset.stretto }
+  }, [])
+  return <i ref={segno} hidden />
 }
 
 function Prezzo({ round, aperta, secondi, oggetto, manda }: { round: Round; aperta: boolean; secondi: number; oggetto: ReactNode; manda: (n: number) => void }) {

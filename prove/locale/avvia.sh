@@ -20,7 +20,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 q() { psql "$1" -v ON_ERROR_STOP=1 -q "${@:2}"; }
 # Le copie di un giro interrotto tengono occupati i ruoli.
-for d in squizz schermi giochi prova catena fotten tombola accesso regia orologio audio mezzora avatar motore_prova motore_catena motore_fotten motore_tombola motore_secondo motore_orologio motore_suoni motore_mezzora medico medico-regia motore_medico donna motore_donna asta; do q "$PG/postgres" -c "drop database if exists prova_$d" 2>/dev/null; done
+for d in squizz schermi giochi prova catena fotten tombola accesso regia orologio audio mezzora avatar motore_prova motore_catena motore_fotten motore_tombola motore_secondo motore_orologio motore_suoni motore_mezzora medico medico-regia motore_medico donna motore_donna asta adatta; do q "$PG/postgres" -c "drop database if exists prova_$d" 2>/dev/null; done
 q "$PG/postgres" -c 'create database prova_squizz'
 q "$PG/postgres" -c 'drop role if exists anon' -c 'drop role if exists authenticated' -c 'drop role if exists service_role'
 DB="$PG/prova_squizz"
