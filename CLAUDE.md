@@ -221,6 +221,7 @@ Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installa
   in TV e sui telefoni, con le pose di `pose.ts`: `<Figura chi posa immagine />`. Lì niente three e niente modelli da 33 MB. Senza modello o senza WebGL2 resta l'immagine.
 - Il collo è del busto (`persona.js`), non della testa. Abiti e accessori fantasy (`fantasia.js`) vengono da un numero ricavato dalla persona: mai cambiare l'ordine delle estrazioni, se no cambiano a tutti.
 - Avatar da donna: lo dice `profili.donna` (nome all'iscrizione, elenco in `impostazioni`, o tasto ♀ in regia), mai la foto. Se cambia, un trigger butta il modello e la TV lo rifà. Nel disegno passa da `donna`: `chioma.js`, `daDonna()` e i rami in `testa.js` e `persona.js`; senza `donna` l'avatar deve restare identico. Guida: `docs/avatar-donna.md`. I nomi mai nel repository.
+- Smorfie: `espressioni.js` esagera ciò che la foto misura (bocca, lingua, occhi, sopracciglia). Viso neutro e sorriso normale devono dare forza 0. Soglie, quantità e come rifare gli avatar già fatti: `docs/avatar-smorfie.md`.
 
 ## Regia (`src/regia/`)
 
