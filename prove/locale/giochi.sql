@@ -245,7 +245,12 @@ begin
   assert public.asta_offri(l.id, 10000) ? 'ok' and public.asta_offri(l.id, 10000) ? 'ok', 'offerta rimandata';
   assert public.asta_offri(l.id, 20000) ? 'no', 'rilancio su sé stesso';
   perform pg_temp.sono(2);
-  assert public.asta_offri(l.id, 10500) ? 'no' and public.asta_offri(l.id, 100001) ? 'no' and public.asta_offri(l.id, 37000) ? 'ok', 'cifra libera';
+  -- Rilancio minimo 500: una lira in meno non passa, 500 giuste sì. Poi la si toglie e si va di cifra libera.
+  j := public.asta_offri(l.id, 10499);
+  assert j ->> 'no' = 'Serve almeno' and (j ->> 'minimo')::int = 10500, 'rilancio sotto le 500';
+  assert public.asta_offri(l.id, 10500) ? 'ok', 'rilancio di 500';
+  perform pg_temp.sono(0); perform public.asta_regia('togli_offerta'); perform pg_temp.sono(2);
+  assert public.asta_offri(l.id, 100001) ? 'no' and public.asta_offri(l.id, 37000) ? 'ok', 'cifra libera';
   select * into l from public.asta_lotti order by id desc limit 1;
   assert l.migliore = pg_temp.id(2) and jsonb_array_length(l.offerte) = 2 and l.scade_il between clock_timestamp() + interval '9 s' and clock_timestamp() + interval '11 s', 'tempo del rilancio';
   perform pg_temp.sono(0); perform public.asta_regia('togli_offerta');
