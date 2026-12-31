@@ -8,6 +8,7 @@ import sipario from '../../comune/ps1/scene/sipario.webp'
 import { esitoCorto, racconta, useRota, type Giro } from './motore'
 import { Ruota } from './Ruota'
 import { Tabellone } from './Tabellone'
+import { useDiceInGioco } from '../../tv/occupata'
 import './rota.css'
 
 const perde = (g: Giro) => (g.valore ?? 0) < 0 || g.esito === 'niente'
@@ -18,6 +19,7 @@ export default function Tv() {
   const facce = useFacce()
   const fermo = r && r.fase === 'esito' ? r.giro : null
   useEffetto(r ? fermo && fermo.id : undefined, () => (fermo!.esito === 'gadget' ? 'jackpot' : perde(fermo!) ? 'male' : 'bene'))
+  useDiceInGioco(r?.fase === 'gira')
   if (!r) return <SchermoPs1 fondale={sipario} className="rota-tv"><p className="rota-attesa">Attendere, prego...</p></SchermoPs1>
   const { fase, turno, giro, stato } = r
   const com = giro && fase !== 'gira' ? racconta(r, nome) : null

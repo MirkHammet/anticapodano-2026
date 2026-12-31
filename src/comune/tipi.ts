@@ -13,6 +13,9 @@ export type Serata = {
   ora_scarto_ms: number
   promemoria_min: number[]
   finale_attivo: boolean
+  /** Un anno ogni mezz'ora: acceso o no, e quando è ora del 1989 (vedi anniATempo.ts). */
+  anni_a_tempo: boolean
+  anni_da: string
   annuncio: string | null
   annuncio_scade_il: string | null
   aggiornato_il: string

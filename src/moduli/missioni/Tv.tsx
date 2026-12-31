@@ -2,7 +2,7 @@ import { useFonte } from '../../comune/diretta'
 import { useEffect, useState } from 'react'
 import { Palco } from '../../comune/Palco'
 import { usePersone } from '../../comune/persone'
-import { Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
+import { AnnoRadio, Frequenza, Radio, Ritratto } from '../../comune/radio/Radio'
 import { useSerata } from '../../comune/serata'
 import { comeAndata, elenco, useMissioni, type Missione } from './motore'
 import './missioni.css'
@@ -32,7 +32,7 @@ export default function Tv() {
     <Palco>
       <Radio tv>
         {serata?.prova && <p className="in-prova">MODALITÀ TEST</p>}
-        <header className="mi-tv-testa"><h2>{p === 0 ? 'Missioni segrete' : 'Missioni svelate'}</h2><Frequenza testo={`500.${String(p).padStart(2, '0')}`} alto={62} /></header>
+        <header className="mi-tv-testa"><h2>{p === 0 ? 'Missioni segrete' : 'Missioni svelate'}</h2><AnnoRadio /><Frequenza testo={`500.${String(p).padStart(2, '0')}`} alto={62} /></header>
         {!g ? <p>Attendere, prego...</p> : p === 0 ? (
           <div className={`mi-recap radio-riquadro ${finito ? 'finito' : ''}`} role="table">
             <div role="row"><span>Agente</span><span>Riuscite</span><span>Bruciate</span><span>Sgamate</span>{!finito && <span>Adesso</span>}</div>

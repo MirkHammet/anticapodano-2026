@@ -58,6 +58,13 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - `useSchermoSveglio()` (`src/comune/schermoSveglio.ts`) tiene acceso lo schermo di telefoni, regia, mini regia e TV.
 - Le schermate devono stare in 360x560 senza nascondere risposte o tasti: prima spariscono gli abbellimenti.
 
+## Un anno ogni mezz'ora
+
+- `serata.anni_da` = quando è ora del 1989, poi un anno ogni 30 minuti; `serata.anni_a_tempo` lo spegne. Le due formule, `private.anno_scatta()` e `scattoAnno()` (`src/comune/anniATempo.ts`), vanno tenute uguali.
+- L'anno non cambia mai da solo. Coda = anni scattati e non in `anni_confermati`; `anno_regia('conferma')` accetta solo il primo e fa partire la sua catena, `'fatto'` toglie o rimette. Un anno messo in onda per altra via si segna da solo (trigger `anno_in_onda`), ma solo da mezz'ora prima della partenza: i preparativi non contano.
+- Avviso in TV: `useAvvisoAnno()`, una volta per scatto. Un gioco nuovo che non va coperto lo dice con `useDiceInGioco()` (`src/tv/occupata.ts`), non con un controllo dentro l'avviso.
+- Ogni schermata della TV mostra l'anno in corso, nel suo stile, con la classe `tv-anno`: gli schermi comuni (`PaginaTv`, `Schermo98`, `SchermoPs1`) lo fanno già, uno fatto a mano lo aggiunge e finisce in `mezzora.mjs`.
+
 ## Modalità test (`serata.prova`)
 
 - `prova_regia('accendi' | 'azzera' | 'spegni')`, dalla scheda Serata. All'accensione i risultati della festa vanno in `private.festa_salvata`, allo spegnimento tornano.
@@ -222,7 +229,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
 - I Mac non distinguono maiuscole e minuscole nei nomi: mai due file che differiscono solo per quelle (`Promemoria.tsx` e `promemoria.ts` facevano cadere check e build).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con

@@ -4,6 +4,7 @@ import { adesso } from '../../comune/orologio'
 import { useEffetto } from '../../comune/suono'
 import { Avviso, Blocchi, Finestra, Icona, Spunta } from '../../comune/win98/Win98'
 import { Schermo98 } from '../../tv/Schermo98'
+import { useDiceInGioco } from '../../tv/occupata'
 import { PaginaTv } from '../../tv/PaginaTv'
 import { Fondo, T, entro } from '../../comune/televideo/Teletext'
 import { useFacce } from '../../comune/facce'
@@ -26,6 +27,7 @@ export default function Tv() {
   const { manca } = useEstratto(round, fase)
   const facce = useFacce()
   const aEsito = fase === 'esito'
+  useDiceInGioco(!!round && ['pronti', 'rispondi', 'conti', 'esito'].includes(fase))
   useEffetto(stato ? round && fase === 'pronti' ? round.id : null : undefined, 'domanda')
   useEffetto(stato ? round && fase === 'rispondi' && secondi <= 5 ? `${round.id} ${secondi}` : null : undefined, 'tic')
   useEffetto(stato ? round && fase === 'conti' && round.risposto.length < (persone?.length ?? 0) ? round.id : null : undefined, 'tempo')

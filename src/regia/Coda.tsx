@@ -12,20 +12,24 @@ export const useCoda = (): Pallina[] => useGadget()?.coda ?? []
 
 export const consegna = (ids: number[]) => chiama('gacha_regia', { azione: 'consegna', valori: { ids } })
 
-/** Passata la mezzanotte ricorda la cerimonia finale, finché non si fa. Da sola non parte mai. "Dopo" tace per un quarto d'ora. */
-export function RicordaCerimonia({ apri }: { apri: () => void }) {
+/** Passata la mezzanotte ricorda la cerimonia finale, finché non si fa. Da sola non parte mai. "Dopo" tace per un quarto d'ora. Null = niente da ricordare. */
+export function useRicordaCerimonia(): (() => void) | null {
   const { serata } = useSerata()
   const g = useGadget()
   const ora = useAdesso(1_000)
   const [zitta, setZitta] = useState(0)
   const passata = serata ? ora - Date.parse(serata.mezzanotte) : 0
   if (!g?.gadget.length || passata < CERIMONIA_MS || ora < zitta || [...g.palline, ...g.coda].some((p) => p.gioco === 'podio' || p.gioco === 're')) return null
+  return () => setZitta(ora + 15 * 60_000)
+}
+
+export function RicordaCerimonia({ apri, dopo }: { apri: () => void; dopo: () => void }) {
   return (
     <aside className="regia-coda" role="status">
       <Icona nome="coppa" />
       <p><b>Mezzanotte passata</b><span>Quando avete finito di giocare, fai la cerimonia finale.</span></p>
       <button className="w98-principale" onClick={apri}>Vai alla cerimonia</button>
-      <button onClick={() => setZitta(ora + 15 * 60_000)}>Dopo</button>
+      <button onClick={dopo}>Dopo</button>
     </aside>
   )
 }

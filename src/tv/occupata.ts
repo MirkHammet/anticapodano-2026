@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react'
 import { creaFonte, useFonte } from '../comune/diretta'
 import { useAdesso } from '../comune/orologio'
 import { useSuona } from '../moduli/fotten/motore'
@@ -24,6 +24,19 @@ export function useOccupata(modulo: string): boolean {
   // Finché non si sa, meglio non coprire.
   return !g || (modulo === 'squizz' ? g.squizz : modulo === 'asta' ? g.asta : ora < g.ferma_il + 4_000)
 }
+
+let inGioco = false
+const chi = new Set<() => void>()
+const segna = (si: boolean) => { inGioco = si; chi.forEach((f) => f()) }
+/** Lo dice lo schermo stesso, prima di disegnarsi: c'è una domanda, un lotto o un giro. `useOccupata` legge il database per conto suo e può saperlo un attimo dopo. */
+export function useDiceInGioco(si: boolean) {
+  useLayoutEffect(() => {
+    if (!si) return
+    segna(true)
+    return () => segna(false)
+  }, [si])
+}
+export const useInGioco = () => useSyncExternalStore((f) => { chi.add(f); return () => { chi.delete(f) } }, () => inGioco)
 
 /** Finito lo Squizz resta in onda la classifica dell'anno: con la catena per 28 secondi (`scaletta_avanza`), poi si passa ad altro. */
 const CLASSIFICA_MS = 30_000
