@@ -3,6 +3,7 @@ import { VoltoNonTrovato, generaAvatar, type Ovale } from './avatar'
 import { chiama } from './diretta'
 import { immagine, useFacce, rileggiFacce } from './facce'
 import { rileggiModelli, useChiHaModello } from './figura/Figura'
+import { supabase } from './supabase'
 
 // Solo per TV e regia: chi genera scarica circa 33 MB di modelli. Mai importare questo file dall'app dei telefoni.
 
@@ -15,7 +16,10 @@ export type EsitoAvatar = 'fatto' | 'senza volto' | 'errore'
 /** Fa l'avatar dalla foto già salvata, immagine e personaggio 3D, e lo salva. Con l'ovale non cerca il volto. */
 export async function faiAvatar(chi: string, faccia: string, ovale?: Ovale): Promise<EsitoAvatar> {
   try {
-    const { avatar, modello } = await generaAvatar(await immagine(faccia), { ovale, sfondo: COLORI[seme(chi) % COLORI.length], seme: seme(chi) })
+    // Se non si sa, meglio riprovare che fare l'avatar sbagliato. 42703 = manca la colonna, cioè la migrazione: si fa come prima.
+    const { data, error } = await supabase.from('profili').select('donna').eq('id', chi).maybeSingle()
+    if (error && error.code !== '42703') return 'errore'
+    const { avatar, modello } = await generaAvatar(await immagine(faccia), { ovale, donna: !!data?.donna, sfondo: COLORI[seme(chi) % COLORI.length], seme: seme(chi) })
     // Prima il modello: è `faccia_salva` che avvisa tutti, e a quel punto deve esserci già.
     const errore = (await chiama('avatar_salva', { chi, modello })) ?? (await chiama('faccia_salva', { chi, avatar }))
     rileggiFacce()
