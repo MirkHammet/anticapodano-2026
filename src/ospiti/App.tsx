@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Cancello, Attesa, useSessione } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { useSchermoSveglio } from '../comune/schermoSveglio'
+import { useRegistro } from '../comune/diagnosi'
 import { useAdesso } from '../comune/orologio'
 import { Icona, Uscita } from '../comune/win98/Win98'
 import { inFinale } from '../comune/finale'
@@ -58,6 +59,7 @@ function Telefono() {
   const conto = useConto(profilo?.id)
   usePresenza(profilo?.id, modulo.id)
   useSchermoSveglio()
+  useRegistro(profilo?.id, 'telefono')
 
   // Quando la regia cambia modulo, tutti i telefoni tornano su ciò che succede adesso.
   useEffect(() => { setPagina('ora'); setStart(false) }, [modulo.id])

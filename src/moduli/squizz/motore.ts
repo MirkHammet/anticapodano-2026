@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase } from '../../comune/supabase'
-import { direttaViva, suCambio, suDiretta } from '../../comune/collegamento'
+import { direttaViva, riapriDiretta, suCambio, suDiretta } from '../../comune/collegamento'
+import { rimedioDi, useDiagnosi } from '../../comune/diagnosi'
 import { useDiretta } from '../../comune/diretta'
 import { adesso, useAdesso } from '../../comune/orologio'
+import { useSessione } from '../../comune/sessione'
+import * as sonda from './sonda'
 
 // Tutta la logica dello Squizz lato client. Gli schermi (Ospite, Tv, Regia) disegnano soltanto:
 // per cambiare grafica si toccano loro e squizz.css, non questo file.
@@ -41,6 +44,8 @@ export type Stato = {
   extra: number | null
   /** Fuori serie: le categorie scelte in regia; null = serie dell'anno. */
   categorie: Categoria[] | null
+  /** Secondi per leggere la domanda prima di poter rispondere. Di solito 2,5: li allunga il medico. */
+  lettura_s?: number
 }
 
 /**
@@ -54,6 +59,20 @@ const OGNI_MS = 3_000
 const CALMA_MS = 15_000
 /** Il server accetta risposte fino a 1,2 secondi dopo la scadenza. */
 const TOLLERANZA_MS = 1_200
+/** Se una domanda doveva aprirsi o chiudersi e la diretta tace, lo schermo va a guardare da solo: di solito bastano 0,3 secondi, si aspetta un secondo. */
+const PARACADUTE_MS = 1_000
+/** Quante volte per scadenza: se il server sta aspettando apposta (premio in scena, ultimo minuto) non lo si tempesta. */
+const PARACADUTI = 2
+/** Rimedio "fitto": la diretta non è affidabile, si rilegge di continuo finché dura lo Squizz. */
+const FITTO_MS = 1_500
+
+/** Con la diretta in ritardo i messaggi vecchi arrivano dopo le letture: una domanda non torna mai indietro. */
+const avanti = (v: Round | null, n: Round | null): Round | null => {
+  if (!v || !n) return n
+  if (v.id !== n.id) return v.id > n.id ? v : n
+  if (n.stato !== 'aperto') return n
+  return v.stato !== 'aperto' || n.risposto.length < v.risposto.length ? v : n
+}
 
 /**
  * @param ritardoSpinta dopo quanti ms dalla scadenza questo schermo chiede al server di andare avanti.
@@ -62,24 +81,51 @@ const TOLLERANZA_MS = 1_200
 export function useSquizz(ritardoSpinta: number | null) {
   const [stato, setStato] = useState<Stato | null>(null)
   const [round, setRound] = useState<Round | null>(null)
+  const { profilo } = useSessione()
+  const diagnosi = useDiagnosi()
+  const fitto = !!rimedioDi(diagnosi, 'fitto', profilo?.id)
+  const ricollega = rimedioDi(diagnosi, 'ricollega', profilo?.id)
   const ora = useAdesso(200)
   const notizie = useRef(0)
   const letto = useRef(0)
   const ultimaSpinta = useRef(0)
+  /** Ciò che si sa già, per confrontarlo con ciò che arriva. */
+  const noto = useRef<{ stato: Stato | null; round: Round | null; letta: boolean }>({ stato: null, round: null, letta: false })
 
-  const carica = useCallback(async () => {
+  /** Tiene la domanda più avanti tra quella che c'è e quella che arriva. `certa` = è l'ultima parola del database. */
+  const ricevi = useCallback((nuovo: Round | null, come: sonda.Strada, certa = false) => {
+    const { stato: s, round: v, letta } = noto.current
+    const vale = certa ? nuovo : avanti(v, nuovo)
+    if (vale && vale.id !== v?.id && vale.stato === 'aperto' && ritardoSpinta !== null) {
+      const inizia = Date.parse(vale.inizia_il)
+      sonda.domandaArrivata(vale.id, inizia, inizia - (s?.lettura_s ?? 2.5) * 1000, v && s?.prossimo_il ? Date.parse(s.prossimo_il) : null, letta ? come : 'inizio')
+    }
+    if (vale && vale.stato !== 'aperto') sonda.chiudi(vale.id)
+    noto.current.round = vale
+    setRound(vale)
+  }, [ritardoSpinta])
+  const ricorda = useCallback((s: Stato) => { noto.current.stato = s; setStato(s) }, [])
+
+  const carica = useCallback(async (come: sonda.Strada = 'lettura') => {
     const prima = notizie.current
+    const inizio = performance.now()
     const fermati = AbortSignal.timeout(5_000)
     const [s, r] = await Promise.all([
       supabase.from('squizz_stato').select('*').eq('id', 1).abortSignal(fermati).maybeSingle(),
       supabase.from('squizz_round').select('*').order('id', { ascending: false }).limit(1).abortSignal(fermati).maybeSingle(),
     ])
+    const durata = performance.now() - inizio
     if (!s.error && !r.error) letto.current = Date.now()
-    // Se nel frattempo è arrivato un messaggio in diretta, questa lettura è già vecchia.
-    if (prima !== notizie.current) return
-    if (s.data) setStato(s.data as Stato)
-    if (!r.error) setRound(r.data as Round | null)
-  }, [])
+    // Se nel frattempo è arrivato un messaggio in diretta non si butta la lettura: in dieci le risposte degli altri arrivano di continuo, e si
+    // resterebbe fermi alla domanda di prima. Vale ciò che è più avanti.
+    const quieto = prima === notizie.current
+    const nuovo = r.data as Round | null
+    const oltre = !!nuovo && avanti(noto.current.round, nuovo) === nuovo && nuovo.id !== noto.current.round?.id
+    if (s.data && (quieto || oltre || !noto.current.stato)) ricorda(s.data as Stato)
+    if (!r.error) ricevi(nuovo, come, quieto)
+    sonda.lettura(durata, !s.error && !r.error)
+    if (!s.error && !r.error) noto.current.letta = true
+  }, [ricevi, ricorda])
 
   useEffect(() => {
     const leggi = () => { carica().catch(() => undefined) }
@@ -89,17 +135,18 @@ export function useSquizz(ritardoSpinta: number | null) {
       suCambio((c) => {
         if (c.table === 'squizz_stato' && c.eventType === 'UPDATE') {
           notizie.current++
-          setStato(c.new as Stato)
+          ricorda(c.new as Stato)
         }
         if (c.table !== 'squizz_round') return
         notizie.current++
         if (c.eventType === 'DELETE') return leggi()
         const nuovo = c.new as Round
-        setRound((v) => (v && v.id > nuovo.id ? v : nuovo))
+        ricevi(nuovo, 'diretta')
+        if (c.eventType === 'INSERT') sonda.direttaArrivata(nuovo.id, c.commit_timestamp)
       }),
       suDiretta(leggi),
     ]
-    const t = window.setInterval(() => { if (!direttaViva() || Date.now() - letto.current > CALMA_MS) leggi() }, OGNI_MS)
+    const t = window.setInterval(() => { if (fitto || !direttaViva() || Date.now() - letto.current > CALMA_MS) leggi() }, fitto ? FITTO_MS : OGNI_MS)
     document.addEventListener('visibilitychange', torna)
     window.addEventListener('online', torna)
     return () => {
@@ -108,7 +155,16 @@ export function useSquizz(ritardoSpinta: number | null) {
       window.removeEventListener('online', torna)
       via.forEach((f) => f())
     }
-  }, [carica])
+  }, [carica, ricevi, ricorda, fitto])
+
+  useEffect(() => (ritardoSpinta === null ? undefined : sonda.accendiSonda()), [ritardoSpinta])
+  // Una volta per comando: quelli dati prima di aprire questo schermo non contano.
+  const fatto = useRef<string | null | undefined>(undefined)
+  useEffect(() => {
+    if (!diagnosi) return
+    if (fatto.current !== undefined && ricollega && ricollega !== fatto.current) riapriDiretta()
+    fatto.current = ricollega
+  }, [diagnosi, ricollega])
 
   // Chi manda avanti: il server fa i conti, qui si dice solo "guarda l'ora".
   const dovuto = round?.stato === 'aperto' ? Date.parse(round.scade_il) + TOLLERANZA_MS
@@ -117,8 +173,22 @@ export function useSquizz(ritardoSpinta: number | null) {
     if (ritardoSpinta === null || !stato || ora < dovuto + ritardoSpinta) return
     if (Date.now() - ultimaSpinta.current < 1_000 + ritardoSpinta) return
     ultimaSpinta.current = Date.now()
-    supabase.rpc('squizz_avanza').then(() => carica()).then(undefined, () => undefined)
+    const inizio = performance.now()
+    supabase.rpc('squizz_avanza').then(() => { sonda.spinta(performance.now() - inizio); return carica('spinta') }).then(undefined, () => undefined)
   }, [ora, dovuto, ritardoSpinta, stato, carica])
+
+  // Chi non manda avanti subito aspetta la diretta, ma non per forza: se tarda va a leggere.
+  const [sfasa] = useState(() => Math.random() * 500)
+  const paracadute = useRef({ per: 0, volte: 0, il: 0 })
+  useEffect(() => {
+    if (ritardoSpinta === 0 || !dovuto || !stato || ora < dovuto + PARACADUTE_MS + sfasa) return
+    const p = paracadute.current
+    if (p.per !== dovuto) Object.assign(p, { per: dovuto, volte: 0, il: 0 })
+    if (p.volte >= PARACADUTI || Date.now() - p.il < PARACADUTE_MS) return
+    p.volte++
+    p.il = Date.now()
+    carica('paracadute').catch(() => undefined)
+  }, [ora, dovuto, ritardoSpinta, stato, sfasa, carica])
 
   const fase = calcolaFase(stato, round, ora)
   const inizio = round ? Date.parse(round.inizia_il) : 0
@@ -175,12 +245,15 @@ export function useRisposta(round: Round | null) {
     if (!daMandare) return
     let vivo = true
     const { round, scelta, valore, toccata = adesso() } = daMandare
+    let tentativi = 0
     const chiudi = (i: Invio) => { if (vivo) { vivo = false; clearInterval(t); segna(i) } }
     const manda = async () => {
       if (adesso() - toccata > RINUNCIA_MS) return chiudi({ ...daMandare, esito: 'tardi' })
+      tentativi++
       const { data, error } = await supabase.rpc('squizz_rispondi', { round, scelta: scelta ?? null, valore: valore ?? null, toccata: new Date(toccata).toISOString() })
         .abortSignal(AbortSignal.timeout(6_000))
       if (error || !data) return
+      if (vivo) sonda.risposta(round, adesso() - toccata, tentativi)
       if (data.tardi) chiudi({ ...daMandare, esito: 'tardi' })
       // Se il server ne aveva già una, vale quella.
       else chiudi({ round, esito: 'arrivata', scelta: data.scelta ?? undefined, valore: data.valore ?? undefined })
@@ -243,11 +316,12 @@ export function useImmagine(round: Round | null): string | null {
     if (id === null) return
     let vivo = true
     let attesa: number | undefined
+    const inizio = performance.now()
     const leggi = async () => {
       const { data, error } = await supabase.from('squizz_immagini').select('immagine').eq('round_id', id).maybeSingle()
       if (!vivo) return
       if (error) attesa = window.setTimeout(leggi, 1_500)
-      else setImmagine({ round: id, dati: data?.immagine ?? null })
+      else { setImmagine({ round: id, dati: data?.immagine ?? null }); sonda.pronto('immagine', id, performance.now() - inizio) }
     }
     leggi()
     return () => { vivo = false; clearTimeout(attesa) }

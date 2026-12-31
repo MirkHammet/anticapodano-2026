@@ -5,6 +5,7 @@ import { usePersone } from '../comune/persone'
 import { useSerata } from '../comune/serata'
 import { trovaModulo } from '../moduli/elenco'
 import { Attendi, Gruppo, Luce } from './Pezzi'
+import { ApriMedico, Medico, useMedicoAperto } from './Medico'
 
 type Presenza = { profilo_id: string; visto_il: string; modulo: string | null; rete_ms: number | null }
 const VIVO_MS = 50_000
@@ -45,6 +46,8 @@ export function useSalute() {
 const quanto = (s: number | null) => (s === null ? 'mai visto' : s < 60 ? `visto ${s} s fa` : s < 3600 ? `visto ${Math.round(s / 60)} min fa` : `visto ${Math.round(s / 3600)} h fa`)
 
 export function Salute({ salute }: { salute: ReturnType<typeof useSalute> }) {
+  const [medico, setMedico] = useMedicoAperto()
+  if (medico) return <Medico chiudi={() => setMedico(false)} />
   if (!salute) return <Attendi />
   const accesi = salute.telefoni.filter((t) => t.ok).length
   return (
@@ -53,6 +56,7 @@ export function Salute({ salute }: { salute: ReturnType<typeof useSalute> }) {
         <ul className="regia-lista">
           {salute.voci.map((v) => <li key={v.nome}><Luce di={v.ok ? 'verde' : 'rosso'} /><span className="cresce"><b>{v.nome}</b>: {v.dice}</span></li>)}
         </ul>
+        <ApriMedico apri={() => setMedico(true)} />
       </Gruppo>
       <Gruppo titolo={`Telefoni: ${accesi} su ${salute.telefoni.length}`} spiega="Un telefono con lo schermo spento risulta scollegato: riprende da solo appena si riaccende.">
         <ul className="regia-lista stretta">

@@ -69,6 +69,12 @@ for (const s of ['Tutorial', 'Anni', 'Squizz', 'Missioni', 'Tombola', 'Asta', 'R
   await scheda(regia, s); await regia.locator('.regia-scheda > *').first().waitFor(); await regia.waitForTimeout(600)
   await guarda(s)
 }
+// Il medico dello Squizz sta dentro Salute.
+await tasto(regia, /^Medico dello Squizz/).click(); await tasto(regia, 'Visita adesso').waitFor(); await guarda('Medico')
+for (const t of [/^Acceso$/, /^Rilettura fitta/, /^Più tempo per leggere/, 'Visita adesso']) { await tasto(regia, t).click(); await regia.waitForTimeout(700) }
+await guarda('Medico acceso')
+await rpc('diagnosi_regia', { azione: 'spegni' }); await rpc('diagnosi_regia', { azione: 'togli', valori: {} }).catch(() => undefined)
+await tasto(regia, 'Torna a Salute').click()
 
 // ---------- a serata piena: un gacha in coda tiene la striscia su ogni scheda
 await rpc('gacha_regia', { azione: 'dai', valori: { chi: persone.map((p) => p.id), motivo: 'Un motivo piuttosto lungo, come capita davvero', richiesta: 'uno' } })

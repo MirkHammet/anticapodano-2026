@@ -87,6 +87,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - La domanda si chiude da sola quando ha risposto chiunque abbia il telefono collegato (`presenze`, ultimi 90 s).
 - A domanda chiusa `Ordine.tsx` mette tutti in fila (giusti dal più veloce, sbagliati, senza risposta; nei prezzi per distanza), in TV e sui telefoni; in TV le facce arrivano sulle risposte scelte. Dieci persone devono starci senza scorrere.
 - Il server fa i conti: `squizz_avanza()` guarda l'ora e apre o chiude le domande. La chiama la TV; se tace, i telefoni.
+- Un telefono non aspetta mai solo la diretta: se la domanda doveva aprirsi e il messaggio tace, va a leggerla dopo 1-1,5 secondi (il paracadute in `useSquizz()`, al massimo due volte per scadenza). Letture e messaggi passano tutti da `avanti()`: vale la domanda più avanti, niente si butta e niente torna indietro.
+- Tra l'apertura e il via alle risposte passano `squizz_stato.lettura_s` secondi: 2,5, fino a 4,5 se li allunga il medico. Mai scrivere 2,5 a mano.
 - Una domanda = una riga di `squizz_round`, soluzione ed esiti compresi, scritti solo alla chiusura. Niente ricariche.
 - `usata`: riga del materiale in `bozze`. Se manca il brano (o la TV non ha la cartella) si usa una riserva, posizioni 26-30.
 - Punti dentro l'anno: 6 a chi indovina, bonus 4/3/2/1 ai più veloci, o ai più vicini nei prezzi. In `punti` entra solo il piazzamento
@@ -107,6 +109,15 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
 - Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.
 - Gli estratti restano sul Mac: con `npm run preview` la TV li trova da sola in `../squizz-mp3/estratti` (`vite.config.ts`), online si sceglie la cartella.
+
+## Medico dello Squizz
+
+Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installazione e come si toglie: `docs/medico-squizz.md`.
+- Registro fine (`diagnosi_stato.acceso`, o `persone` per un telefono solo): spento non scrive niente. Si accende e si spegne da Salute, mini regia o menu Start, anche a domanda aperta. Lo scrive `src/moduli/squizz/sonda.ts`, solo tempi e numeri: mai testo, opzioni o risposte.
+- Decidono le regole di `src/moduli/squizz/medico.ts` (`analizza()`, soglie in `SOGLIE`). Il modello sul Mac (`strumenti/medico/llm.mjs`, ponte in `vite.config.ts`) spiega e propone; un suo rimedio si accende solo se passa da `ammesso()`. Senza modello funziona tutto lo stesso.
+- Il modello gira sul Mac della TV: parla solo quando non c'è un gioco in corso, o se lo chiede la regia.
+- Un rimedio nuovo non cambia punti né regole, si può togliere, e sta in `diagnosi_stato.rimedi`: lo leggono gli schermi con `rimedioDi()`.
+- Ciò che esce di casa (modello, messaggio per easy-ade) porta sigle, T1 e T2, mai nomi.
 
 ## Ruota del Bucio de culo, asta, missioni (`src/moduli/rota|asta|missioni/`)
 
@@ -212,9 +223,9 @@ Schede a sinistra (`SCHEDE` in `App.tsx`), una finestra per volta fatta di `Grup
 - Tasto premuto = `aria-pressed`, principale = `w98-principale`, rosso = `pericolo`. Ciò che toglie o azzera passa da `Conferma`.
 - `Coda.tsx`: striscia "Gacha da consegnare" in ogni scheda e nella mini regia.
 - Tutto deve stare in 988x582 e in 1280x720 senza scorrere (sullo schermo piccolo le spiegazioni si nascondono finché c'è la striscia dei gacha), anche con striscia, spiegazioni e modalità test: comandi fermi, scorrono solo gli elenchi (`scorre` dentro `Gruppo` con `riempie`; `regia-colonna` impila più gruppi).
-- `Salute` si apre dal tasto accanto all'ora.
+- `Salute` si apre dal tasto accanto all'ora. Da lì si apre anche il medico dello Squizz (`Medico.tsx`).
 - Missioni: comandi e contestazioni da decidere a sinistra, a destra chi fa cosa. Un nome apre la scheda della persona, con testimone, missione nuova, rettifiche e rimborsi; storico e prezzi hanno la loro pagina.
-- `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, segnalazioni della tombola, musica, modulo e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
+- `Mini.tsx` è la regia sul telefono di chi ha il ruolo: solo gacha da consegnare, segnalazioni della tombola, musica, modulo, medico dello Squizz e annunci. `Salute` legge `presenze`, scritta dai telefoni ogni 20 secondi.
 
 ## Aggiungere un modulo
 
@@ -229,7 +240,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; `medico` = dieci telefoni con la diretta in ritardo, `medico-regia` = i suoi comandi con un modello finto, idem; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
 - I Mac non distinguono maiuscole e minuscole nei nomi: mai due file che differiscono solo per quelle (`Promemoria.tsx` e `promemoria.ts` facevano cadere check e build).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con

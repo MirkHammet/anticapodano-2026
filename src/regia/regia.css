@@ -309,3 +309,14 @@
   .scheda-tombola .regia-colonna { gap: 12px; }
   .scheda-tombola .regia-colonna .scorre { min-height: 60px; }
 }
+
+/* Medico dello Squizz, dentro Salute. */
+.medico-referto { display: flex; flex-direction: column; gap: 10px; }
+.medico-referto > * { flex: none; }
+.medico-dice { padding: 8px 10px; background: #ffffe1; box-shadow: inset 0 0 0 1px #000; }
+.regia .medico-dice > b { display: inline; }
+.w98 .medico-testo { width: 100%; min-height: 160px; padding: 8px; background: #fff; box-shadow: var(--incavo); font: 14px monospace; }
+.medico-tabella { width: 100%; border-collapse: collapse; background: #fff; box-shadow: var(--incavo); }
+.medico-tabella :is(th, td) { padding: 4px 8px; text-align: left; white-space: nowrap; }
+.medico-tabella td:first-child { max-width: 11em; overflow: hidden; text-overflow: ellipsis; }
+.medico-tabella :is(th, td):not(:first-child) { text-align: right; }

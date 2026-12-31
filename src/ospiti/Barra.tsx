@@ -1,6 +1,7 @@
 import { useSessione } from '../comune/sessione'
 import { Bandierina, Icona } from '../comune/win98/Win98'
 import { VoceInstalla } from '../comune/Installa'
+import { VoceRitardi } from './Ritardi'
 import type { Conto } from './Conto'
 
 export type Pagina = 'ora' | 'casa' | 'tombola' | 'missioni' | 'gadget' | 'classifica' | 'faccia' | 'vince' | 'lire' | 'regia'
@@ -43,6 +44,7 @@ export function Barra({ pagina, adesso, aperto, setAperto, vai, voci, conto }: B
               <hr />
               {adesso && <button role="menuitem" onClick={() => vai('ora')}><Icona nome={adesso.icona} /><span>{adesso.nome}</span></button>}
               <button role="menuitem" onClick={() => vai('casa')}><Icona nome="computer" /><span>Desktop</span></button>
+              <VoceRitardi />
               <VoceInstalla />
               <button role="menuitem" onClick={esci}><Icona nome="lucchetto" /><span>Esci, non sono {profilo?.nome}</span></button>
             </div>

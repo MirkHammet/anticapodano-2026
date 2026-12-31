@@ -1,5 +1,5 @@
 // Le prove senza PostgreSQL né PostgREST: PGlite è un Postgres vero dentro Node, e qui sopra c'è quanto basta di PostgREST. Lo usa mac.sh.
-// node pglite.mjs motore <nome>   prova un motore SQL        node pglite.mjs api <porta>   serve il database agli schermi (DIRETTA=si imita Realtime)
+// node pglite.mjs motore <nome>   prova un motore SQL        node pglite.mjs api <porta>   serve il database agli schermi (DIRETTA=si imita Realtime, DIECI=si aggiunge cinque invitati, TOLTO=si toglie il medico dello Squizz)
 // Solo in locale: i gettoni si leggono, non si verificano.
 import http from 'node:http'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -16,10 +16,12 @@ await esegui(`${QUI}/finto-supabase.sql`)
 for (const f of readdirSync(MIGRAZIONI).sort()) {
   try { await esegui(`${MIGRAZIONI}/${f}`) } catch (e) { console.log('FAIL migrazione', f, e.message); process.exit(1) }
 }
+// TOLTO=si: come dopo aver tolto il medico dello Squizz dal database.
+if (process.env.TOLTO) await esegui(`${QUI}/../../strumenti/medico/togli.sql`)
 if (modo === 'motore') {
   try { await esegui(`${QUI}/${cosa}.sql`); console.log('ok   motore', cosa); process.exit(0) } catch (e) { console.log('FAIL motore', cosa, e.message, e.where ?? ''); process.exit(1) }
 }
-for (const f of ['squizz', 'giochi', 'finto-materiale', ...(process.env.DIRETTA ? ['finta-diretta'] : [])]) await esegui(`${QUI}/${f}.sql`)
+for (const f of ['squizz', 'giochi', 'finto-materiale', ...(process.env.DIECI ? ['dieci'] : []), ...(process.env.DIRETTA ? ['finta-diretta'] : [])]) await esegui(`${QUI}/${f}.sql`)
 await db.exec('reset role; reset all; discard temp; set search_path = public')
 
 const tipi = {}, funz = {}
