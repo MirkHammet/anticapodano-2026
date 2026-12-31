@@ -1,6 +1,6 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { Avviso, Finestra, Icona, Led, due } from '../../comune/win98/Win98'
-import { ilPremio, nomePremio, tiManca, useComandoTombola, useElenco, useMiaTombola, vale, type MiaTombola } from './motore'
+import { ilPremio, nomePremio, tiManca, useComandoTombola, useCoperti, useElenco, useMiaTombola, vale, type MiaTombola } from './motore'
 import '../squizz/squizz.css'
 import './tombola.css'
 
@@ -108,14 +108,15 @@ function Cartella({ g, apri }: { g: MiaTombola; apri: () => void }) {
   )
 }
 
-/** Senza ciò che si legge già sulla propria cartella (si segnala da lì). Le coperte restano in mezzo alle altre: non si riconoscono. */
+/** Solo gli eventi segreti (Mirko, 31/12), cioè quelli delle caselle coperte. Ciò che si legge sulla propria cartella si segnala da lì. */
 function Elenco({ g, chiudi }: { g: MiaTombola; chiudi: () => void }) {
   const eventi = useElenco()
+  const coperti = useCoperti()
   const { fai, errore, invio } = useComandoTombola('tombola_azione')
   const [cerca, setCerca] = useState('')
   const [chiede, setChiede] = useState<number | null>(null)
   const parola = cerca.trim().toLowerCase()
-  const restano = eventi?.filter((e) => !g.chiamate.some((c) => c.evento === e.id) && !g.segnalazioni.some((s) => s.evento === e.id) && !g.cartella!.caselle.some((c) => c.testo === e.testo) && e.testo.toLowerCase().includes(parola))
+  const restano = coperti && eventi?.filter((e) => coperti.includes(e.id) && !g.chiamate.some((c) => c.evento === e.id) && !g.segnalazioni.some((s) => s.evento === e.id) && !g.cartella!.caselle.some((c) => c.testo === e.testo) && e.testo.toLowerCase().includes(parola))
   return (
     <Finestra titolo="Cosa è successo?" icona="megafono" avviso className="to-telefono to-elenco">
       {g.segnalazioni.length > 0 && (

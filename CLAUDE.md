@@ -158,7 +158,7 @@ Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installa
 
 ## Tombola segreta (`src/moduli/tombola/`)
 
-- Sul telefono si segnala toccando una casella scoperta della propria cartella, con conferma; una coperta apre "È successo qualcosa?", che elenca solo ciò che non si legge sulla cartella.
+- Sul telefono si segnala toccando una casella scoperta della propria cartella, con conferma; una coperta apre "È successo qualcosa?", che elenca solo gli eventi coperti (`tombola_coperti()`, Mirko 31/12).
 - Va avanti da sola tutta la sera, come le missioni: in onda servono solo consegna e recap. Cartella da 15 eventi, tre file da cinque.
 - Il segreto lo tiene il server: di una casella coperta non ancora chiamata `tombola_vedi()` dice solo che c'è. Cartelle ed eventi stanno in `private`: nessuno legge quelle degli altri, nemmeno la regia.
 - Eventi in `bozze.tombola_voci` (`posizione`, `testo` fino a 40 caratteri, meglio 36, `provocabile`), caricati con `bozze_carica`. Coperte le caselle `provocabile`: chi è alla festa potrebbe farle succedere apposta.
