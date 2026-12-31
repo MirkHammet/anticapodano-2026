@@ -45,6 +45,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 
 ## Grafica
 
+- L'app ha i suoi colori anche col telefono in tema scuro: ogni pagina HTML ha `<meta name="color-scheme" content="only light">`. Niente `prefers-color-scheme` né colori di sistema. Limiti (Samsung Internet): `docs/tema-scuro.md`.
 - `src/comune/win98/`: kit Windows 98 (`Finestra`, `Icona`, `Blocchi`, `Led`, `Avviso`, classi `w98-*`) dentro un contenitore `w98`. Misure in pixel dell'epoca, 1 = 2px; caratteri a multipli di 11.
   La X di `Finestra`: sul telefono riporta al Desktop (contesto `Uscita`), nei riquadri a comparsa li chiude (`chiudi={funzione}`), con `chiudi={false}` non si vede. In regia e in TV è solo disegno.
   Icone e skin sono disegnate da noi. Mai loghi o personaggi veri, mai immagini dei gacha o facce nel repository.
