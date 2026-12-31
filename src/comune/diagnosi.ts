@@ -10,8 +10,6 @@ export type NomeRimedio = 'fitto' | 'leggero' | 'ricollega'
 export type Rimedi = Partial<Record<NomeRimedio, Record<string, string>>>
 export type StatoDiagnosi = {
   acceso: boolean
-  /** Chi l'ha acceso solo sul proprio telefono. */
-  persone: string[]
   /** I rimedi sicuri si applicano senza chiedere. */
   da_solo: boolean
   rimedi: Rimedi
@@ -66,8 +64,7 @@ const pulito = (m: unknown) => String(m).split('\n')[0].replace(/["'«`].*["'»`
 /** Una volta per pagina: segue l'interruttore, e prende nota degli errori. */
 export function useRegistro(chi: string | undefined, dove: 'telefono' | 'tv') {
   const stato = useDiagnosi()
-  // La TV prende nota anche quando l'ha acceso un telefono solo: senza i suoi tempi non si capisce di chi è la colpa.
-  const si = !!stato && (stato.acceso || (dove === 'tv' ? stato.persone.length > 0 : !!chi && stato.persone.includes(chi)))
+  const si = !!stato?.acceso
   useEffect(() => {
     schermo = dove
     acceso = si

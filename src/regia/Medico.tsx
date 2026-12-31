@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { chiama, creaFonte, useFonte } from '../comune/diretta'
-import { rileggiDiagnosi, useDiagnosi, type StatoDiagnosi } from '../comune/diagnosi'
+import { rileggiDiagnosi, useDiagnosi } from '../comune/diagnosi'
 import { usePersone } from '../comune/persone'
 import { supabase } from '../comune/supabase'
 import { Icona } from '../comune/win98/Win98'
@@ -23,7 +23,7 @@ export function useMedicoAperto(): [boolean, (v: boolean) => void] {
 export function ApriMedico({ apri }: { apri: () => void }) {
   const stato = useDiagnosi()
   if (!stato) return null
-  return <button onClick={apri}><Icona nome="cuore" />Medico dello Squizz{stato.acceso || stato.persone.length ? ': acceso' : ''}</button>
+  return <button onClick={apri}><Icona nome="cuore" />Medico dello Squizz{stato.acceso ? ': acceso' : ''}</button>
 }
 
 function useMedicoRegia() {
@@ -95,7 +95,6 @@ function Diagnosi({ m, r, breve }: { m: M; r: Referto; breve?: boolean }) {
   )
 }
 
-const acceso = (s: StatoDiagnosi) => s.acceso || s.persone.length > 0
 const tuttiRimedi = ['fitto', 'leggero', 'lettura'] as const
 
 /** Pagina intera, sul tablet. */
@@ -115,9 +114,8 @@ export function Medico({ chiudi }: { chiudi: () => void }) {
         <Gruppo titolo="Registro fine" spiega="Telefoni e TV scrivono quanto ci mette ogni domanda. Si accende e si spegne anche a partita in corso.">
           <div className="regia-due">
             <button aria-pressed={stato.acceso} disabled={m.occupato} onClick={() => m.comanda('accendi')}>Acceso</button>
-            <button aria-pressed={!acceso(stato)} disabled={m.occupato} onClick={() => m.comanda('spegni')}>Spento</button>
+            <button aria-pressed={!stato.acceso} disabled={m.occupato} onClick={() => m.comanda('spegni')}>Spento</button>
           </div>
-          {!stato.acceso && stato.persone.length > 0 && <p>Acceso solo da {quanti(stato.persone)}.</p>}
           <label className="spunta"><input type="checkbox" checked={stato.da_solo} disabled={m.occupato} onChange={(e) => m.comanda('da_solo', { si: e.target.checked })} />Accende da solo i rimedi sicuri</label>
           <p className="nota"><Luce di={stato.llm ? 'verde' : 'spenta'} /> {stato.llm ? `Sul Mac risponde ${stato.llm}` : 'Nessun modello sul Mac: bastano le regole'}</p>
         </Gruppo>
@@ -152,7 +150,7 @@ export function MedicoBreve() {
   const m = useMedicoRegia()
   const { stato, lista } = m
   if (!stato) return null
-  const si = acceso(stato)
+  const si = stato.acceso
   return (
     <Gruppo titolo="Medico dello Squizz" spiega="Se le domande arrivano in ritardo.">
       <Errore testo={m.errore} />

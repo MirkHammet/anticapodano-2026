@@ -7,7 +7,7 @@ Qui non c'è niente delle domande: il medico vede solo tempi e numeri.
 
 - **Il ritardo aveva una causa nel codice, ed è corretta.** Vale sempre, anche col medico spento.
 - **Il medico** misura ogni domanda su ogni schermo, dice perché è in ritardo, accende da solo i rimedi sicuri e, quando non basta, prepara il messaggio per easy-ade.
-- Il registro si accende e si spegne dalla regia (tablet o telefono) in qualsiasi momento, anche a domanda aperta. Un invitato può accenderlo solo per il suo telefono.
+- Il registro si accende e si spegne dalla regia (tablet o telefono) in qualsiasi momento, anche a domanda aperta. Gli invitati non hanno nessun comando: lo accende solo la regia.
 - Il modello sul Mac è un aiuto: spiega e propone. Senza modello il medico funziona lo stesso, con le regole.
 
 ## Installare, in quest'ordine
@@ -47,7 +47,7 @@ Per sceglierlo a mano: `LLM_URL=http://127.0.0.1:1234 LLM_MODELLO=nome npm run p
 4. Se compare **Copia il messaggio per easy-ade**, si incolla su Discord così com'è.
 5. **Spento** quando non serve più. I rimedi restano finché non si tolgono.
 
-Un invitato con le domande in ritardo: Start, **Domande in ritardo?**.
+Gli invitati non possono accenderlo: chi ha le domande in ritardo lo dice alla regia.
 
 Quanto pesa acceso: una scrittura per telefono e per domanda, tra 0,7 e 2,2 secondi dopo la fine della domanda. Le righe non passano dalla diretta. Spento: nessuna scrittura.
 
@@ -98,8 +98,8 @@ Il modello può proporre un rimedio che le regole non hanno visto, ma si accende
 - `src/moduli/squizz/medico.ts`: cause, rimedi, messaggio per easy-ade, domanda al modello.
 - `src/moduli/squizz/visita.ts`: una visita dall'inizio alla fine.
 - `src/tv/medico.ts`: visite dopo ogni domanda e modello. `strumenti/medico/llm.mjs`: il ponte.
-- `src/regia/Medico.tsx`: pagina in Salute e versione breve. `src/ospiti/Ritardi.tsx`: voce del menu Start.
-- Database: `diagnosi_stato` (interruttore e rimedi), `private.diagnosi_righe` (registro, ultime 20.000 righe), `diagnosi_referti` (ultimi 200, li legge solo la regia). Funzioni `diagnosi_scrivi`, `diagnosi_io`, `diagnosi_regia`, `diagnosi_vedi`, `diagnosi_referto`.
+- `src/regia/Medico.tsx`: pagina in Salute e versione breve.
+- Database: `diagnosi_stato` (interruttore e rimedi), `private.diagnosi_righe` (registro, ultime 20.000 righe), `diagnosi_referti` (ultimi 200, li legge solo la regia). Funzioni `diagnosi_scrivi`, `diagnosi_regia`, `diagnosi_vedi`, `diagnosi_referto`.
 - Orari sempre veri (`public.ora()`), anche con l'orologio di prova. La modalità test non svuota il registro: `diagnosi_regia('pulisci')`.
 
 ## Provarlo

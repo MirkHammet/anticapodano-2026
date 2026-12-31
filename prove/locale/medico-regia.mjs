@@ -1,6 +1,6 @@
-// La pagina del medico in regia, il modello sul Mac (finto) e l'interruttore sul telefono di un invitato. Pagine vere in jsdom, circa un minuto.
+// La pagina del medico in regia, il modello sul Mac (finto) e il telefono di un invitato, che non lo comanda. Pagine vere in jsdom, circa un minuto.
 import { apriTutto, arrivo, domandeAlModello, fine, finche, modelloFinto, pagine, rispondono, stato } from './medico-attrezzi.mjs'
-const { API, chi, diretta, esito, leggi, regiaJs, rpc, testa } = pagine
+const { API, diretta, esito, leggi, regiaJs, rpc, testa } = pagine
 
 modelloFinto()
 const tutto = await apriTutto([1, 2, 3]), { regia, tel } = tutto
@@ -36,10 +36,5 @@ await regia.tocca('Spento'); esito('la regia lo spegne', await regia.aspetta(() 
 
 await fetch(`${API}/serata?id=eq.1`, { method: 'PATCH', headers: testa(), body: JSON.stringify({ modulo: 'attesa' }) })
 await tel[2].aspetta(() => !tel[2].w.document.querySelector('.sq-telefono')); await tel[2].tocca('Start')
-const voce = () => tel[2].w.document.querySelector('[role="menuitemcheckbox"]')
-await tel[2].aspetta(voce); voce().click()
-esito('un invitato lo accende solo per sé', await tel[2].aspetta(() => voce()?.getAttribute('aria-checked') === 'true') && (await stato()).persone.join() === chi(3) && !(await stato()).acceso)
-esito('e la regia vede chi è', await regia.aspetta(/Acceso solo da/))
-await tel[2].aspetta(() => !voce().disabled); voce().click()
-esito('e lo spegne da lì', await tel[2].aspetta(() => voce()?.getAttribute('aria-checked') === 'false') && !(await stato()).persone.length)
+esito('nel menu dell\'invitato non c\'è nessun comando del medico', await tel[2].aspetta(() => tel[2].w.document.querySelector('[role="menu"]')) && !/in ritardo|medico/i.test(tel[2].w.document.querySelector('[role="menu"]').textContent))
 fine()

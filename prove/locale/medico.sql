@@ -23,18 +23,19 @@ begin
   perform pg_temp.sono(1);
   assert pg_temp.scrive() = 0, 'col registro spento non si scrive';
   assert pg_temp.rifiuta($q$select public.diagnosi_regia('accendi')$q$) and pg_temp.rifiuta($q$select public.diagnosi_vedi(5)$q$) and pg_temp.rifiuta($q$select public.diagnosi_referto('{}')$q$), 'un ospite comanda';
-  perform public.diagnosi_io(true); perform public.diagnosi_io(true);
-  assert (select persone = array['00000000-0000-0000-0000-000000000081'::uuid] and not acceso from public.diagnosi_stato), 'acceso solo per sé, una volta';
-  assert pg_temp.scrive() = 1, 'chi l''ha acceso scrive';
-  perform pg_temp.sono(2);
-  assert pg_temp.scrive() = 0, 'gli altri no';
+  assert to_regprocedure('public.diagnosi_io(boolean)') is null, 'un invitato non ha modo di accenderlo';
   perform pg_temp.sono(0);
-  assert pg_temp.scrive('tv') = 1, 'la TV sì, i suoi tempi servono';
-  assert (select schermo = 'tv' from private.diagnosi_righe order by id desc limit 1), 'e si riconosce';
+  assert pg_temp.scrive('tv') = 0, 'spento anche per la TV';
   perform public.diagnosi_regia('accendi');
   perform pg_temp.sono(2);
   assert pg_temp.scrive('tv', 2) = 1, 'acceso per tutti';
   assert (select schermo = 'telefono' from private.diagnosi_righe order by id desc limit 1), 'un ospite non si spaccia per la TV';
+  perform pg_temp.sono(0);
+  assert pg_temp.scrive('tv') = 1, 'la TV scrive';
+  assert (select schermo = 'tv' from private.diagnosi_righe order by id desc limit 1), 'e si riconosce';
+  perform pg_temp.sono(1);
+  assert pg_temp.scrive() = 1, 'anche un altro telefono';
+  perform pg_temp.sono(2);
   perform public.diagnosi_scrivi('telefono', (select jsonb_agg(jsonb_build_object('tipo', 'errore', 'dati', '{"dice": "x"}'::jsonb)) from generate_series(1, 60)));
   assert (select count(*) = 40 from private.diagnosi_righe where tipo = 'errore'), 'al massimo 40 righe per volta';
   begin perform public.diagnosi_scrivi('telefono', jsonb_build_array(jsonb_build_object('tipo', 'errore', 'dati', jsonb_build_object('dice', (select string_agg(md5(g::text), '') from generate_series(1, 200) g))))); assert false, 'riga troppo grande';
@@ -79,10 +80,10 @@ begin
   perform public.diagnosi_referto(jsonb_build_object('id', quale, 'spiegazione', 'Detto dal modello', 'modello', 'finto'));
   assert (select causa = 'rete' and spiegazione = 'Detto dal modello' and numeri = '{"a": 1}' from public.diagnosi_referti where id = quale), 'il modello aggiunge, non cancella';
 
-  -- ---------- spento da tutti, anche da chi l'aveva acceso da sé; e la modalità test non lo tocca
+  -- ---------- spento; e la modalità test non lo tocca
   perform public.diagnosi_regia('spegni');
   select * into s from public.diagnosi_stato;
-  assert not s.acceso and s.persone = '{}', 'spento per tutti';
+  assert not s.acceso, 'spento per tutti';
   perform pg_temp.sono(1); assert pg_temp.scrive() = 0, 'spento vuol dire spento';
   perform pg_temp.sono(0);
   perform public.diagnosi_regia('accendi'); perform public.prova_regia('accendi');
