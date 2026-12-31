@@ -149,7 +149,7 @@ Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installa
 - Torneo col picchiaduro di Zan. Il gioco resta suo, in un altro repository privato: qui mai il suo codice, la sua grafica, il suo indirizzo o il documento coi messaggi.
 - L'app tiene persone, calendario, classifica e punti (`fotten_incontri`, `fotten_stato`). `private.fotten_calendario()` completa gli incontri che mancano a ognuno: rifarlo tiene i risultati.
 - `fotten_stato.fase`: `tabellone` (schermo dell'app, Spotify) o `gioco` (schermo e audio di Fotten). `useSuona()` lo dice a musica, avvisi e gacha. Si parte quando hanno risposto in due, o con "Via".
-- `Gioco.tsx` è il riquadro col gioco: sempre acceso mentre il modulo è in onda, sotto il tabellone. Parla solo a messaggi; `ponte.ts` tiene ciò che dice e mette i risultati in coda sul Mac prima di confermarli.
+- `Gioco.tsx` è il riquadro col gioco: sempre acceso mentre il modulo è in onda, sotto il tabellone. Il mouse non ci entra (`pointer-events: none`), se no il cursore torna visibile. Parla solo a messaggi; `ponte.ts` tiene ciò che dice e mette i risultati in coda sul Mac prima di confermarli.
 - Tra un incontro e l'altro la TV alterna tabellone e VS (`Versus.tsx`): 15 s di tabellone ogni 45, tempi in `GIRO_MS` e `TABELLONE_MS`; appena uno risponde resta la VS. Mentre si combatte non è montata.
 - Senza indirizzo (`fotten_regia('indirizzo')`, scheda Fotten, Impostazioni) o se il gioco tace, il torneo va avanti coi risultati scritti dalla regia.
 - Si gioca col controller vero: "Sono pronto" è il tasto grande. Il telefono come controller, con la pagina del gioco dentro l'app girata di lato, è una beta. `profili.sigla` è il nome corto sulle barre.
