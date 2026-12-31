@@ -2,13 +2,15 @@
 import { THREE, PI, G, Stage, mat, tex, grp, cv, spigola } from './motore.js'
 import { scheda, testa, css, liscio, mix } from './testa.js'
 import { seg, pal, stoffa, tornio } from './stoffa.js'
-import { addobba, fantasia } from './fantasia.js'
+import { addobba, daDonna, fantasia } from './fantasia.js'
 export { scheda, testa }
 // ---- corpo
 export function corpo(s, opzioni = {}) {
   // Gli abiti fantasy vengono dal seme, che è della persona: sempre gli stessi.
-  const f = opzioni.seme == null ? null : fantasia(opzioni.seme, s.veste)
-  const o = { ...f?.abiti, ...opzioni }
+  const donna = !!s.o?.donna
+  let f = opzioni.seme == null ? null : fantasia(opzioni.seme, s.veste)
+  if (f && donna) f = daDonna(f)
+  const o = { donna, ...f?.abiti, ...opzioni }
   const c = o.maglia || s.veste,
     p = o.calzoni || [52, 60, 92]
   const Tm = stoffa(c, { seme: 4, f: o.disegno }),
@@ -45,9 +47,9 @@ export function corpo(s, opzioni = {}) {
     tr = tornio(
       [
         [0, -0.02],
-        [0.3 - don * 0.0, 0],
-        [0.29 - don * 0.04, 0.12],
-        [0.265 - don * 0.045, 0.3],
+        [0.3 - don * 0.02, 0],
+        [0.29 - don * 0.045, 0.12],
+        [0.265 - don * 0.055, 0.3],
         [0.31 - don * 0.02, 0.5],
         [0.375 - don * 0.05, 0.68],
         [0.37 - don * 0.05, 0.78],
@@ -92,7 +94,7 @@ export function corpo(s, opzioni = {}) {
     const av = grp(seg(0.085, 0.062, 0.4, o.maniche ? Tm : Sk), mano)
     av.position.y = -0.4
     const g = grp(
-      pal(0.108, Tm, 0, -0.03, 0),
+      pal(don && o.maniche ? 0.135 : 0.108, Tm, 0, -0.03, 0),
       seg(0.108, 0.092, 0.26, Tm),
       (() => {
         const k = seg(0.092, 0.082, 0.2, o.maniche ? Tm : Sk)
@@ -132,6 +134,31 @@ export function corpo(s, opzioni = {}) {
   collo.position.set(0, (alto + 0.84) / 2, -0.015)
   bust.add(te, collo)
   const tutto = grp(bac, ...Ga, bust)
+  if (don) {
+    // Braccia e gambe più sottili, gonna a pieghe fin sopra il ginocchio.
+    for (const a of [...Ar, ...Ga]) a.scale.set(0.86, 1, 0.86)
+    const Go = stoffa(o.gonna || c, {
+        seme: 14,
+        f: (x) => {
+          x.fillStyle = css(o.suola || c, o.suola ? 1 : 0.6)
+          x.fillRect(0, 54, 64, 6)
+        },
+      }),
+      n = 24,
+      go = new THREE.PlaneGeometry(1, 1, n, 2),
+      P = go.attributes.position,
+      U = go.attributes.uv
+    for (let i = 0; i < P.count; i++) {
+      const a = U.getX(i) * 2 * PI,
+        v = 1 - U.getY(i),
+        r = (0.285 + 0.2 * Math.pow(v, 0.8)) * (1 + (Math.round(U.getX(i) * n) % 2 ? 0.05 : -0.05) * v)
+      P.setXYZ(i, Math.sin(a) * r, 0.045 - v * 0.46, Math.cos(a) * r * 0.78)
+      U.setX(i, U.getX(i) * 4)
+    }
+    const gonna = go.toNonIndexed()
+    gonna.computeVertexNormals()
+    tutto.add(new THREE.Mesh(gonna, Go))
+  }
   tutto.position.y = 1.22
   const g = grp(tutto)
   Object.assign(g, { bust, te, Ar, Ga, tutto })

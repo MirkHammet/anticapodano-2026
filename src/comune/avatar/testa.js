@@ -2,6 +2,7 @@
 import { THREE, PI, clamp, lerp, rng, mat, grp, cv } from './motore.js'
 import { analizza, ritaglio, rapporto as AL } from './volto.js'
 import VO from './volto.json'
+import { chioma } from './chioma.js'
 export const M = VO.m
 const MIR = M.map((p) => {
   let b = 0,
@@ -149,6 +150,8 @@ function tinte(P, K = 5) {
     }),
   }
 }
+/** Mascella più stretta, mento e naso più fini, il resto del viso resta il suo. */
+const dolce = ([x, y, z]) => [x * (1 - 0.13 * clamp((-0.08 - y) / 0.4) * clamp(Math.abs(x) / 0.3)), y, z > 0 ? z * 0.78 : z]
 export async function scheda(url, o = {}) {
   const im = typeof url == 'string' ? new Image() : url
   if (typeof url == 'string') {
@@ -209,7 +212,8 @@ export async function scheda(url, o = {}) {
       k = lato[i] * w * 0.8
     return [lerp(v[0], -m[0], k), lerp(v[1], m[1], k), lerp(v[2], m[2], k)]
   })
-  const E = o.carica ?? 1.5
+  // Con le donne niente caricatura: esagerare i tratti allarga naso e mascella.
+  const E = o.carica ?? (o.donna ? 0.85 : 1.5)
   V = V.map((v, i) => v.map((q, k) => clamp(M[i][k] + (q - M[i][k]) * (k == 2 ? 0.8 : E), M[i][k] - 0.2, M[i][k] + 0.2)))
   // colori
   const FAC = (u, v) => mk(u, v) == 3
@@ -226,6 +230,7 @@ export async function scheda(url, o = {}) {
     const obi = clamp(s, 0.42, 0.56)
     pelle = [g * (1 + obi * 0.55), g * (0.99 - obi * 0.08), g * (1 - obi * 0.62)].map((v, i) => lerp(v, pelle[i], 0.25))
   }
+  if (o.donna) V = V.map((v) => dolce(v))
   const lc = lum(med(pl) || pelle)
   const scuro = (q, f = 0.25) => {
     const s = [...q].sort((p, r) => lum(p) - lum(r)).slice(0, Math.max(1, (q.length * f) | 0))
@@ -243,10 +248,34 @@ export async function scheda(url, o = {}) {
     if (!nel(u, v)) tagliata++
   }
   const nHair = nHair0 < 0.05 && tagliata ? 0.05 : nHair0
+  // Lunghezza dei capelli: quanta parte della foto occupano sotto il mento.
+  const sottoMento = (() => {
+    let n = 0,
+      tutti = 1
+    for (let j = Math.ceil(P[152][1] * S); j < S; j += 3)
+      for (let i = 0; i < S; i += 3)
+        if (nel(i / S, j / S)) {
+          tutti++
+          if (mk(i / S, j / S) == 1) n++
+        }
+    return n / tutti
+  })()
+  const taglio = sottoMento > 0.12 ? 'lunghi' : sottoMento > 0.025 ? 'medi' : 'raccolti'
+  const frangia = [151, 108, 337, 109, 338].filter((i) => mk(P[i][0], P[i][1]) == 1).length >= 2
   let capelli = nHair0 > 0.02 ? med(hp.sort((p, q) => lum(p) - lum(q)).slice(0, (hp.length * 0.7) | 0)) : sop
   {
     const l = lum(capelli)
     capelli = capelli.map((v) => (v * clamp(l, 34, 170)) / l)
+    if (o.donna) {
+      // Più luce e più colore: i biondi e i rossi in ombra diventano grigi.
+      const k = med(hp) || capelli,
+        m = lum(k),
+        t = clamp(m * 1.4, 44, 200)
+      capelli = k.map((v) => clamp(((m + (v - m) * 1.3) * t) / m, 0, 255))
+      // I chiari sulla pelle rosata sembrano rosa: un filo di giallo.
+      const b = clamp((t - 110) / 60)
+      capelli = [capelli[0], capelli[1] * (1 + 0.07 * b), capelli[2] * (1 - 0.22 * b)]
+    }
   }
   // barba: quanto sono piu' scuri baffi, mento e mascella rispetto alle guance
   const sc = (i) => {
@@ -262,7 +291,7 @@ export async function scheda(url, o = {}) {
     bBaffi = mean([164, lt(167), lt(165)].map(sc)),
     bMasc = mean([lt(172), lt(136), lt(138), lt(192)].map(sc))
   const barba =
-    o.barba ??
+    (o.donna ? 0 : o.barba) ??
     (bMento > 0.2 && bBaffi > 0.16 && (bMento + bBaffi + bMasc) / 3 > 0.24 ? clamp(((bMento + bBaffi + bMasc) / 3) * 2, 0.5, 1) : 0)
   // labbra
   let labbra = med([0, 37, 267, 17, 84, 314].flatMap((i) => zona(P[i][0], P[i][1], 0.012))) || pelle
@@ -366,7 +395,7 @@ export async function scheda(url, o = {}) {
       if (mk(i / S, j / S) == 5 && j / S < P[10][1] + 0.04 * fh && Math.abs(i / S - P[10][0]) < 0.45 * fh && nel(i / S, j / S))
         cp.push([i / S, j / S, px(i / S, j / S)])
   let cappello = null
-  if ((cp.length * 9) / S / S / fh / fh > 0.03 && o.cappello !== false) {
+  if ((cp.length * 9) / S / S / fh / fh > 0.03 && o.cappello !== false && !o.donna) {
     const vs = cp.map((c) => c[1]).sort((p, q) => p - q),
       y1 = vs[(vs.length * 0.98) | 0],
       y0 = vs[(vs.length * 0.02) | 0],
@@ -403,6 +432,8 @@ export async function scheda(url, o = {}) {
     ang,
     cen,
     nHair,
+    taglio,
+    frangia,
     yaw,
     fh,
     bs: a.bs,
@@ -464,7 +495,8 @@ function finta(im, o) {
     0.8,
   )
   if (sotto && !o.veste) base.veste = sotto.map((v) => v * Math.max(1, 46 / Math.max(lum(sotto), 1)))
-  if (o.teschio ?? (!viso || (sat < 0.3 && lum(viso) > 70))) return base
+  // Una donna molto chiara non deve diventare un teschio.
+  if (o.teschio ?? (!viso || (!o.donna && sat < 0.3 && lum(viso) > 70))) return base
   const l = lum(viso),
     pelle = viso.map((v) => (v * clamp(l * 1.12, 120, 200)) / l),
     sopra = media(
@@ -557,7 +589,7 @@ export const liscio = (c, o = {}) => {
   x.fillRect(0, 0, 2, 2)
   return mat(T3(k), { aff: 0, ...o })
 }
-const setole = (c, o = {}) => {
+export const setole = (c, o = {}) => {
   const k = cv(64, 64),
     x = k.getContext('2d')
   x.fillStyle = css(c)
@@ -592,7 +624,8 @@ function dipingi(s) {
       return [u[0] * T, u[1] * T]
     },
     K = T / BK
-  const pk = s.pelle
+  const pk = s.pelle,
+    donna = s.o.donna && !s.teschio
   const poli = (l, f, ch = true) => {
     x.beginPath()
     l.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q)))
@@ -648,14 +681,14 @@ function dipingi(s) {
     [50, 205],
     [280, 425],
   ]) {
-    s.teschio || mac(mid(a, b, 0.3), 0.15, 0.11, ros, 0.62)
+    s.teschio || mac(mid(a, b, 0.3), 0.15, 0.11, donna ? [pk[0] * 1.06, pk[1] * 0.68, pk[2] * 0.76] : ros, donna ? 0.55 : 0.62)
     mac(p(a == 50 ? 117 : 346), 0.1, 0.05, luc, 0.4)
   }
   for (const l of [
     [127, 234, 93, 132, 58, 172],
     [356, 454, 323, 361, 288, 397],
   ])
-    l.forEach((i) => mac(p(i), 0.09, 0.13, omb, 0.5))
+    l.forEach((i) => mac(p(i), 0.09, 0.13, omb, donna ? 0.25 : 0.5))
   for (const [a, b, e] of [
     [193, 55, 133],
     [417, 285, 362],
@@ -669,7 +702,7 @@ function dipingi(s) {
   const B = s.bs,
     bv = (k) => ((B[k + 'Left'] || 0) + (B[k + 'Right'] || 0)) / 2 || B[k] || 0,
     ruga = css(omb, 0.86)
-  if (!s.teschio) {
+  if (!s.teschio && !donna) {
     // rughe solo se la smorfia le fa
     const su = Math.max(B.browInnerUp || 0, B.browOuterUpLeft || 0, B.browOuterUpRight || 0)
     if (su > 0.25)
@@ -794,10 +827,11 @@ function dipingi(s) {
     const a = [...su, ...gi].map(p),
       m = a.reduce((t, q) => [t[0] + q[0] / 10, t[1] + q[1] / 10], [0, 0])
     poli(
-      a.map((q) => [lerp(m[0], q[0], 1.04), lerp(m[1], q[1], 1.2)]),
-      css(s.sopr, 0.95),
+      // Da donna sottili e ad arco: la coda si assottiglia e sale.
+      a.map((q) => (donna ? [lerp(m[0], q[0], 1.08), lerp(m[1], q[1], 0.62) - (0.022 + 0.018 * clamp(Math.abs(q[0] - p(9)[0]) / (0.28 * K))) * K] : [lerp(m[0], q[0], 1.04), lerp(m[1], q[1], 1.2)])),
+      css(donna ? mix(s.sopr, s.capelli, 0.45) : s.sopr, donna ? 0.8 : 0.95),
     )
-    tr(su.map(p), 0.006, css(s.sopr, 0.6), 0.7)
+    donna || tr(su.map(p), 0.006, css(s.sopr, 0.6), 0.7)
   }
   // occhi
   ;[
@@ -810,9 +844,10 @@ function dipingi(s) {
       ux = (B_[0] - A[0]) / L,
       uy = (B_[1] - A[1]) / L,
       m = [(A[0] + B_[0]) / 2, (A[1] + B_[1]) / 2],
-      G = (q) => [lerp(m[0], q[0], 1.28), lerp(m[1], q[1], 1.46)],
+      G = (q) => [lerp(m[0], q[0], donna ? 1.32 : 1.28), lerp(m[1], q[1], donna ? 1.54 : 1.46)],
       sup = su.map(p).map(G),
       inf = gi.map(p).map(G)
+    if (donna) mac([m[0], Math.min(...sup.map((q) => q[1])) - 0.012 * K], 0.12, 0.05, [158, 96, 132], 0.5)
     x.save()
     poli([...sup, ...inf], '#f3efe6')
     x.clip()
@@ -845,7 +880,14 @@ function dipingi(s) {
     x.stroke()
     x.restore()
     x.restore()
-    tr(sup, 0.02, '#1c1014')
+    tr(sup, donna ? 0.022 : 0.02, '#1c1014')
+    if (donna) {
+      // Riga allungata e ciglia, verso l'esterno: l'angolo esterno è il primo punto a sinistra e l'ultimo a destra.
+      const fuori = i0 == 33 ? sup : [...sup].reverse(),
+        v = i0 == 33 ? -1 : 1
+      poli([[fuori[2][0], fuori[2][1] - 0.012 * K], [fuori[0][0] + v * 0.052 * K, fuori[0][1] - 0.05 * K], [fuori[0][0], fuori[0][1] + 0.012 * K]], '#1c1014')
+      for (const [i, l] of [[1, 0.042], [2, 0.04], [3, 0.032]]) tr([fuori[i], [fuori[i][0] + v * l * 0.75 * K, fuori[i][1] - l * K]], 0.009, '#1c1014')
+    }
     tr([sup[sup.length - 1], ...inf, sup[0]], 0.008, css(omb, 0.6), 0.8)
     tr(
       sup.map((q) => [lerp(m[0], q[0], 1.06), q[1] - 0.035 * K]),
@@ -874,6 +916,13 @@ function dipingi(s) {
     LI = [375, 321, 405, 314, 17, 84, 181, 91, 146],
     IS = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308],
     II = [324, 318, 402, 317, 14, 87, 178, 88, 95]
+  if (donna) {
+    // Rossetto, e labbra un poco più piene del vero.
+    const c0 = mid(13, 14),
+      rosso = mix(s.labbra, [204, 62, 88], 0.45)
+    s = { ...s, labbra: rosso }
+    poli([...LS, ...LI].map(p).map((q) => [lerp(c0[0], q[0], 0.99), lerp(c0[1], q[1], 1.14)]), css(rosso))
+  }
   poli([...LS, ...LI].map(p), css(s.labbra))
   poli([...LS.map(p), ...[...IS].reverse().map(p)], css(s.labbra, 0.84))
   mac(mid(17, 14, 0.45), 0.06, 0.018, add(s.labbra, [60, 50, 50]), 0.7)
@@ -1003,7 +1052,7 @@ export function testa(s) {
       pp,
       uv,
       TRI.map((t) => t.map((i) => pos.get(i))),
-      0.35,
+      s.o.donna ? 0.75 : 0.35,
     ),
     mat(T3(dipingi(s)), { aff: 0, em: 0.22 }),
   )
@@ -1054,9 +1103,11 @@ export function testa(s) {
   const cal = ov.map((v) => [v[0], v[1], v[2]])
   const ret = s.cappello && s.nHair < 0.05 && !s.o.calvo
   g.add(loft([cal, an(-0.42, 1.07, 0.98, 0.13), an(-0.7, 0.98, 0.86, 0.12), an(-0.93, 0.62, 0.55, 0.05)], sm, 1))
-  if (ret) g.add(loft([an(-0.44, 1.1, 1, 0.13), an(-0.7, 1.06, 0.95, 0.12), an(-0.98, 0.68, 0.62, 0.05)], setole(s.capelli), 1))
+  // Con la coda i capelli tirati indietro sono questo guscio.
+  if (ret || (s.o.donna && !s.teschio)) g.add(loft([an(-0.44, 1.1, 1, 0.13), an(-0.7, 1.06, 0.95, 0.12), an(-0.98, 0.68, 0.62, 0.05)], setole(s.capelli), 1))
   // orecchie
-  if (!s.teschio)
+  // Sotto i capelli sciolti le orecchie non si vedono, e bucherebbero le ciocche.
+  if (!s.teschio && !(s.o.donna && s.taglio != 'raccolti'))
     for (const q of [-1, 1]) {
       const e = V[q < 0 ? 234 : 454],
         X = e[0] + q * 0.012,
@@ -1086,7 +1137,8 @@ export function testa(s) {
     }
   // capelli: guscio che segue la sagoma misurata nella foto
   const alt = an(-0.42, 1.07, 0.98, 0.13)
-  if (s.sag && s.nHair > 0.03 && !s.o.calvo) {
+  if (s.o.donna && !s.teschio) g.add(chioma({ V, w, cx, top, bot, colore: s.capelli, taglio: s.taglio || 'medi', frangia: s.frangia }))
+  else if (s.sag && s.nHair > 0.03 && !s.o.calvo) {
     const hm = setole(s.capelli),
       N = s.sag[0].length,
       [HL, HR] = s.sag
