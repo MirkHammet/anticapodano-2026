@@ -95,5 +95,5 @@ export function Gioco({ torneo, accesso }: { torneo: Torneo; accesso: Accesso & 
   // Risultati rimasti in sospeso da prima, per esempio dopo aver ricaricato la pagina.
   useEffect(() => { mandaRisultati() }, [])
 
-  return <iframe key={chiave} ref={riquadro} className="ft-gioco" src={url} title="Fotten" allow="autoplay; gamepad; fullscreen; screen-wake-lock" />
+  return <iframe key={chiave} ref={riquadro} className="ft-gioco" src={url} aria-label="Fotten" allow="autoplay; gamepad; fullscreen; screen-wake-lock" />
 }
