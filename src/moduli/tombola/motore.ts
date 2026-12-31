@@ -38,11 +38,14 @@ const TABELLE = ['tombola_stato', 'tombola_partita', 'tombola_chiamate', 'tombol
 const tombola = creaFonte(TABELLE, async () => (await supabase.rpc('tombola_vedi')).data as Tombola | null, { ogniMs: 7_000, raccogliMs: 150 })
 /** Tutti gli eventi in gioco, uguale per tutti: si legge solo quando qualcuno apre l'elenco. */
 const eventi = creaFonte(['tombola_partita'], async () => (await supabase.rpc('tombola_elenco')).data as Evento[] | null, { ogniMs: 20_000 })
+/** Gli id degli eventi coperti, per "È successo qualcosa?": l'elenco sui telefoni mostra solo quelli. */
+const coperti = creaFonte(['tombola_partita'], async () => (await supabase.rpc('tombola_coperti')).data as number[] | null, { ogniMs: 60_000 })
 /** Chi è collegato adesso, per la consegna: come sul server, telefoni visti negli ultimi 90 secondi. */
 const presenze = creaFonte([], async () => (await supabase.from('presenze').select('profilo_id, visto_il')).data as { profilo_id: string; visto_il: string }[] | null, { ogniMs: 8_000, fisso: true })
 
 export const useTombola = () => useFonte(tombola)
 export const useElenco = () => useFonte(eventi)[0]
+export const useCoperti = () => useFonte(coperti)[0]
 export function usePresenti(): string[] {
   const ora = useAdesso(2_000)
   return (useFonte(presenze)[0] ?? []).filter((p) => ora - Date.parse(p.visto_il) < 90_000).map((p) => p.profilo_id)

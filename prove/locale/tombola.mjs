@@ -66,9 +66,10 @@ await uno.locator('.to-cartella .attesa', { hasText: fila[0].testo }).waitFor({ 
 await uno.locator('.to-cartella .coperta').first().click(); await uno.locator('.to-elenco .scorre button').first().waitFor({ timeout: 8000 }); await foto(uno, 'tom-elenco')
 const voci = await uno.locator('.to-elenco .scorre button').allTextContents()
 esito('toccando una coperta si apre l\'elenco, senza le scoperte della cartella', !caselle.some((c) => c.testo && voci.includes(c.testo)))
+esito('l\'elenco ha solo gli eventi coperti', voci.length > 0 && voci.every((t) => t.endsWith(' P')), String(voci.length))
 await tasto(uno, 'Torna alla cartella').click()
 const diDue = await mia(2)
-const altro = elenco.find((e) => ![...caselle, ...diDue].some((c) => c.testo === e.testo) && !e.testo.endsWith(' P')).testo
+const altro = elenco.find((e) => ![...caselle, ...diDue].some((c) => c.testo === e.testo) && e.testo.endsWith(' P')).testo
 if (!await due.locator('.to-cartella').count()) await daStart(due, 'La mia tombola')
 await tasto(due, 'È successo qualcosa!').click(); await segnala(due, altro); await tasto(due, 'Sì').click()
 await regia.getByText('Da confermare: 2').waitFor({ timeout: 12000 }); await foto(regia, 'tom-regia-conferma')
@@ -102,7 +103,7 @@ await tv.locator('.to-premio', { hasText: 'TERNO!' }).waitFor({ timeout: 25000 }
 // ---------- casella coperta, da un'altra pagina
 await daStart(uno, 'Desktop')
 let scoperta = null
-for (const e of elenco.filter((x) => x.testo.endsWith(' P'))) {
+for (const e of elenco.filter((x) => x.testo.endsWith(' P') && x.testo !== altro)) {
   await rpc('tombola_regia', { azione: 'chiama', valori: { evento: e.id } })
   scoperta = (await mia()).find((c) => c.coperta && c.chiamata)
   if (scoperta) break
@@ -136,7 +137,8 @@ await rpc('tombola_regia', { azione: 'chiama', valori: { evento: numero(fila[1].
 const [tardi, tasca] = await Promise.all([apri('', 4, { width: 360, height: 560 }), apri('', 0, { width: 360, height: 640 })])
 await daStart(tardi, 'La mia tombola'); await tardi.locator('.to-cartella > div').nth(14).waitFor({ timeout: 15000 })
 esito('chi arriva tardi ha la sua, senza finestre', await tardi.locator('.to-sopra').count() === 0)
-const ultimo = (await vedi(0, 'tombola_elenco')).find((e) => !e.testo.endsWith(' P') && ![...fila.slice(0, 3).map((c) => c.testo), altro].includes(e.testo))
+const chiamati = (await vedi()).chiamate.map((c) => c.evento)
+const ultimo = (await vedi(0, 'tombola_elenco')).find((e) => e.testo.endsWith(' P') && !chiamati.includes(e.id) && ![...fila.slice(0, 3).map((c) => c.testo), altro].includes(e.testo))
 await rpc('tombola_azione', { azione: 'segnala', valori: { evento: ultimo.id } }, 4)
 await daStart(tasca, 'Regia'); await tasca.getByText('Tombola, da confermare: 1').waitFor({ timeout: 15000 }); await foto(tasca, 'tom-tasca')
 await daStart(tasca, 'La mia tombola'); await tasto(tasca, 'È successo qualcosa!').click(); await tasca.locator('.to-elenco .scorre button').first().waitFor({ timeout: 8000 })
