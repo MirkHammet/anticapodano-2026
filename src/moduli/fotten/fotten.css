@@ -2,7 +2,8 @@
 
 /* TV: il gioco riempie lo schermo e resta acceso, il tabellone gli sta sopra. */
 .ft-tv { position: relative; flex: 1; min-height: 0; background: #000; }
-.ft-gioco { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+/* Il mouse non entra nel riquadro: lì il cursore lo decide il gioco, fuori vale il `cursor: none` della TV. Si gioca con pad, telefoni e tastiera. */
+.ft-gioco { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
 .ft-sopra { position: absolute; inset: 0; display: flex; }
 .ft-lampeggia { animation: tt-spento 1s steps(1) infinite; }
 

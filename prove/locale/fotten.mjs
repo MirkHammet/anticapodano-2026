@@ -26,7 +26,13 @@ const pad = '<!doctype html><body style="margin:0;background:#024;color:#fff;fon
 const conGioco = async (p) => { await p.context().route(`${GIOCO}/**`, (r) => r.fulfill({ contentType: 'text/html', body: r.request().url().includes('pad.html') ? pad : pagina })); return p }
 
 const regia = await apri('regia.html', 0, { width: 1280, height: 720 })
-const tv = await conGioco(await apri('tv.html', 0, { width: 1280, height: 720 }))
+// Blocco "schermo acceso" finto, che non dipende dal browser di prova: si vede che la TV ne tenga uno anche mentre si combatte.
+const annota = (ctx) => ctx.addInitScript(() => {
+  window.blocchi = []
+  const request = async (type) => { const b = { type, released: false, release: async () => { b.released = true } }; window.blocchi.push(b); return b }
+  Object.defineProperty(navigator, 'wakeLock', { value: { request } })
+})
+const tv = await conGioco(await apri('tv.html', 0, { width: 1280, height: 720 }, { strade: annota }))
 await tasto(tv, 'Accendi la TV').click()
 const tel = await Promise.all([1, 2, 3, 4].map(async (n) => conGioco(await apri('', n, { width: 360, height: 640 }))))
 const persone = await leggi('profili?select=id,nome,sigla&order=nome')
@@ -80,11 +86,14 @@ await tv.getByText(`Manca solo ${nome(i.b)}`).waitFor({ timeout: 8000 })
 esito('finché manca uno il gioco resta coperto dalla VS', (await tv.locator('.ft-sopra .ft-vs').count()) === 1)
 await foto(tv, 'fotten-tv-versus')
 await tasto(due, 'Sono pronto').click()
-const gioco = tv.frameLocator('iframe[title="Fotten"]')
+const gioco = tv.frameLocator('iframe[aria-label="Fotten"]')
 const sigla = (id) => persone.find((p) => p.id === id).sigla
 await gioco.getByText(`gioco 80 ${sigla(i.a)} ${sigla(i.b)}`).waitFor({ timeout: 12000 })
 esito('in due si parte: il tabellone lascia il posto al gioco', (await tv.locator('.ft-sopra').count()) === 0)
 esito('il gioco ha il fuoco', await quando(async () => /fuoco/.test(await gioco.locator('#p').textContent()), 5000))
+await tv.mouse.move(640, 360)
+esito('niente cursore sul gioco: il mouse resta alla TV', await tv.evaluate(() => { const e = document.elementFromPoint(640, 360); return e.tagName !== 'IFRAME' && getComputedStyle(e).cursor === 'none' }))
+esito('mentre si combatte lo schermo resta acceso', await tv.evaluate(() => window.blocchi.some((b) => b.type === 'screen' && !b.released)))
 await foto(tv, 'fotten-tv-gioco')
 esito('il risultato si segna da solo', await quando(async () => { const [x] = await leggi(`fotten_incontri?id=eq.${i.id}`); return x.stato === 'fatto' && x.vincitore === i.a && !x.a_mano }))
 esito('vinto 2-1: quattro punti', await quando(async () => (await leggi(`punti?gioco=eq.fotten&riferimento=eq.incontro:${i.id}`)).map((x) => `${x.profilo_id === i.a} ${x.punti}`).join() === 'true 4'))
