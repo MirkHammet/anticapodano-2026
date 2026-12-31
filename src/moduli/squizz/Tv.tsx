@@ -70,7 +70,6 @@ export default function Tv() {
 
   return (
     <Schermo98 attivita={{ icona: iconaRound(round), nome: titoloRound(round) }}>
-      {esatti.length > 0 && <Esatto key={round.id} chi={esatti.length > 3 ? `In ${esatti.length}!` : esatti.join(', ')} premio={`${senzaPunti(round.anno) ? '' : '+1 punto e '}15.000 lire`} />}
       <Finestra className={esito ? 'sq-tv sq-finita' : 'sq-tv'} icona={iconaRound(round)} menu={MENU} stato={[piede, ...(esito && round.tipo !== 'prezzo' ? [presa] : []), ...((round.anno_vero ?? 0) > 1 ? [`Dal ${round.anno_vero}`] : []), ...(senzaPunti(round.anno) || round.tipo === 'videogioco' ? ['Senza punti'] : [])]}
         titolo={`${titoloRound(round)} - ${nomePosizione(round.posizione, round.anno)}${quante ? ` di ${quante}` : ''}`}>
         {brano && !esito ? (
@@ -84,6 +83,8 @@ export default function Tv() {
                 <p className="sq-domanda">{round.testo}</p>
                 <p className="sq-costava">Costava <span className="w98-incavo">{soluzione(round)}</span></p>
                 <Contanti valore={Number(round.soluzione)} anno={round.anno_vero ?? round.anno} largo={420} />
+                {/* Il festeggiamento sta solo su questa colonna: la classifica accanto deve restare leggibile. */}
+                {esatti.length > 0 && <Esatto key={round.id} chi={esatti.length > 3 ? `In ${esatti.length}!` : esatti.join(', ')} premio={`${senzaPunti(round.anno) ? '' : '+1 punto e '}15.000 lire`} />}
               </div>
             ) : <div className="w98-incavo sq-oggetto-riquadro">{immagine ? <img className="sq-oggetto" src={immagine} alt="" /> : <span className="sq-oggetto sq-mistero" aria-hidden>?</span>}</div>}
             {esito ? (

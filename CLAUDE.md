@@ -43,6 +43,10 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Comandi della catena: `avanti` porta con sé il passo e l'anno che si stavano guardando, `via` e `riprendi` non fanno niente se quell'anno sta già andando. Un comando nuovo che manda avanti qualcosa fa lo stesso, o un doppio tocco salta un pezzo.
 - Lo schema `bozze`, non esposto, contiene il materiale segreto dei giochi prima dell'uso.
 
+## Modifiche fatte fuori dalla chat di Claude
+
+Quando il lavoro non parte dal Claude di Mirko, chi lo fa lascia una nota in `docs/modifiche/` (richiesta, cosa è cambiato, cosa è provato e cosa no). Vanno lette prima di toccare le stesse parti.
+
 ## Grafica
 
 - `src/comune/win98/`: kit Windows 98 (`Finestra`, `Icona`, `Blocchi`, `Led`, `Avviso`, classi `w98-*`) dentro un contenitore `w98`. Misure in pixel dell'epoca, 1 = 2px; caratteri a multipli di 11.
@@ -106,6 +110,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà punti e lire.
 - Risposte: il telefono manda l'ora del tocco e ritenta finché la domanda è aperta e un poco oltre; il server la accetta con una tolleranza limitata. Sul telefono si legge sempre se è registrata, in viaggio o arrivata tardi.
 - La TV carica in anticipo il brano della domanda dopo. Prezzo esatto: `Esatto.tsx` festeggia in TV e sul telefono.
+  In TV il festeggiamento sta solo sulla colonna dell'oggetto (`.sq-prezzato`): la classifica della domanda non va mai coperta, ognuno ci controlla com'è andata (Mirko, 31/12).
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
 - Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.
 - Gli estratti restano sul Mac: con `npm run preview` la TV li trova da sola in `../squizz-mp3/estratti` (`vite.config.ts`), online si sceglie la cartella.
