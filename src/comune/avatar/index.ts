@@ -11,6 +11,8 @@ export type Opzioni = {
   teschio?: boolean
   /** Colore della montatura, oppure `null` per togliere gli occhiali. Senza, si decide dalla foto. */
   occhiali?: [number, number, number] | null
+  /** Avatar da donna: viso, capelli, corpo e abiti. Lo dice `profili.donna`, mai la foto. */
+  donna?: boolean
   /** Colore dello sfondo del ritratto. */
   sfondo?: string
   /** Sceglie i dettagli fantasy di abiti e accessori: stesso seme, stessi dettagli. */

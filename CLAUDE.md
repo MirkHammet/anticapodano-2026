@@ -43,8 +43,13 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Comandi della catena: `avanti` porta con sé il passo e l'anno che si stavano guardando, `via` e `riprendi` non fanno niente se quell'anno sta già andando. Un comando nuovo che manda avanti qualcosa fa lo stesso, o un doppio tocco salta un pezzo.
 - Lo schema `bozze`, non esposto, contiene il materiale segreto dei giochi prima dell'uso.
 
+## Modifiche fatte fuori dalla chat di Claude
+
+Quando il lavoro non parte dal Claude di Mirko, chi lo fa lascia una nota in `docs/modifiche/` (richiesta, cosa è cambiato, cosa è provato e cosa no). Vanno lette prima di toccare le stesse parti.
+
 ## Grafica
 
+- L'app ha i suoi colori anche col telefono in tema scuro: ogni pagina HTML ha `<meta name="color-scheme" content="only light">`. Niente `prefers-color-scheme` né colori di sistema. Limiti (Samsung Internet): `docs/tema-scuro.md`.
 - `src/comune/win98/`: kit Windows 98 (`Finestra`, `Icona`, `Blocchi`, `Led`, `Avviso`, classi `w98-*`) dentro un contenitore `w98`. Misure in pixel dell'epoca, 1 = 2px; caratteri a multipli di 11.
   La X di `Finestra`: sul telefono riporta al Desktop (contesto `Uscita`), nei riquadri a comparsa li chiude (`chiudi={funzione}`), con `chiudi={false}` non si vede. In regia e in TV è solo disegno.
   Icone e skin sono disegnate da noi. Mai loghi o personaggi veri, mai immagini dei gacha o facce nel repository.
@@ -106,6 +111,7 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Annullo: `squizz_regia('annulla' | 'ripristina', {anno, posizione})` vale per ogni domanda già uscita; toglie o rifà punti e lire.
 - Risposte: il telefono manda l'ora del tocco e ritenta finché la domanda è aperta e un poco oltre; il server la accetta con una tolleranza limitata. Sul telefono si legge sempre se è registrata, in viaggio o arrivata tardi.
 - La TV carica in anticipo il brano della domanda dopo. Prezzo esatto: `Esatto.tsx` festeggia in TV e sul telefono.
+  In TV il festeggiamento sta solo sulla colonna dell'oggetto (`.sq-prezzato`): la classifica della domanda non va mai coperta, ognuno ci controlla com'è andata (Mirko, 31/12).
 - Prezzi: chi ha `posizione` in `houston_prezzi` ha la precedenza; la domanda coperta diventa riserva.
 - Brani di scorta alle posizioni 31-60: `squizz_regia('altri_brani', {anno, quanti})`; colonne sonore senza punti: `squizz_regia('videogiochi', {quanti})`, anno 1; `squizz_stato.extra` conta le domande fuori serie rimaste.
 - Gli estratti restano sul Mac: con `npm run preview` la TV li trova da sola in `../squizz-mp3/estratti` (`vite.config.ts`), online si sceglie la cartella.
@@ -129,6 +135,7 @@ Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installa
 - Penitenze in archivio (`rota_penitenze`): per rimetterle basta aggiungere spicchi di tipo `penitenza`.
 - Nomi dei gadget, delle serie e penitenze stanno solo nel database.
 - Asta: ogni offerta fa ripartire `scade_il`; chiude `asta_avanza()`, chiamata dalla TV o dai telefoni. Lire: vista `portafogli`.
+  Rilancio minimo in `asta_stato.passo` (500 lire), prima offerta in `asta_stato.base`: il telefono legge entrambi, non riscriverli nel codice.
 - Missioni: RLS dà a ognuno la sua, quella di cui è testimone e quelle svelate. La regia usa `missioni_elenco()`, senza testi.
   I punti si rifanno da capo con `private.missioni_punti()`; ogni decisione è in `missioni_decisioni` e si annulla.
 - Missioni, regole votate da Mirko: due sgamate a testa in tutto, giuste comprese; nessun orario di chiusura; un cambio gratis, poi cambi e missioni extra
@@ -214,6 +221,8 @@ Perché una domanda arriva in ritardo, e cosa fare. Guida completa, con installa
 - Insieme all'immagine si salva il personaggio 3D (`avatar_modelli`, circa 250 KB, scritto solo da `avatar_salva()`): snodi e triangoli già pronti. Lo disegna `src/comune/figura/` con WebGL2 e basta,
   in TV e sui telefoni, con le pose di `pose.ts`: `<Figura chi posa immagine />`. Lì niente three e niente modelli da 33 MB. Senza modello o senza WebGL2 resta l'immagine.
 - Il collo è del busto (`persona.js`), non della testa. Abiti e accessori fantasy (`fantasia.js`) vengono da un numero ricavato dalla persona: mai cambiare l'ordine delle estrazioni, se no cambiano a tutti.
+- Avatar da donna: lo dice `profili.donna` (nome all'iscrizione, elenco in `impostazioni`, o tasto ♀ in regia), mai la foto. Se cambia, un trigger butta il modello e la TV lo rifà. Nel disegno passa da `donna`: `chioma.js`, `daDonna()` e i rami in `testa.js` e `persona.js`; senza `donna` l'avatar deve restare identico. Guida: `docs/avatar-donna.md`. I nomi mai nel repository.
+- Smorfie: `espressioni.js` esagera ciò che la foto misura (bocca, lingua, occhi, sopracciglia). Viso neutro e sorriso normale devono dare forza 0. Soglie, quantità e come rifare gli avatar già fatti: `docs/avatar-smorfie.md`.
 
 ## Regia (`src/regia/`)
 
@@ -240,7 +249,7 @@ velocità, una lettura periodica per la sicurezza.
 ## Prove
 
 - `npm run check` e `npm run build` prima di ogni push.
-- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; `medico` = dieci telefoni con la diretta in ritardo, `medico-regia` = i suoi comandi con un modello finto, idem; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
+- Tutto in locale con materiale finto: `prove/locale/avvia.sh` (`schermi` = Squizz, `prova` = test, anni e tutorial, `catena` = un anno di fila, `giochi` = il resto, `fotten` = torneo con un gioco finto, `tombola` = tombola segreta, `accesso` = entrare senza password, `regia` = ogni scheda della regia alle due misure del tablet, `orologio` = orologio di prova, catena e mezzanotte sulle pagine vere, in jsdom e quindi anche dove un browser non parte, `audio` = cosa esce dalle casse della TV, allo stesso modo; `mezzora` = avvisi, coda e anno in ogni schermata, idem; `medico` = dieci telefoni con la diretta in ritardo, `medico-regia` = i suoi comandi con un modello finto, idem; `donna` = chi ha l'avatar da donna e il suo tasto in regia, idem; con `DIRETTA=si` imita anche Realtime; `avatar` vuole anche `VOLTO=foto.jpg`, mai nel repository). Su un Mac `prove/locale/mac.sh`, con gli stessi nomi: serve solo Node 22, il database è PGlite (`pglite.mjs`) e il resoconto finisce in `esito-prove.txt`.
 - I Mac non distinguono maiuscole e minuscole nei nomi: mai due file che differiscono solo per quelle (`Promemoria.tsx` e `promemoria.ts` facevano cadere check e build).
 - `prove/squizz-telefoni.mjs`, come sotto, gioca tre domande vere senza mostrarle e poi azzera l'anno: mai su un anno già giocato.
 - `prove/permessi.mjs` e `prove/telefoni-finti.mjs` (TV, regia e 10 telefoni, in modalità test) girano contro il database vero, `prove/musica.mjs` anche con

@@ -1,6 +1,8 @@
 /* Base Televideo: fondo nero, otto colori pieni, caratteri a griglia. I giochi possono avere una grafica loro,
    ma testata, conto alla rovescia, classifica e tasti colorati restano questi. */
 :root {
+  /* I colori sono questi anche col telefono in tema scuro. `only` dice al browser di non scurirli da sé. Vedi docs/tema-scuro.md. */
+  color-scheme: only light;
   --rosso: #e4002b; --verde: #00d400; --giallo: #ffff00; --ciano: #00e5ff;
   font-family: 'VT323', ui-monospace, Menlo, monospace;
   color: #fff; background: #000; -webkit-text-size-adjust: 100%;

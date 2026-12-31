@@ -12,6 +12,14 @@ const chiLHa = creaFonte(['profili'], async () => {
   return data as { id: string; faccia_il: string }[] | null
 }, { ogniMs: 12_000 })
 
+const donne = creaFonte(['profili'], async () => {
+  const { data } = await supabase.from('profili').select('id').is('donna', true)
+  return data && new Set((data as { id: string }[]).map((p) => p.id))
+}, { ogniMs: 30_000 })
+export const rileggiDonne = () => donne.ricarica()
+/** Chi ha l'avatar da donna. Null finché non si sa, o se manca la migrazione. */
+export const useDonne = () => useFonte(donne)[0]
+
 /** Dopo aver salvato una foto o un avatar da qui. */
 export const rileggiFacce = () => chiLHa.ricarica()
 

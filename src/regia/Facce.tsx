@@ -2,8 +2,9 @@ import { useState, type PointerEvent } from 'react'
 import type { Ovale } from '../comune/avatar'
 import { faiAvatar } from '../comune/avatarMancanti'
 import { Foto } from '../comune/Foto'
-import { useFacce } from '../comune/facce'
-import { useChiHaModello } from '../comune/figura/Figura'
+import { chiama } from '../comune/diretta'
+import { rileggiDonne, rileggiFacce, useDonne, useFacce } from '../comune/facce'
+import { rileggiModelli, useChiHaModello } from '../comune/figura/Figura'
 import { usePersone } from '../comune/persone'
 import { Attendi, Errore, Gruppo } from './Pezzi'
 
@@ -11,6 +12,7 @@ import { Attendi, Errore, Gruppo } from './Pezzi'
 export function Facce() {
   const facce = useFacce()
   const in3d = useChiHaModello()
+  const donne = useDonne()
   const { persone } = usePersone()
   const [avviso, setAvviso] = useState<string | null>(null)
   const [occupata, setOccupata] = useState<string | null>(null)
@@ -26,9 +28,16 @@ export function Facce() {
     if (e === 'senza volto') setAvviso(`Non riconosco la faccia di ${p.nome}: metti tu l'ovale.`)
     if (e === 'errore') setAvviso('L\'avatar non è riuscito. Riprova.')
   }
+  /** La TV rifà da sola l'avatar di chi cambia: il database toglie quello vecchio. */
+  const segna = async (chi: string, donna: boolean) => {
+    setAvviso(await chiama('avatar_donna', { chi, donna }))
+    rileggiDonne()
+    rileggiFacce()
+    rileggiModelli()
+  }
   const scelto = persone.find((p) => p.id === aMano)
   return (
-    <Gruppo titolo={senza ? `Facce: ne mancano ${senza}` : 'Facce: ci sono tutte'} className="regia-facce riempie" spiega="Ognuno mette la sua dal telefono, ma puoi caricarla tu. A mano serve quando il volto non si riconosce.">
+    <Gruppo titolo={senza ? `Facce: ne mancano ${senza}` : 'Facce: ci sono tutte'} className="regia-facce riempie" spiega="Ognuno mette la sua dal telefono, ma puoi caricarla tu. A mano serve quando il volto non si riconosce. ♀ premuto = avatar da donna: lo rifà la TV.">
       <Errore testo={avviso} />
       {scelto && facce[scelto.id] && <OvaleAMano key={scelto.id} nome={scelto.nome} foto={facce[scelto.id].faccia} fai={(o) => fai(scelto, o)} chiudi={() => { setAMano(null); setAvviso(null) }} />}
       <ul className="regia-lista scorre">
@@ -36,8 +45,9 @@ export function Facce() {
           const f = facce[p.id]
           return (
             <li key={p.id}><span className="facce facce-piccole cresce">{f && <img src={f.faccia} alt="" />}{f?.avatar && <img src={f.avatar} alt={`Avatar di ${p.nome}`} />}{p.nome}{!f && ': manca'}{f?.avatar && in3d && !in3d.has(p.id) && ': da rifare in 3D'}</span>
+              {donne && <button aria-label={`Avatar da donna per ${p.nome}`} aria-pressed={donne.has(p.id)} disabled={!!occupata} onClick={() => segna(p.id, !donne.has(p.id))}>{'\u2640\uFE0E'}</button>}
               {f && (occupata === p.id ? <span>Lo faccio...</span> : <>
-                <button disabled={!!occupata} onClick={() => fai(p)}>{f.avatar ? 'Rifai' : 'Fai'} avatar</button>
+                <button disabled={!!occupata} aria-label={`${f.avatar ? 'Rifai' : 'Fai'} avatar`} onClick={() => fai(p)}>{f.avatar ? 'Rifai' : 'Fai'}</button>
                 <button disabled={!!occupata} onClick={() => setAMano(p.id)}>A mano</button>
               </>)}
               <Foto chi={p.id} /></li>

@@ -119,6 +119,34 @@ await tv2.locator('.sq-contanti img').first().waitFor({ timeout: 10000 }); await
 esito('il prezzo si paga in lire vere', await tv2.locator('.sq-contanti img').evaluateAll((i) => i.length > 0 && i.every((x) => x.naturalWidth > 0)))
 await foto(tv2, 'tv-prezzo-esito')
 
+// Prezzo esatto: si festeggia, ma accanto alla classifica, che resta leggibile da subito.
+await rpc('squizz_regia', { azione: 'azzera', valori: { anno: 1997 } })
+await rpc('squizz_regia', { azione: 'tempi', valori: { tempo_s: 15 } })
+await rpc('squizz_regia', { azione: 'avvia', valori: { anno: 1997 } })
+await Promise.all(tel.slice(0, 2).map((p) => campo(p).waitFor({ timeout: 25000 })))
+await campo(tel[0]).fill('48'); await tasto(tel[0], 'miliardi').click(); await tasto(tel[0], 'Conferma').click({ timeout: 10000 })
+await campo(tel[1]).fill('2500'); await tasto(tel[1], 'mila').click(); await tasto(tel[1], 'Conferma').click({ timeout: 10000 })
+await tv2.locator('.sq-esatto').waitFor({ timeout: 30000 })
+await tv2.waitForTimeout(1500)
+const festa = await tv2.evaluate(() => {
+  const r = (s) => document.querySelector(s).getBoundingClientRect()
+  const f = r('.sq-esatto'), botto = r('.sq-esatto > div'), t = document.querySelector('.sq-tabella'), c = t.getBoundingClientRect()
+  return {
+    scoperta: f.right <= c.left || f.left >= c.right || f.bottom <= c.top || f.top >= c.bottom,
+    intero: botto.left >= f.left && botto.right <= f.right && botto.top >= f.top && botto.bottom <= f.bottom,
+    tutti: t.scrollHeight <= t.clientHeight + 1 && [...t.querySelectorAll('tbody tr')].every((x) => x.getBoundingClientRect().bottom <= c.bottom + 1),
+    detto: document.querySelector('.sq-esatto').innerText.replace(/\s+/g, ' '),
+  }
+})
+await foto(tv2, 'tv-prezzo-esatto')
+esito('il prezzo esatto si festeggia con nome e premio', /PREZZO ESATTO!.*lire/i.test(festa.detto), festa.detto)
+esito('il festeggiamento non copre la classifica', festa.scoperta && festa.tutti, JSON.stringify(festa))
+esito('il festeggiamento sta tutto nel suo riquadro', festa.intero)
+await tel[0].locator('.sq-esatto').waitFor({ state: 'attached', timeout: 10000 })
+await foto(tel[0], 'telefono-prezzo-esatto')
+await tv2.locator('.sq-esatto').waitFor({ state: 'hidden', timeout: 10000 })
+esito('poi il festeggiamento se ne va', await tv2.locator('.sq-contanti img').count() > 0)
+
 // Fuori serie: servono gli estratti, quindi si finge che la TV li abbia.
 await tasto(regia, 'Ferma dopo questa').click()
 await rpc('squizz_regia', { azione: 'brani', valori: { pronti: true } })
