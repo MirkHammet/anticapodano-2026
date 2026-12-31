@@ -46,6 +46,8 @@
 .asta-pronte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .asta-pronte button { padding: 4px 2px; font-size: 27px; }
 .asta-telefono form { display: flex; gap: 8px; margin: 0; }
+.asta-calibra { display: grid; grid-template-columns: repeat(3, 1fr) 54px; gap: 8px; }
+.asta-telefono .asta-calibra button { padding: 4px 2px; font-size: 25px; }
 .ps1.asta-telefono input { flex: 1.2; min-width: 0; width: 0; box-sizing: border-box; height: auto; border: 3px solid #8a94d8; border-radius: 0; background: #05081c; color: #fff; padding: 0 10px; font: italic 700 32px/1 Saira, sans-serif; box-shadow: none; }
 .ps1.asta-telefono input::placeholder { color: #8a94c8; font-size: 25px; }
 .asta-telefono form button { flex: 1; font-size: 32px; }
@@ -58,4 +60,8 @@
 @media (max-height: 640px) {
   .asta-telefono li:nth-child(n + 5), .asta-telefono .corto { display: none; }
   .asta-timer .cromo:last-child { font-size: 24px; } .asta-timer .cromo { font-size: 38px; }
+  /* Due file di offerte pronte e i tasti della cifra libera: tutto deve stare in 360x560. */
+  .asta-telefono > .asta-vetrina { min-height: 92px; }
+  .asta-telefono .asta-pronte button, .asta-telefono .asta-calibra button { min-height: 42px; font-size: 24px; }
+  .asta-stato { font-size: 22px; }
 }
