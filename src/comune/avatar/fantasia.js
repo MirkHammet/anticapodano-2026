@@ -75,6 +75,25 @@ export function fantasia(seme, veste) {
   }
 }
 
+/**
+ * Lo stesso costume in versione da donna. Parte da ciò che è già uscito e non tira altri numeri: così `fantasia()` resta uguale per tutti.
+ * Via i pezzi che allargano le spalle o nascondono il corpo; il drappo lo sostituisce la gonna.
+ */
+export function daDonna(f) {
+  const { pezzi, abiti } = f
+  return {
+    ...f,
+    donna: true,
+    pezzi: {
+      ...pezzi,
+      dietro: { scudo: 'mantello', ascia: 'fata', pipistrello: 'fata' }[pezzi.dietro] ?? pezzi.dietro,
+      petto: pezzi.petto == 'corazza' ? 'pendente' : pezzi.petto,
+      vita: pezzi.vita == 'drappo' ? 'fiasca' : pezzi.vita,
+    },
+    abiti: { ...abiti, banda: null, gonna: f.altra },
+  }
+}
+
 // ---- geometrie
 /** Poligono piatto con spessore, dal contorno. */
 const lastra = (punti, spessore, m, z = 0) => {
@@ -292,11 +311,15 @@ export function addobba(g, f) {
     for (const q of [-1, 1]) {
       const s = grp()
       SPALLE[spalle](s, k)
-      s.scale.x = q
-      g.bust.add(metti(s, q * 0.4, 0.82, 0))
+      s.scale.set(q, 1, 1)
+      if (f.donna) s.scale.multiplyScalar(0.62)
+      g.bust.add(metti(s, q * (f.donna ? 0.375 : 0.4), f.donna ? 0.835 : 0.82, 0))
     }
   PETTO[petto](g, k)
+  const prima = g.tutto.children.length
   VITA[vita](g, k)
+  // Sopra la gonna, non dentro.
+  if (f.donna) for (const o of g.tutto.children.slice(prima)) o.position.set(o.position.x * 1.22, o.position.y - 0.04, o.position.z * 1.3)
   for (const a of g.Ar) MANI[mani](a.av, k)
   // stivali col risvolto e fibbia della cintura
   for (const l of g.Ga) l.st.add(metti(seg(0.125, 0.105, 0.1, k.at), 0, -0.2, 0), metti(seg(0.105, 0.098, 0.26, liscio(f.abiti.scarpe)), 0, -0.29, 0))
