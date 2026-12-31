@@ -3,6 +3,7 @@ import { THREE, PI, clamp, lerp, rng, mat, grp, cv } from './motore.js'
 import { analizza, ritaglio, rapporto as AL } from './volto.js'
 import VO from './volto.json'
 import { chioma } from './chioma.js'
+import { deforma, sguardo, smorfie } from './espressioni.js'
 export const M = VO.m
 const MIR = M.map((p) => {
   let b = 0,
@@ -301,6 +302,25 @@ export async function scheda(url, o = {}) {
       lerp(v, (labbra[i] * lum(pelle) * 0.8) / lum(labbra), 0.35),
     )
   }
+  // Lingua fuori: rosso acceso, più della pelle, che riempie la bocca o copre il labbro di sotto.
+  const lingua = (() => {
+    const base = med(pl) || pelle,
+      rosso = (c) => (c[0] - c[1]) / Math.max(1, lum(c)),
+      quanta = (a, b, n) => {
+        let k = 0
+        for (let j = 0; j < n; j++) for (const l of [-0.03, 0, 0.03]) {
+          const t = (j + 0.5) / n,
+            c = px(lerp(P[a][0], P[b][0], t) + l * fh, lerp(P[a][1], P[b][1], t))
+          if (rosso(c) > rosso(base) + 0.24 && lum(c) > lum(base) * 0.42) k++
+        }
+        return k / n / 3
+      },
+      aperta = L2(P[13], P[14]) / fh
+    return aperta > 0.035 && (quanta(18, 200, 6) > 0.4 || (aperta > 0.07 && quanta(13, 14, 10) > 0.6)) ? 1 : 0
+  })()
+  const alto = (a, b, c, e) => L2(P[a], P[b]) / L2(P[c], P[e])
+  const smorfia = smorfie(a.bs, [alto(159, 145, 33, 133), alto(386, 374, 362, 263)], lingua)
+  V = deforma(V, smorfia)
   // bocca aperta e denti
   const gap = V[13][1] - V[14][1]
   let chiari = 0,
@@ -425,7 +445,8 @@ export async function scheda(url, o = {}) {
     veste,
     denti,
     gap,
-    occ,
+    occ: sguardo(occ, a.bs),
+    smorfia,
     occhiali,
     cappello,
     sag: buona,
@@ -625,7 +646,9 @@ function dipingi(s) {
     },
     K = T / BK
   const pk = s.pelle,
-    donna = s.o.donna && !s.teschio
+    donna = s.o.donna && !s.teschio,
+    sm = s.teschio ? null : s.smorfia,
+    forte = sm?.forza || 0
   const poli = (l, f, ch = true) => {
     x.beginPath()
     l.forEach((q, i) => (i ? x.lineTo(...q) : x.moveTo(...q)))
@@ -702,9 +725,10 @@ function dipingi(s) {
   const B = s.bs,
     bv = (k) => ((B[k + 'Left'] || 0) + (B[k + 'Right'] || 0)) / 2 || B[k] || 0,
     ruga = css(omb, 0.86)
-  if (!s.teschio && !donna) {
-    // rughe solo se la smorfia le fa
-    const su = Math.max(B.browInnerUp || 0, B.browOuterUpLeft || 0, B.browOuterUpRight || 0)
+  if (!s.teschio && (!donna || forte > 0.5)) {
+    // rughe solo se la smorfia le fa; alle donne solo se è forte, e leggere
+    const piano = donna ? 0.45 : 1
+    const su = piano * Math.max(B.browInnerUp || 0, B.browOuterUpLeft || 0, B.browOuterUpRight || 0)
     if (su > 0.25)
       for (const [l, k] of [
         [[104, 69, 108, 151, 337, 299, 333], 1],
@@ -721,14 +745,14 @@ function dipingi(s) {
               ruga,
               clamp(su * 1.1 - 0.1) * 0.75,
             )
-    const gi = bv('browDown')
+    const gi = piano * (donna ? Math.max(...sm.giu) : Math.max(bv('browDown'), ...(sm?.giu || [0])))
     if (gi > 0.2)
       for (const [a, b] of [
         [107, 9],
         [336, 9],
       ])
         tr([mid(a, b, 0.45), mid(a == 107 ? 55 : 285, 168, 0.45)], 0.012, ruga, clamp(gi * 1.5))
-    const ar = bv('noseSneer')
+    const ar = piano * bv('noseSneer')
     if (ar > 0.15)
       for (const dy of [0, 0.035, 0.07])
         tr(
@@ -746,7 +770,7 @@ function dipingi(s) {
       [129, 206, 216, 212],
       [358, 426, 436, 432],
     ])
-      tr(l.map(p), 0.013, ruga, na < 0.45 ? 0 : (na - 0.35) * 0.7)
+      tr(l.map(p), 0.013, ruga, na < 0.45 ? 0 : (na - 0.35) * 0.7 * piano)
     for (const [a, b, cc] of [
       [133, 120, 117],
       [362, 349, 346],
@@ -837,23 +861,37 @@ function dipingi(s) {
   ;[
     [[33, 246, 161, 160, 159, 158, 157, 173, 133], [155, 154, 153, 145, 144, 163, 7], 33, 133, s.occ[0]],
     [[362, 398, 384, 385, 386, 387, 388, 466, 263], [249, 390, 373, 374, 380, 381, 382], 362, 263, s.occ[1]],
-  ].forEach(([su, gi, i0, i1, e]) => {
+  ].forEach(([su, gi, i0, i1, e], lato) => {
     const A = p(i0),
       B_ = p(i1),
       L = L2(A, B_),
       ux = (B_[0] - A[0]) / L,
       uy = (B_[1] - A[1]) / L,
       m = [(A[0] + B_[0]) / 2, (A[1] + B_[1]) / 2],
-      G = (q) => [lerp(m[0], q[0], donna ? 1.32 : 1.28), lerp(m[1], q[1], donna ? 1.54 : 1.46)],
+      sgr = sm?.sgranati[lato] || 0,
+      G = (q) => [lerp(m[0], q[0], (donna ? 1.32 : 1.28) + 0.1 * sgr), lerp(m[1], q[1], (donna ? 1.54 : 1.46) + 0.95 * sgr)],
       sup = su.map(p).map(G),
       inf = gi.map(p).map(G)
     if (donna) mac([m[0], Math.min(...sup.map((q) => q[1])) - 0.012 * K], 0.12, 0.05, [158, 96, 132], 0.5)
+    if (sm?.chiusi[lato]) {
+      // Occhio chiuso: palpebra strizzata, una riga spessa e le grinze di lato.
+      const f = i0 == 33 ? -1 : 1,
+        arco = Array.from({ length: 9 }, (_, i) => { const t = (i / 8) * 2 - 1; return [m[0] + t * L * 0.66, m[1] + (0.035 - 0.05 * t * t) * K] })
+      mac(m, 0.14, 0.075, mix(pk, omb, 0.35), 0.8)
+      tr(arco, donna ? 0.026 : 0.022, '#1c1014')
+      tr(arco.map((q) => [q[0], q[1] - 0.045 * K]), 0.008, ruga, 0.7)
+      tr(arco.slice(2, 7).map((q) => [q[0], q[1] + 0.04 * K]), 0.008, ruga, 0.7)
+      const b = [m[0] + f * L * 0.78, m[1] + 0.005 * K]
+      for (const a of [-0.045, 0, 0.045]) tr([[b[0], b[1] + a * 0.5 * K], [b[0] + f * 0.055 * K, b[1] + a * 1.4 * K]], 0.008, ruga, 0.75)
+      if (donna) for (const i of [0, 2, 4, 6, 8]) tr([arco[i], [arco[i][0] + ((i - 4) / 4) * 0.022 * K, arco[i][1] + 0.04 * K]], 0.009, '#1c1014')
+      return
+    }
     x.save()
     poli([...sup, ...inf], '#f3efe6')
     x.clip()
     const X = A[0] + ux * L * e.t - uy * L * e.h,
       Y = A[1] + uy * L * e.t + ux * L * e.h,
-      r = clamp(e.r, 0.2, 0.29) * L * 1.08
+      r = clamp(e.r, 0.2, 0.29) * L * 1.08 * (1 - 0.18 * sgr)
     const ch = mix(e.c, [96, 62, 36], 0.45).map((v) => clamp(v * 1.25, 0, 255))
     x.fillStyle = css(ch, 0.55)
     x.beginPath()
@@ -1105,6 +1143,29 @@ export function testa(s) {
   g.add(loft([cal, an(-0.42, 1.07, 0.98, 0.13), an(-0.7, 0.98, 0.86, 0.12), an(-0.93, 0.62, 0.55, 0.05)], sm, 1))
   // Con la coda i capelli tirati indietro sono questo guscio.
   if (ret || (s.o.donna && !s.teschio)) g.add(loft([an(-0.44, 1.1, 1, 0.13), an(-0.7, 1.06, 0.95, 0.12), an(-0.98, 0.68, 0.62, 0.05)], setole(s.capelli), 1))
+  if (s.smorfia?.lingua && !s.teschio) {
+    // Lingua: esce dalla bocca, gira sul labbro e pende sul mento.
+    const [lx, ly, lz] = V[14],
+      basso = V[17][1],
+      P = [
+        [ly + 0.035, lz - 0.05, 0.06, 0.018],
+        [ly + 0.02, V[17][2] + 0.045, 0.078, 0.026],
+        [basso - 0.03, V[17][2] + 0.075, 0.084, 0.026],
+        [basso - 0.12, V[17][2] + 0.065, 0.082, 0.024],
+        [basso - 0.18, V[17][2] + 0.05, 0.06, 0.02],
+        [basso - 0.205, V[17][2] + 0.04, 0.02, 0.01],
+      ],
+      N_ = 8,
+      p = P.flatMap(([y, z, rx, rz]) => Array.from({ length: N_ }, (_, i) => { const a = (i / N_) * 2 * PI; return [lx + Math.cos(a) * rx, y, z + Math.sin(a) * rz] })),
+      ix = []
+    for (let r = 0; r < P.length - 1; r++) for (let i = 0; i < N_; i++) {
+      const a = r * N_ + i, b = r * N_ + ((i + 1) % N_)
+      ix.push([a, b, a + N_], [b, b + N_, a + N_])
+    }
+    g.add(new THREE.Mesh(sfaccia(p, null, ix, 0.5), liscio([232, 96, 116], { em: 0.15 })))
+    const solco = P.slice(1, 5).flatMap(([y, z, , rz]) => [[lx - 0.007, y, z + rz + 0.004], [lx + 0.007, y, z + rz + 0.004]])
+    g.add(new THREE.Mesh(sfaccia(solco, null, [0, 2, 4].flatMap((a) => [[a, a + 2, a + 1], [a + 1, a + 2, a + 3]]), 0), liscio([168, 48, 74])))
+  }
   // orecchie
   // Sotto i capelli sciolti le orecchie non si vedono, e bucherebbero le ciocche.
   if (!s.teschio && !(s.o.donna && s.taglio != 'raccolti'))
@@ -1340,6 +1401,7 @@ export function testa(s) {
     ])
       ba([Q[0] + q * Q[3] * 0.97, Q[1] + 0.02, Q[2] - 0.05], [cx + q * w * 1.06, Q[1] + 0.03, -0.42], 0.024)
   }
-  Object.assign(g.userData, { w, top, bot, cx, face })
+  // Con la bocca spalancata la testa si alza solo in parte: il resto lo prende il mento.
+  Object.assign(g.userData, { w, top, bot: bot + 0.1 * (s.smorfia?.bocca || 0), cx, face })
   return g
 }
