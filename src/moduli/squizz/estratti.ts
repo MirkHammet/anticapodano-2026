@@ -3,6 +3,7 @@ import { useGenerale } from '../../comune/musica'
 import { adesso } from '../../comune/orologio'
 import { silenzio } from '../../comune/suono'
 import { comandaSquizz, type Fase, type Round } from './motore'
+import { pronto } from './sonda'
 
 // Gli estratti restano sul Mac, nessuno li carica in rete: aperta dal Mac la TV li trova da sola (vite.config.ts), altrimenti si sceglie la cartella.
 // Hanno nomi in codice, quindi né la cartella né questa pagina svelano i titoli.
@@ -45,6 +46,7 @@ export function useAnnunciaEstratti() {
 export function useEstratto(round: Round | null, fase: Fase) {
   const file = (round && (fase === 'pronti' || fase === 'rispondi') && round.file) || null
   const via = round ? Date.parse(round.inizia_il) : 0
+  const id = round?.id ?? 0
   const generale = useGenerale()
   const volume = useRef(generale)
   volume.current = generale
@@ -55,6 +57,8 @@ export function useEstratto(round: Round | null, fase: Fase) {
     const indirizzo = typeof dato === 'string' ? dato : URL.createObjectURL(dato)
     const audio = new Audio(indirizzo)
     audio.preload = 'auto'
+    const inizio = performance.now()
+    audio.oncanplaythrough = () => { audio.oncanplaythrough = null; pronto('brano', id, performance.now() - inizio) }
     audio.volume = volume.current
     suona.current = audio
     // Da quando si legge la domanda a quando il brano si è spento, dalla TV esce solo lui.
@@ -78,7 +82,7 @@ export function useEstratto(round: Round | null, fase: Fase) {
         if (dato !== indirizzo) URL.revokeObjectURL(indirizzo)
       }, 60)
     }
-  }, [file, via])
+  }, [file, via, id])
   useEffect(() => { if (suona.current) suona.current.volume = generale }, [generale])
   // La soundtrack tace anche mentre si legge la soluzione: torna con la domanda dopo.
   const musicale = !!round?.file && estratti.has(round.file) && fase !== 'fine' ? round.id : null

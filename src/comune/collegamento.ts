@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 // Sa anche se la diretta è viva, così le letture periodiche si diradano: ogni lettura occupa il database, e
 // il 28/12 le troppe letture di sei schermi lo bloccavano per decine di secondi.
 
-export type Cambio = { eventType: 'INSERT' | 'UPDATE' | 'DELETE'; table: string; new: Record<string, unknown>; old: Record<string, unknown> }
+export type Cambio = { eventType: 'INSERT' | 'UPDATE' | 'DELETE'; table: string; new: Record<string, unknown>; old: Record<string, unknown>; /** Quando il database l'ha scritto, sull'ora vera del server. */ commit_timestamp?: string }
 const RIFAI_MS = 30_000
 
 const ascolta = new Set<(c: Cambio) => void>()
@@ -47,6 +47,13 @@ function avvia() {
     giu = 0
     supabase.removeChannel(canale).then(apri, apri)
   }, RIFAI_MS)
+}
+
+/** Butta il canale e ne apre uno nuovo: per una diretta che sembra viva ma non porta più niente. */
+export function riapriDiretta() {
+  if (!canale) return
+  segna({ iscritta: false })
+  supabase.removeChannel(canale).then(apri, apri)
 }
 
 /** Riceve ogni cambio del database, con la riga nuova. Restituisce come smettere. */

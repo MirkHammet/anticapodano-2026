@@ -6,6 +6,7 @@ import { Musica } from './Musica'
 import { Annuncio, InOnda } from './Serata'
 import { DaConsegnare, useCoda } from './Coda'
 import { Errore } from './Pezzi'
+import { MedicoBreve } from './Medico'
 import { DaConfermare } from '../moduli/tombola/Regia'
 import './regia.css'
 
@@ -25,6 +26,7 @@ export default function Mini() {
       <Musica breve />
       <InOnda serata={serata} comanda={comanda} />
       <Annuncio serata={serata} comanda={comanda} />
+      <MedicoBreve />
     </div>
   )
 }

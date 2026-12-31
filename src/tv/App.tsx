@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Attesa, Cancello } from '../comune/sessione'
 import { ProviderSerata, useSerata } from '../comune/serata'
 import { useSchermoSveglio } from '../comune/schermoSveglio'
+import { useMedico } from './medico'
 import { adesso, mancano, useAdesso } from '../comune/orologio'
 import { Finestra, Icona, Spunta } from '../comune/win98/Win98'
 import { Annuncio } from './Annuncio'
@@ -102,6 +103,7 @@ function Schermo() {
   const inGioco = useInGioco() || (occupata && modulo.id !== 'anni' && modulo.id !== 'tutorial')
   const anno = useAvvisoAnno(!serata || finale || inGioco || appenaFinito || cambio || svelata || gacha || tombola || !!annuncio || promemoria !== null)
   useEffetto(serata ? anno.anno : undefined, 'promemoria')
+  useMedico(inGioco || suona)
   // Mai durante un gioco a tempo: per mezzo secondo la pagina si ferma.
   useAvatarMancanti(!!serata && !finale && ['attesa', 'classifica', 'missioni'].includes(modulo.id))
 

@@ -12,7 +12,7 @@ export const esito = (nome, ok, extra = '') => { if (!ok) falliti++; console.log
 export const pausa = (ms) => new Promise((r) => setTimeout(r, ms))
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const scade = Math.floor(Date.now() / 1000) + 7200
-export const chi = (n) => `00000000-0000-0000-0000-00000000000${n}`
+export const chi = (n) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
 const gettone = (id) => {
   const corpo = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: id, role: 'authenticated', exp: scade })}`
   return `${corpo}.${createHmac('sha256', process.env.SEGRETO ?? 'x').update(corpo).digest('base64url')}`
@@ -32,6 +32,8 @@ export const [ospiti, regiaJs, tvJs] = await Promise.all(['ospiti', 'regia', 'tv
 
 // ---------- Realtime finto: quanto basta a un canale che ascolta tutto lo schema
 const collegati = new Set()
+/** Quanto tarda ogni avviso, in millisecondi. Infinity = la diretta sembra viva ma non porta più niente. */
+export const diretta = { ritardo: 0 }
 class Filo {
   constructor() { this.canali = new Map(); this.readyState = 0; setTimeout(() => { if (process.env.DIRETTA) { this.readyState = 1; collegati.add(this); this.onopen?.({}) } else this.close() }) }
   send(m) {
@@ -51,7 +53,7 @@ if (process.env.DIRETTA) {
     for (const c of Array.isArray(nuovi) ? nuovi : []) {
       ultimo = c.id
       const data = { type: c.tipo, schema: 'public', table: c.tabella, commit_timestamp: new Date().toISOString(), columns: Object.keys(c.riga).map((name) => ({ name, type: 'text' })), record: c.riga, old_record: {}, errors: null }
-      for (const f of collegati) for (const [topic, join] of f.canali) f.dice([join, null, topic, 'postgres_changes', { ids: [1], data }])
+      for (const f of collegati) for (const [topic, join] of f.canali) { const m = [join, null, topic, 'postgres_changes', { ids: [1], data }]; if (!diretta.ritardo) f.dice(m); else if (diretta.ritardo < Infinity) setTimeout(() => f.dice(m), diretta.ritardo) }
     }
     setTimeout(gira, 80)
   }

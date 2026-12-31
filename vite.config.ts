@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { createReadStream, existsSync, readdirSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { rispondi } from './strumenti/medico/llm.mjs'
 
 const ESTRATTI = process.env.ESTRATTI ?? resolve(import.meta.dirname, '../squizz-mp3/estratti')
 /**
@@ -23,11 +24,19 @@ const estratti: Plugin = {
   },
 }
 
+/** Il ponte tra la TV e il modello che gira sul Mac (docs/medico-squizz.md). Come gli estratti, solo con `npm run preview`. */
+const medico: Plugin = {
+  name: 'medico',
+  configurePreviewServer(server) {
+    server.middlewares.use((req, res, avanti) => { if (/\/medico\/$/.test(req.url ?? '')) void rispondi(req, res); else avanti() })
+  },
+}
+
 // Tre pagine separate: ospiti (telefono), regia (tablet), tv (Mac collegato alla TV).
 // Il codice della regia non finisce mai nel bundle degli ospiti.
 export default defineConfig({
   base: process.env.VITE_BASE ?? '/anticapodano-2026/',
-  plugins: [react(), estratti],
+  plugins: [react(), estratti, medico],
   build: {
     rollupOptions: {
       input: {
