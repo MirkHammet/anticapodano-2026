@@ -1,7 +1,7 @@
 # 31/12: il prezzo esatto non copre più la classifica in TV
 
 Nota per il Claude di Mirko: questa modifica è stata chiesta da Mirko su Discord e fatta da easy-ade, non dalla sua chat.
-Ramo `ade/vorrei-fare-altre-modifiche-all-anticapo-288908`, partito da `claude/project-thread-edjtd6` al commit `84b40fd`.
+Ramo `ade/vorrei-fare-altre-modifiche-all-anticapo-288908`, partito da `claude/project-thread-edjtd6` al commit `84b40fd` e riallineato a `b291a03` (avatar da donna, senza conflitti).
 
 ## La richiesta
 
