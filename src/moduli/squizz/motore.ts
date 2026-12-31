@@ -88,6 +88,10 @@ export function useSquizz(ritardoSpinta: number | null) {
   const ora = useAdesso(200)
   const notizie = useRef(0)
   const letto = useRef(0)
+  /** Quando il database arranca le letture si diradano da sole: mai due insieme, mai a raffica. */
+  const inCorso = useRef(0)
+  const provato = useRef(0)
+  const lentezza = useRef(0)
   const ultimaSpinta = useRef(0)
   /** Ciò che si sa già, per confrontarlo con ciò che arriva. */
   const noto = useRef<{ stato: Stato | null; round: Round | null; letta: boolean }>({ stato: null, round: null, letta: false })
@@ -109,11 +113,12 @@ export function useSquizz(ritardoSpinta: number | null) {
   const carica = useCallback(async (come: sonda.Strada = 'lettura') => {
     const prima = notizie.current
     const inizio = performance.now()
+    inCorso.current++
     const fermati = AbortSignal.timeout(5_000)
     const [s, r] = await Promise.all([
       supabase.from('squizz_stato').select('*').eq('id', 1).abortSignal(fermati).maybeSingle(),
       supabase.from('squizz_round').select('*').order('id', { ascending: false }).limit(1).abortSignal(fermati).maybeSingle(),
-    ])
+    ]).finally(() => { inCorso.current--; provato.current = Date.now(); lentezza.current = performance.now() - inizio })
     const durata = performance.now() - inizio
     if (!s.error && !r.error) letto.current = Date.now()
     // Se nel frattempo è arrivato un messaggio in diretta non si butta la lettura: in dieci le risposte degli altri arrivano di continuo, e si
@@ -146,7 +151,7 @@ export function useSquizz(ritardoSpinta: number | null) {
       }),
       suDiretta(leggi),
     ]
-    const t = window.setInterval(() => { if (fitto || !direttaViva() || Date.now() - letto.current > CALMA_MS) leggi() }, fitto ? FITTO_MS : OGNI_MS)
+    const t = window.setInterval(() => { if (inCorso.current || Date.now() - provato.current < lentezza.current * 4) return; if (fitto || !direttaViva() || Date.now() - letto.current > CALMA_MS) leggi() }, fitto ? FITTO_MS : OGNI_MS)
     document.addEventListener('visibilitychange', torna)
     window.addEventListener('online', torna)
     return () => {
@@ -184,7 +189,7 @@ export function useSquizz(ritardoSpinta: number | null) {
     if (ritardoSpinta === 0 || !dovuto || !stato || ora < dovuto + PARACADUTE_MS + sfasa) return
     const p = paracadute.current
     if (p.per !== dovuto) Object.assign(p, { per: dovuto, volte: 0, il: 0 })
-    if (p.volte >= PARACADUTI || Date.now() - p.il < PARACADUTE_MS) return
+    if (p.volte >= PARACADUTI || inCorso.current || Date.now() - p.il < PARACADUTE_MS) return
     p.volte++
     p.il = Date.now()
     carica('paracadute').catch(() => undefined)
@@ -218,8 +223,9 @@ function calcolaFase(stato: Stato | null, round: Round | null, ora: number): Fas
 export type Risposta = { scelta?: number; valore?: number }
 type Invio = Risposta & { round: number; esito: 'in viaggio' | 'arrivata' | 'tardi'; /** Quando il dito ha toccato, sull'ora del server: conta questo, non l'arrivo. */ toccata?: number }
 const CASSETTO = 'squizz-risposta'
-/** Se il server non risponde entro tanto si rimanda, senza abbandonare il tentativo di prima: vale il primo che arriva. */
-const RIMANDA_MS = 1_200
+/** Se il server non risponde entro tanto si rimanda, senza abbandonare il tentativo di prima: vale il primo che arriva. Mai più di due insieme, se no dieci telefoni occupano tutto il database. */
+const RIMANDA_MS = 1_500
+const INSIEME = 2
 /** Il server non accetta più una risposta toccata da più tempo: si smette di provare. */
 const RINUNCIA_MS = 20_000
 
@@ -246,12 +252,15 @@ export function useRisposta(round: Round | null) {
     let vivo = true
     const { round, scelta, valore, toccata = adesso() } = daMandare
     let tentativi = 0
+    let inViaggio = 0
     const chiudi = (i: Invio) => { if (vivo) { vivo = false; clearInterval(t); segna(i) } }
     const manda = async () => {
       if (adesso() - toccata > RINUNCIA_MS) return chiudi({ ...daMandare, esito: 'tardi' })
+      if (inViaggio >= INSIEME) return
       tentativi++
+      inViaggio++
       const { data, error } = await supabase.rpc('squizz_rispondi', { round, scelta: scelta ?? null, valore: valore ?? null, toccata: new Date(toccata).toISOString() })
-        .abortSignal(AbortSignal.timeout(6_000))
+        .abortSignal(AbortSignal.timeout(6_000)).then((r) => { inViaggio--; return r }, (e) => { inViaggio--; throw e })
       if (error || !data) return
       if (vivo) sonda.risposta(round, adesso() - toccata, tentativi)
       if (data.tardi) chiudi({ ...daMandare, esito: 'tardi' })

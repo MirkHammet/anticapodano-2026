@@ -14,7 +14,7 @@ export const movimenti = creaFonte(['lire', 'asta_lotti'], async (): Promise<Mov
     ...l.data.map((x) => ({ chi: x.profilo_id, lire: x.lire, motivo: x.motivo, da: String(x.riferimento ?? ''), il: x.creato_il })),
     ...a.data.map((x) => ({ chi: x.migliore, lire: -x.offerta, motivo: 'Comprato all\'asta', da: 'asta', il: x.scade_il })),
   ].sort((x, y) => Date.parse(y.il) - Date.parse(x.il))
-}, { ogniMs: 15_000 })
+}, { ogniMs: 15_000, raccogliMs: 600 })
 
 const VOCI: [string, string][] = [
   ['squizz:veloce', 'Il più veloce allo Squizz'], ['squizz:primo', 'Primo dell\'anno allo Squizz'], ['squizz:esatto', 'Prezzo esatto a Ogay'],

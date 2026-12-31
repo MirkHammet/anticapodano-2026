@@ -3,10 +3,12 @@ import { direttaViva, suCambio, suDiretta } from './collegamento'
 import { supabase } from './supabase'
 
 /** Con la diretta viva si rilegge solo ogni tanto, per sicurezza. */
-const CALMA_MS = 30_000
+const CALMA_MS = 60_000
 /** Una lettura più lunga di così si dà per persa. */
 const PERSA_MS = 8_000
-const PIANO_MS = 20_000
+const PIANO_MS = 45_000
+/** Tornando sull'app non si rilegge ciò che si è appena letto. */
+const FRESCO_MS = 5_000
 
 type Opzioni = {
   /** Ogni quanto rileggere quando la diretta non c'è. */
@@ -23,13 +25,14 @@ export type Fonte<T> = { dati: () => T | null; ricarica: () => void; iscrivi: (f
  * Una fonte dichiarata fuori dai componenti si legge una volta sola per pagina, quanti che siano i componenti che la usano.
  * Se `leggi` restituisce null si tiene il dato di prima.
  */
-export function creaFonte<T>(tabelle: string[], leggi: () => Promise<T | null>, { ogniMs = 4_000, fisso = false, raccogliMs = 40 }: Opzioni = {}): Fonte<T> {
+export function creaFonte<T>(tabelle: string[], leggi: () => Promise<T | null>, { ogniMs = 4_000, fisso = false, raccogliMs = 100 }: Opzioni = {}): Fonte<T> {
   const chi = new Set<() => void>()
   let dati: T | null = null
   let turno = 0
   let inCorso = false
   let ancora = false
   let errori = 0
+  let letto = 0
   let durata = 0
   let prossima: number | undefined
   let presto: number | undefined
@@ -39,7 +42,7 @@ export function creaFonte<T>(tabelle: string[], leggi: () => Promise<T | null>, 
     clearTimeout(prossima)
     if (!smetti) return
     // Se il database arranca si rallenta, invece di dargli il colpo di grazia.
-    const base = !fisso && direttaViva() ? CALMA_MS : Math.min(Math.max(PIANO_MS, ogniMs), Math.max(ogniMs, durata * 4) * 2 ** Math.min(errori, 4))
+    const base = !fisso && direttaViva() ? CALMA_MS : Math.min(Math.max(PIANO_MS, ogniMs), Math.max(ogniMs, durata * 8) * 2 ** Math.min(errori, 4))
     prossima = window.setTimeout(carica, base * (0.85 + Math.random() * 0.3))
   }
   const carica = async () => {
@@ -60,6 +63,7 @@ export function creaFonte<T>(tabelle: string[], leggi: () => Promise<T | null>, 
     durata = performance.now() - inizio
     errori = nuovi === null ? errori + 1 : 0
     if (nuovi !== null) {
+      letto = Date.now()
       dati = nuovi
       chi.forEach((f) => f())
     }
@@ -72,9 +76,9 @@ export function creaFonte<T>(tabelle: string[], leggi: () => Promise<T | null>, 
     const via = [
       suCambio((c) => { if (tabelle.includes(c.table)) tra(raccogliMs) }),
       // Mentre la diretta era giù può essere cambiato qualcosa; quando cade si torna al ritmo svelto.
-      suDiretta(() => tra(direttaViva() ? 200 : 1_000)),
+      suDiretta(() => tra(direttaViva() ? 1_000 : 2_500)),
     ]
-    const torna = () => { if (document.visibilityState === 'visible') carica() }
+    const torna = () => { if (document.visibilityState === 'visible' && Date.now() - letto > FRESCO_MS) tra(150) }
     document.addEventListener('visibilitychange', torna)
     window.addEventListener('online', torna)
     smetti = () => {
@@ -92,7 +96,7 @@ export function creaFonte<T>(tabelle: string[], leggi: () => Promise<T | null>, 
     clearTimeout(presto)
     presto = undefined
     inCorso = ancora = false
-    errori = durata = 0
+    errori = durata = letto = 0
     dati = null
   }
   return {

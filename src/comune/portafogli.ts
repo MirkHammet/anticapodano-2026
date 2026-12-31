@@ -7,4 +7,4 @@ export type Portafoglio = { profilo_id: string; nome: string; lire: number; ha_v
 export const portafogli = creaFonte(['lire', 'punti', 'asta_lotti', 'asta_stato', 'profili'], async () => {
   const { data } = await supabase.from('portafogli').select('*').order('lire', { ascending: false }).order('nome')
   return data as Portafoglio[] | null
-}, { ogniMs: 6_000, raccogliMs: 120 })
+}, { ogniMs: 6_000, raccogliMs: 500 })

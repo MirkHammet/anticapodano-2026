@@ -16,8 +16,9 @@ const comandi = creaFonte(['musica_stato', 'musica_playlist'], async () => {
   if (!s.data || !p.data) return null
   return { stato: s.data as MusicaStato, playlist: Object.fromEntries(p.data.map((r) => [r.anno, r.uri])) as Record<number, string> }
 }, { ogniMs: 5_000 })
-const vera = creaFonte(['musica_tv'], async () =>
-  (await supabase.from('musica_tv').select('suona, brano, link, problema, visto_il').eq('id', 1).maybeSingle()).data as MusicaTv | null, { ogniMs: 5_000 })
+/** La TV la aggiorna di continuo: non passa dalla diretta, se no ogni battito farebbe lavorare il database per tutti gli schermi. */
+const vera = creaFonte([], async () =>
+  (await supabase.from('musica_tv').select('suona, brano, link, problema, visto_il').eq('id', 1).maybeSingle()).data as MusicaTv | null, { ogniMs: 8_000, fisso: true })
 
 /** Dopo un comando: chi l'ha dato lo vede subito, senza aspettare la lettura dopo. */
 export const rileggiMusica = () => comandi.ricarica()

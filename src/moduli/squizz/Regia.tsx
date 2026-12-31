@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useClassifica, useSerata } from '../../comune/serata'
 import { chiama, useDiretta } from '../../comune/diretta'
 import { supabase } from '../../comune/supabase'
@@ -23,13 +23,16 @@ export default function Regia() {
   const [errore, setErrore] = useState<string | null>(null)
   const [correggo, setCorreggo] = useState(false)
   // Solo numeri: di ogni domanda uscita si leggono anno, posizione e se è annullata.
+  // Contare le scorte è pesante: mentre si gioca vale l'ultimo conto.
+  const scorte = useRef<Scorta[] | null>(null)
   const [uscite, ricarica] = useDiretta(['squizz_round'], async () => {
     const [r, s] = await Promise.all([
       supabase.from('squizz_round').select('anno, posizione, stato').order('posizione'),
-      supabase.rpc('squizz_scorte'),
+      stato?.attivo && scorte.current ? { data: scorte.current } : supabase.rpc('squizz_scorte'),
     ])
+    if (s.data) scorte.current = s.data as Scorta[]
     return r.data && s.data ? { fatte: r.data as { anno: number; posizione: number; stato: string }[], scorte: s.data as Scorta[] } : null
-  }, 5_000, { raccogliMs: 700 })
+  }, 5_000, { raccogliMs: 700, chiave: !!stato?.attivo })
   // Si parte dall'anno in gioco o da quello della serata; poi comanda chi tocca.
   const proposto = stato?.attivo ? stato.anno : serata?.anno ?? stato?.anno ?? null
   const anno = scelto ?? proposto
