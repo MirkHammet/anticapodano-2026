@@ -33,7 +33,8 @@ Tre pagine: `index.html` (telefoni), `regia.html` (tablet), `tv.html` (Mac colle
 - Niente aiuti a chi è ultimo.
 - Classifica in TV (`src/moduli/classifica/`): pagine a rotazione. `statistiche.ts` ricava tutto dai dati dei giochi; un gioco nuovo aggiunge una voce a `PAGINE`.
 - Letture: un solo canale Realtime per pagina (`src/comune/collegamento.ts`). I dati si dichiarano con `creaFonte()` fuori dai componenti e si usano con `useFonte()`:
-  una lettura per pagina, ogni 30 s con la diretta viva, fitta solo se cade. Mai `setInterval` o canali propri: il 28/12 troppe letture bloccavano il database a tutti.
+  una lettura per pagina, ogni 60 s con la diretta viva, fitta solo se cade. Mai `setInterval` o canali propri: il 28/12 e il 31/12 troppe letture bloccavano il database a tutti. `richieste.ts` chiude davvero quelle lente e ne lascia aperte poche per pagina.
+  Nella pubblicazione `supabase_realtime` solo ciò che serve subito: ogni tabella in più pesa di continuo, e mai le tabelle coi battiti (`tv_stato`, `musica_tv`).
 - Catena dell'anno: tabella `scaletta`, `src/comune/scaletta.ts`, `src/regia/Scaletta.tsx`. `private.scaletta_finito()` dice quando un'attività è finita, la TV spinge
   `scaletta_avanza()`. Se la regia manda in onda altro si ferma e si riprende. Un gioco che finisce da solo va aggiunto lì.
 - `public.tv_stato`: la TV conferma cosa mostra, la regia lo vede.

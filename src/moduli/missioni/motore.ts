@@ -44,19 +44,19 @@ const base = creaFonte(['missioni_stato', 'missioni', 'missioni_accuse', 'missio
   return { stato: s.data as StatoMissioni, missioni: m.data as Missione[], accuse: a.data as Accusa[], contestazioni: c.data as Contestazione[] }
 }, { ogniMs: 7_000 })
 const speseFatte = creaFonte(['lire'], async () =>
-  (await supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id')).data as Spesa[] | null, { ogniMs: 12_000 })
+  (await supabase.from('lire').select('id, profilo_id, lire, motivo, riferimento').or('riferimento.like.missione:*,riferimento.like.cambio:*').order('id')).data as Spesa[] | null, { ogniMs: 12_000, raccogliMs: 600 })
 /** L'offerta in testa all'asta, se ce n'è una aperta. */
 const inTesta = creaFonte(['asta_lotti'], async () => {
   const { data, error } = await supabase.from('asta_lotti').select('migliore, offerta').in('stato', ['aperto', 'sospeso']).maybeSingle()
   return error ? null : (data ?? { migliore: null, offerta: 0 }) as { migliore: string | null; offerta: number }
-}, { ogniMs: 10_000 })
+}, { ogniMs: 10_000, raccogliMs: 500 })
 const ricarica = () => { base.ricarica(); speseFatte.ricarica(); portafogli.ricarica() }
 
 /**
  * Chi e a che punto, senza testi, anche per le missioni segrete degli altri. A ritmo fisso:
  * di quelle il database non avvisa nessuno, nemmeno la regia.
  */
-export const elenco = creaFonte(['missioni', 'missioni_accuse'], async () => (await supabase.rpc('missioni_elenco')).data as Segreta[] | null, { ogniMs: 5_000, fisso: true })
+export const elenco = creaFonte(['missioni', 'missioni_accuse'], async () => (await supabase.rpc('missioni_elenco')).data as Segreta[] | null, { ogniMs: 10_000, fisso: true })
 
 export function useMissioni() {
   const [dati] = useFonte(base)

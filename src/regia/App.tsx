@@ -86,7 +86,7 @@ function Regia() {
     prima.current = serata?.modulo
     if (vecchio && serata && vecchio !== serata.modulo && scheda === vecchio) setScheda(comandiDi(serata.modulo) ?? 'serata')
   })
-  const catena = useScaletta(6_000)
+  const catena = useScaletta(15_000)
   const [aiuto, setAiuto] = useState(() => localStorage.getItem('regia-aiuto') !== 'no')
   if (!serata) return <Attesa />
   const [, , icona, titolo] = SCHEDE.find(([id]) => id === scheda)!
