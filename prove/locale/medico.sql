@@ -31,7 +31,10 @@ begin
   assert pg_temp.scrive('tv', 2) = 1, 'acceso per tutti';
   assert (select schermo = 'telefono' from private.diagnosi_righe order by id desc limit 1), 'un ospite non si spaccia per la TV';
   perform pg_temp.sono(0);
-  assert pg_temp.scrive('tv') = 1 and (select schermo = 'tv' from private.diagnosi_righe order by id desc limit 1), 'la TV si riconosce';
+  assert pg_temp.scrive('tv') = 1, 'la TV scrive';
+  assert (select schermo = 'tv' from private.diagnosi_righe order by id desc limit 1), 'e si riconosce';
+  perform pg_temp.sono(1);
+  assert pg_temp.scrive() = 1, 'anche un altro telefono';
   perform pg_temp.sono(2);
   perform public.diagnosi_scrivi('telefono', (select jsonb_agg(jsonb_build_object('tipo', 'errore', 'dati', '{"dice": "x"}'::jsonb)) from generate_series(1, 60)));
   assert (select count(*) = 40 from private.diagnosi_righe where tipo = 'errore'), 'al massimo 40 righe per volta';

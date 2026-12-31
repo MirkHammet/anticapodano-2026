@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { chiama, creaFonte, useFonte } from '../comune/diretta'
-import { rileggiDiagnosi, useDiagnosi, type StatoDiagnosi } from '../comune/diagnosi'
+import { rileggiDiagnosi, useDiagnosi } from '../comune/diagnosi'
 import { usePersone } from '../comune/persone'
 import { supabase } from '../comune/supabase'
 import { Icona } from '../comune/win98/Win98'
@@ -150,7 +150,7 @@ export function MedicoBreve() {
   const m = useMedicoRegia()
   const { stato, lista } = m
   if (!stato) return null
-  const si = acceso(stato)
+  const si = stato.acceso
   return (
     <Gruppo titolo="Medico dello Squizz" spiega="Se le domande arrivano in ritardo.">
       <Errore testo={m.errore} />
